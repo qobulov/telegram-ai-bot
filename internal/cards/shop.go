@@ -81,10 +81,13 @@ type ShopItem struct {
 }
 
 // ShopItems are the shop's goods. Tokens come cheaper than opening cards for
-// crystals; a pack's sure card is worth more than its odds.
+// crystals, the bigger pack the cheaper (12, 11.25 and, for the 100 the
+// owners asked for on 2026-11-30, 10 💎 a token, against a card's 15); a
+// pack's sure card is worth more than its odds.
 var ShopItems = []ShopItem{
 	{ID: "t5", Price: 60, Tokens: 5},
 	{ID: "t12", Price: 135, Tokens: 12},
+	{ID: "t100", Price: 1000, Tokens: 100},
 	{ID: "epic", Price: 120, Cards: 5, Least: Epic},
 	{ID: "legendary", Price: 350, Cards: 5, Least: Legendary},
 	{ID: "mythic", Price: 2000, Cards: 5, Least: Mythic},
