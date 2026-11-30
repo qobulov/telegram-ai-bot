@@ -39,20 +39,20 @@ func boostUpdate(chatType, boostID string, booster *telegram.User) telegram.Upda
 	}}
 }
 
-// A boost is thanked for once, in the group, by the booster's name in their
+// A boost is thanked for once, in the group, tagging the booster in their
 // app's language, never as a reply and never by the model; a boost sent
 // again is not, nor one in a channel.
 func TestBoostIsThankedOnce(t *testing.T) {
 	f := newFixture()
 	f.opts.Boosts = &fakeBoosts{seen: map[boostKey]bool{}}
 	ali := &telegram.User{ID: 42, FirstName: "Ali"}
-	ivan := &telegram.User{ID: 43, FirstName: "Иван", LanguageCode: "ru"}
+	ivan := &telegram.User{ID: 43, FirstName: "Иван", Username: "ivan_b", LanguageCode: "ru"}
 
 	sent := f.run(boostUpdate(telegram.ChatTypeSupergroup, "b1", ali), boostUpdate(telegram.ChatTypeSupergroup, "b1", ali),
 		boostUpdate(telegram.ChatTypeSupergroup, "b2", ivan), boostUpdate(telegram.ChatTypeSupergroup, "b3", nil),
 		boostUpdate(telegram.ChatTypeChannel, "b4", ali))
 
-	want := []string{"Rahmat, Ali, guruhga boost berganingiz uchun! 🚀", "Спасибо, Иван, за буст группы! 🚀", "Guruhga boost uchun rahmat! 🚀"}
+	want := []string{"Rahmat, [Ali](tg://user?id=42), guruhga boost berganingiz uchun! 🚀", "Спасибо, @ivan_b, за буст группы! 🚀", "Guruhga boost uchun rahmat! 🚀"}
 	if len(sent) != len(want) {
 		t.Fatalf("sent = %+v, want %q", sent, want)
 	}

@@ -12,8 +12,10 @@ type BoostBook interface {
 	NoteBoost(ctx context.Context, chatID int64, boostID string) (bool, error)
 }
 
-// Thanks for a boost, in the booster's app language: by first name, or
-// to nobody in particular for a boost Telegram gives no person for.
+// Thanks for a boost, in the booster's app language: tagging them, by
+// @username or a link to them, as the owners asked on 2026-11-30 (a first
+// name such as ".." told nobody who it was), or to nobody in particular for
+// a boost Telegram gives no person for.
 var (
 	textBoostThanks = localText{
 		uz: "Rahmat, %s, guruhga boost berganingiz uchun! 🚀",
@@ -58,11 +60,11 @@ func (s *Service) thankBoost(update *telegram.ChatBoostUpdated) {
 	s.opts.Logger.Info("thanked for a boost", "chat_id", chat.ID, "source", boost.Source.Source)
 }
 
-// boostThanks thanks booster by first name, in their app's language.
+// boostThanks thanks booster, tagged, in their app's language.
 func boostThanks(booster *telegram.User) string {
 	language := appLanguage(booster)
-	if booster == nil || authorLabel(booster.FirstName) == unknownAuthor {
+	if booster == nil {
 		return textBoostThanksAll.inLanguage(language)
 	}
-	return fmt.Sprintf(textBoostThanks.inLanguage(language), authorLabel(booster.FirstName))
+	return fmt.Sprintf(textBoostThanks.inLanguage(language), mentionOf(booster))
 }
