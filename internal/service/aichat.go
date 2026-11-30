@@ -58,7 +58,37 @@ func (s *Service) aiOff(in incoming) outcome {
 		return outcome{skipped: "ai_off", passedOver: true}
 	}
 	s.aiOffTold.set(in.scope.ChatID, true)
-	return outcome{text: "🤖 Bu guruhda AI suhbat yoqilmagan. Buyruqlar ishlaydi: /help", skipped: "ai_off"}
+	return outcome{text: s.aiOffText(in), skipped: "ai_off"}
+}
+
+// The notice of a group without AI, in the writer's language, as Russian
+// groups were told in Uzbek; with the owners, the only ones who turn it on,
+// to write to.
+var (
+	textAIOff = localText{
+		uz: "🤖 Bu guruhda AI suhbat yoqilmagan. Buyruqlar ishlaydi: /help",
+		ru: "🤖 В этой группе ИИ-чат не включён. Команды работают: /help",
+		en: "🤖 AI chat is not turned on in this group. Commands work: /help",
+	}
+	textAIOffOwners = localText{
+		uz: "\nYoqish uchun bot egalariga yozing: %s",
+		ru: "\nЧтобы включить, напишите владельцам бота: %s",
+		en: "\nTo turn it on, write to the bot's owners: %s",
+	}
+)
+
+// aiOffText is textAIOff, with the owners linked by t.me, not tagged, so
+// that a notice in every quiet group does not ping them.
+func (s *Service) aiOffText(in incoming) string {
+	text := textAIOff.to(in)
+	if len(s.opts.OwnerUsernames) == 0 {
+		return text
+	}
+	links := make([]string, len(s.opts.OwnerUsernames))
+	for i, owner := range s.opts.OwnerUsernames {
+		links[i] = "t.me/" + owner
+	}
+	return text + fmt.Sprintf(textAIOffOwners.to(in), strings.Join(links, ", "))
 }
 
 // aiData starts the button of a group in /aigroups: "ai:<chat ID>".

@@ -67,6 +67,11 @@ const (
 	textEliteJoined  = "💎 %s, siz endi ELITA a'zosisiz!\n🧠 300 gram sarflandi. Hozir: %d gram\n📈 Endi har kuni +20–30 gram, kamaysa ham atigi 1–2 gram."
 	textEliteAlready = "💎 %s, siz allaqachon elitadasiz: har kuni +20–30 gram.\n🧠 Farosatingiz: %d gram"
 	textEliteShort   = "🔒 %s, elitaga kirish uchun 300 gram kerak.\n🧠 Sizda: %d gram — yana %d gram yig'ing."
+	// textFarosatChance closes a day's take, as an owner asked on
+	// 2026-11-30 when members kept asking why they lost or won so much: it
+	// is chance, and these are its odds (farosatLoss, the ranges).
+	textFarosatChance      = "\n🎲 Tasodif: 95% kun +1…+10 (kichigi ko'proq), 5% kun −1…−10"
+	textFarosatEliteChance = "\n🎲 Tasodif: 95% kun +20…+30, 5% kun −1…−2"
 	// farosatNameShown is how much of a name the ranking shows, the rest
 	// cut to "...".
 	farosatNameShown = 17
@@ -117,10 +122,21 @@ func (s *Service) farosat(ctx context.Context, in incoming) outcome {
 	default:
 		text = fmt.Sprintf(textFarosatUp, name, take.Gain, take.Grams)
 	}
+	if take.Taken {
+		text += farosatChanceLine(take.Elite)
+	}
 	if take.Elite {
 		text = "💎 " + strings.TrimPrefix(text, "🧠 ")
 	}
 	return s.withFarosatApp(in, say(text))
+}
+
+// farosatChanceLine is the odds of the day just taken, the elite's or not.
+func farosatChanceLine(elite bool) string {
+	if elite {
+		return textFarosatEliteChance
+	}
+	return textFarosatChance
 }
 
 // joinFarosatElite answers /elita: 300 grams given up to join the elite, or why
