@@ -1871,11 +1871,11 @@ func TestNotesKeepFarosatAndOwnersRanksStraight(t *testing.T) {
 	}
 }
 
-// A member said AI chat was off in their group, where Mari was made quiet,
-// and was told only to call her by name; another was promised any of her
+// A member said AI chat was off in their group (an owner had not turned it
+// on) and was told it works by itself if they call her by name; another was promised any of her
 // messages deleted, then refused three times (2026-11-30).
 func TestPersonaTellsOfQuietModeAndWhoMayDelete(t *testing.T) {
-	for _, want := range []string{"/unmute@username brings you back", "a regular member cannot have you do it, not even for their own messages"} {
+	for _, want := range []string{"/unmute@username brings you back", "only your owners, so they may ask them", "Never tell them talk works there by itself", "a regular member cannot have you do it, not even for their own messages"} {
 		if !strings.Contains(defaultPersona, want) {
 			t.Errorf("the persona does not contain %q", want)
 		}
