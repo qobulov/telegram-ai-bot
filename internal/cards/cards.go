@@ -168,7 +168,8 @@ func pityView(sinceLegendary, sinceMythic int) map[string]any {
 // Attack on Titan's Levi (migration 130), Hunter x Hunter's Killua and
 // Kurapika (migration 131), and Demon Slayer's Giyu, Zenitsu, Kokushibo,
 // Yoriichi, Muzan and Akaza (migration 132), and Black Clover's Asta, Yuno,
-// Julius, Mereoleona, Yami and Noelle (migration 135).
+// Julius, Mereoleona, Yami and Noelle (migration 135), and Dragon Ball's
+// Vegeta and Broly (migration 156).
 var mythicIDs = map[int64]bool{
 	246: true, 17: true, 40: true, 5: true, 40882: true, 11: true, 80: true, 126071: true, 73935: true, 30: true,
 	417: true, 1: true, 422: true, 4003: true, 72921: true, 127691: true,
@@ -177,10 +178,11 @@ var mythicIDs = map[int64]bool{
 	341936: true, 128130: true, 45627: true, 27: true, 28: true,
 	130050: true, 129131: true, 141918: true, 149220: true, 129132: true, 141694: true,
 	123285: true, 123284: true, 124435: true, 124522: true, 124440: true, 123283: true,
+	913: true, 4945: true,
 }
 
 // legendaryIDs are the Legendary cards': the leads' legendary rivals and
-// companions, Vegeta, Sasuke, Kakashi, Itachi, Levi, L, Zoro, Killua and
+// companions, Sasuke, Kakashi, Itachi, Levi, L, Zoro, Killua and
 // their like, Ban, and other well known leads, Deku, Itadori,
 // Shinji, Kaneki, Denji, Gintoki, Natsu, Yusuke, Mob, Hanamichi,
 // Thorfinn, Rimuru and theirs, and the best known women, Rem, Rei Ayanami,
@@ -192,7 +194,7 @@ var mythicIDs = map[int64]bool{
 // Record of Ragnarok's fighters, Brunhilde to Leonidas (migration 109), and
 // the best loved Epics, Reigen to Yato (migration 113).
 var legendaryIDs = map[int64]bool{
-	77605: true, 913: true, 13: true, 85: true, 14: true, 53901: true, 2535: true, 2423: true, 62: true,
+	77605: true, 13: true, 85: true, 14: true, 53901: true, 2535: true, 2423: true, 62: true,
 	305: true, 727: true, 2072: true, 13767: true, 46494: true, 46496: true, 71: true, 75: true,
 	31: true, 133701: true, 126635: true, 68: true, 12: true, 88892: true, 89220: true, 129133: true,
 	129130: true, 6356: true, 10529: true, 4004: true, 162: true, 2075: true, 2257: true, 601: true, 10138: true,

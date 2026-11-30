@@ -32,6 +32,8 @@ var kits = map[int64]arena.Kit{
 	141918: kit(ult("Moon Breathing", 1.4, arena.TargetFront), arena.Vampire, 0.15),                                    // Kokushibo
 	141694: kit(ult("Compass Needle", 2.0, arena.TargetNormal), arena.Regen, 0.06),                                     // Akaza
 	246:    kit(ult("Kamehameha", 2.6, arena.TargetNormal), arena.Berserk, 0.3),                                        // Gokuu Son
+	913:    kit(ult("Final Flash", 2.4, arena.TargetNormal).pierce(), arena.Crit, 0.2),                                 // Vegeta
+	4945:   kit(ult("Gigantic Roar", 0.7, arena.TargetAll).shield(arena.WhoSelf, 0.25), arena.Berserk, 0.3),            // Broly
 	298761: kit(ult("Firefly Light", 0, arena.TargetNormal).heal(arena.WhoAll, 0.25), arena.Regen, 0.04),               // Satoko Kirigaya
 	176754: kit(ult("Zoltraak", 0.8, arena.TargetAll), arena.Executioner, 0.3),                                         // Frieren
 	11:     kit(ult("Alchemy Wall", 1.0, arena.TargetNormal).shield(arena.WhoAll, 0.15), arena.Armor, 0.1),             // Edward Elric

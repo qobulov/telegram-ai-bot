@@ -48,13 +48,13 @@ func TestCardNumbers(t *testing.T) {
 // rank: Son Goku is Mythic at 130, Gojo Mythic at 1, Sasuke Legendary; anyone else is at
 // most Epic, however loved.
 func TestChosenRarities(t *testing.T) {
-	if RarityOf(246, 130) != Mythic || RarityOf(17, 32) != Mythic || RarityOf(127691, 0) != Mythic || RarityOf(90202, 50) != Mythic || RarityOf(913, 190) != Legendary {
+	if RarityOf(246, 130) != Mythic || RarityOf(17, 32) != Mythic || RarityOf(127691, 0) != Mythic || RarityOf(90202, 50) != Mythic || RarityOf(913, 190) != Mythic {
 		t.Error("a chosen character's rarity")
 	}
 	if RarityOf(99998, 9) != Epic || RarityOf(99999, 400) != Common || RarityOf(88572, 7) != Mythic {
 		t.Errorf("an unlisted one at 9 = %v, an unknown at 400 = %v, Emilia = %v", RarityOf(99998, 9), RarityOf(99999, 400), RarityOf(88572, 7))
 	}
-	if len(mythicIDs) != 49 || len(legendaryIDs) != 93 || RarityOf(129928, 0) != Mythic || RarityOf(89334, 9) != Legendary || RarityOf(203633, 900) != Mythic || RarityOf(341135, 900) != Legendary || len(epicIDs) != 7 || RarityOf(298761, 900) != Mythic || RarityOf(298762, 900) != Epic {
+	if len(mythicIDs) != 51 || len(legendaryIDs) != 92 || RarityOf(913, 0) != Mythic || RarityOf(4945, 900) != Mythic || RarityOf(129928, 0) != Mythic || RarityOf(89334, 9) != Legendary || RarityOf(203633, 900) != Mythic || RarityOf(341135, 900) != Legendary || len(epicIDs) != 7 || RarityOf(298761, 900) != Mythic || RarityOf(298762, 900) != Epic {
 		t.Errorf("chosen %d Mythic and %d Legendary", len(mythicIDs), len(legendaryIDs))
 	}
 	// The Seven Deadly Sins' knights raised (migration 101): Lancelot and

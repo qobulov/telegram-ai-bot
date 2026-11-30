@@ -34,6 +34,7 @@ var roles = map[int64]role{
 	149220: {arena.ClassDealer, arena.Strike},  // Yoriichi Tsugikuni
 	141918: {arena.ClassDealer, arena.Strike},  // Kokushibo
 	246:    {arena.ClassDealer, arena.Strike},  // Gokuu Son
+	4945:   {arena.ClassTank, arena.Provoke},   // Broly: the Legendary Super Saiyan, drawing every blow
 	298761: {arena.ClassHealer, arena.Heal},    // Satoko Kirigaya
 	176754: {arena.ClassDealer, arena.Strike},  // Frieren
 	11:     {arena.ClassSupport, arena.Shield}, // Edward Elric

@@ -273,7 +273,7 @@
   // character taken out, laid under the breathing cut-out so that the still
   // one behind it does not show; named for the picture like the cut-outs.
   const PLATED = new Set([1, 5, 11, 17, 27, 28, 30, 40, 80, 246, 417, 422, 4003, 34470, 40881, 40882, 45627, 72921, 73935, 88572, 90169, 90202, 124381, 126071, 126824, 127222, 127518, 127691, 128130, 129928, 137080, 176754, 249281, 265209, 298761, 341936,
-    130050, 129131, 141918, 149220, 129132, 141694, 123285, 123284, 124435, 124522, 124440, 123283]);
+    130050, 129131, 141918, 149220, 129132, 141694, 123285, 123284, 124435, 124522, 124440, 123283, 913, 4945]);
 
   // underImage is the picture a Mythic's cut-out lies on: its plate when it
   // has one for that picture, else the picture itself.
@@ -332,6 +332,9 @@
     124522: { fx: "fire", glow: ["#ffd36b", "#ff4d00"] }, // Mereoleona: fire
     124440: { fx: "dark", glow: ["#e4c7ff", "#6a1bb0"] }, // Yami: darkness, its dimension slash
     123283: { fx: "valkyrie", glow: ["#d8fbff", "#1fa8ff"] }, // Noelle: the sea, her Valkyrie dress
+    246: { fx: "ultra", glow: ["#eef4ff", "#7aa8ff"] }, // Goku: Ultra Instinct's silver ki
+    913: { fx: "ssj", glow: ["#fff3a6", "#ffb300"] }, // Vegeta: Majin Super Saiyan's gold ki and lightning
+    4945: { fx: "legend", glow: ["#d9ffb0", "#39e05a"] }, // Broly: the Legendary Super Saiyan's green ki
   };
 
   // FX_PARTS is how many pieces each effect draws behind the character and
@@ -349,6 +352,9 @@
     fire: { behind: [4, 6], ahead: [4, 6] },
     dark: { behind: [4, 5], ahead: [4, 6] },
     valkyrie: { behind: [5, 7], ahead: [5, 6] },
+    ultra: { behind: [7, 9], ahead: [4, 6] },
+    ssj: { behind: [7, 9], ahead: [3, 5] },
+    legend: { behind: [7, 9], ahead: [4, 6] },
   };
 
   // dress adds a special card's mark, petals, fireflies or own effect; the

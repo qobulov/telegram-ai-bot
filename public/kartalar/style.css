@@ -513,7 +513,8 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
    bolts: lightning and a flash; water: rings of water swirling and drops
    rising; moon: crescent slashes under a great crescent moon; sun: a turning
    sun of rays and embers; blood: rings of blood whipping round in a red dusk;
-   compass: a turning twelve-pointed compass and sparks. */
+   compass: a turning twelve-pointed compass and sparks; ultra, ssj and
+   legend: Dragon Ball's ki auras. */
 .card.special[class*="fx-"] { box-shadow: 0 0 0 1px color-mix(in srgb, var(--fx1) 60%, transparent), 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 18px color-mix(in srgb, var(--fx2) 55%, transparent); }
 .front.special[class*="fx-"] { animation: fx-glow 2.4s ease-in-out infinite; }
 @keyframes fx-glow {
@@ -891,6 +892,139 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
 }
 .fx-valkyrie .fx.behind::before { background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--fx2) 40%, transparent), transparent 70%); animation: fx-breathe 3s ease-in-out infinite; }
 .fx-valkyrie .fx.ahead i { background: radial-gradient(circle at 35% 35%, #fff, color-mix(in srgb, var(--fx1) 40%, transparent) 45%, transparent 70%); box-shadow: 0 0 4px var(--fx2), inset 0 0 2px #fff; animation-duration: 4.2s; }
+
+/* ki (Dragon Ball): an aura of flame tongues licking up round the
+   fighter, a column of light under him and streaks of energy rising fast.
+   ultra (Goku's Ultra Instinct): silver-blue, calm, star-shaped glints
+   drifting up; ssj (Vegeta's Majin Super Saiyan): gold, flickering fast,
+   blue-white lightning crackling over him, as Super Saiyan 2's does; legend (Broly): green, huge, a shockwave
+   ring bursting out again and again and his body trembling with power. */
+.fx-ultra .fx.behind i:nth-child(-n+6), .fx-ssj .fx.behind i:nth-child(-n+6), .fx-legend .fx.behind i:nth-child(-n+6) {
+  bottom: -10%; width: 30%; height: 80%; opacity: 0;
+  border-radius: 50% 50% 46% 46% / 70% 70% 30% 30%;
+  background: radial-gradient(ellipse at 50% 86%, #fff 0, var(--fx1) 18%, var(--fx2) 46%, transparent 70%);
+  filter: blur(1.5px) drop-shadow(0 0 8px var(--fx2));
+  transform-origin: 50% 100%;
+  animation: fx-ki 1.15s ease-in-out infinite;
+}
+.fx-ultra .fx.behind i:nth-child(1), .fx-ssj .fx.behind i:nth-child(1), .fx-legend .fx.behind i:nth-child(1) { left: -10%; animation-delay: 0s; }
+.fx-ultra .fx.behind i:nth-child(2), .fx-ssj .fx.behind i:nth-child(2), .fx-legend .fx.behind i:nth-child(2) { left: 80%; animation-delay: -0.45s; animation-duration: 1s; }
+.fx-ultra .fx.behind i:nth-child(3), .fx-ssj .fx.behind i:nth-child(3), .fx-legend .fx.behind i:nth-child(3) { left: 6%; height: 96%; animation-delay: -0.8s; animation-duration: 1.3s; }
+.fx-ultra .fx.behind i:nth-child(4), .fx-ssj .fx.behind i:nth-child(4), .fx-legend .fx.behind i:nth-child(4) { left: 64%; height: 98%; animation-delay: -0.25s; animation-duration: 1.25s; }
+.fx-ultra .fx.behind i:nth-child(5), .fx-ssj .fx.behind i:nth-child(5), .fx-legend .fx.behind i:nth-child(5) { left: 26%; height: 108%; width: 26%; animation-delay: -0.6s; }
+.fx-ultra .fx.behind i:nth-child(6), .fx-ssj .fx.behind i:nth-child(6), .fx-legend .fx.behind i:nth-child(6) { left: 46%; height: 104%; width: 26%; animation-delay: -1s; animation-duration: 1.05s; }
+@keyframes fx-ki {
+  0% { opacity: 0; transform: scale(0.7, 0.5) translateY(0); }
+  30% { opacity: 0.95; transform: scale(1, 1) translateY(-2%); }
+  65% { opacity: 0.75; transform: scale(0.82, 1.28) translateY(-10%) skewX(3deg); }
+  100% { opacity: 0; transform: scale(0.5, 1.6) translateY(-26%) skewX(-3deg); }
+}
+/* the streaks of energy rising fast, in the large view and the grid */
+.fx-ultra .fx.behind i:nth-child(n+7), .fx-ssj .fx.behind i:nth-child(n+7), .fx-legend .fx.behind i:nth-child(n+7) {
+  bottom: 0; width: 2px; height: 28%; opacity: 0; border-radius: 2px;
+  background: linear-gradient(0deg, transparent, var(--fx1) 40%, #fff);
+  filter: drop-shadow(0 0 4px var(--fx2));
+  animation: fx-streak 1.4s ease-in infinite;
+}
+.front.special.fx-ultra .fx.behind i:nth-child(n+7), .front.special.fx-ssj .fx.behind i:nth-child(n+7), .front.special.fx-legend .fx.behind i:nth-child(n+7) { width: 3px; }
+.fx-ultra .fx.behind i:nth-child(7), .fx-ssj .fx.behind i:nth-child(7), .fx-legend .fx.behind i:nth-child(7) { left: 12%; animation-delay: -0.3s; }
+.fx-ultra .fx.behind i:nth-child(8), .fx-ssj .fx.behind i:nth-child(8), .fx-legend .fx.behind i:nth-child(8) { left: 86%; animation-delay: -0.9s; animation-duration: 1.2s; }
+.fx-ultra .fx.behind i:nth-child(9), .fx-ssj .fx.behind i:nth-child(9), .fx-legend .fx.behind i:nth-child(9) { left: 34%; animation-delay: -0.6s; animation-duration: 1.6s; }
+@keyframes fx-streak {
+  0% { opacity: 0; transform: translateY(0) scaleY(0.6); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(calc(var(--rise) * 1.2)) scaleY(1.3); }
+}
+/* the column of light under the fighter */
+.fx-ultra .fx.behind::before, .fx-ssj .fx.behind::before, .fx-legend .fx.behind::before {
+  background: radial-gradient(ellipse 60% 70% at 50% 100%, color-mix(in srgb, var(--fx1) 55%, transparent), color-mix(in srgb, var(--fx2) 35%, transparent) 45%, transparent 75%);
+  animation: fx-breathe 1.4s ease-in-out infinite;
+}
+.fx-ssj .fx.behind i:nth-child(-n+6) { animation-duration: 0.8s; }
+.fx-ultra .fx.behind i:nth-child(-n+6) { animation-duration: 1.6s; filter: blur(2.5px) drop-shadow(0 0 10px var(--fx2)); }
+.fx-legend .fx.behind i:nth-child(-n+6) { width: 38%; filter: blur(2px) drop-shadow(0 0 12px var(--fx2)); }
+.fx-legend .fx.behind i:nth-child(1) { left: -16%; }
+.fx-legend .fx.behind i:nth-child(2) { left: 78%; }
+
+/* Ultra Instinct: four-pointed silver glints drifting up and twinkling */
+.fx-ultra .fx.ahead i {
+  width: 9px; height: 9px; border-radius: 0; box-shadow: none;
+  background: radial-gradient(circle, #fff 20%, var(--fx1) 55%, transparent 72%);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  filter: drop-shadow(0 0 4px var(--fx2));
+  animation: fx-glint 4.4s ease-in-out infinite;
+}
+.front.special.fx-ultra .fx.ahead i { width: 16px; height: 16px; }
+@keyframes fx-glint {
+  0% { opacity: 0; transform: translateY(0) scale(0.4) rotate(0deg); }
+  20% { opacity: 1; transform: translateY(calc(var(--rise) * 0.2)) scale(1) rotate(45deg); }
+  40% { opacity: 0.4; }
+  60% { opacity: 1; transform: translateY(calc(var(--rise) * 0.6)) scale(0.8) rotate(90deg); }
+  100% { opacity: 0; transform: translateY(var(--rise)) scale(0.3) rotate(160deg); }
+}
+
+/* Majin Super Saiyan: lightning crackling over him */
+.fx-ssj .fx.ahead i {
+  bottom: auto; width: 12px; height: 38px; border-radius: 0; box-shadow: none; opacity: 0;
+  background: linear-gradient(180deg, #fff, #d6f1ff 35%, #5cb8ff 75%, #2a6dff);
+  clip-path: polygon(55% 0, 20% 48%, 48% 48%, 25% 100%, 82% 40%, 54% 40%, 78% 0);
+  filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px var(--fx2));
+  animation: fx-arc 1.15s steps(1, end) infinite;
+}
+.front.special.fx-ssj .fx.ahead i { width: 24px; height: 80px; }
+@keyframes fx-arc { 0%, 100% { opacity: 0; } 4% { opacity: 1; } 9% { opacity: 0.25; } 13% { opacity: 1; } 19% { opacity: 0.6; } 24% { opacity: 0; } }
+.fx-ssj .fx.ahead i:nth-child(1) { left: 16%; top: 18%; animation-delay: 0s; transform: rotate(-18deg); }
+.fx-ssj .fx.ahead i:nth-child(2) { left: 72%; top: 30%; animation-delay: -0.7s; transform: rotate(22deg); }
+.fx-ssj .fx.ahead i:nth-child(3) { left: 40%; top: 6%; animation-delay: -1.3s; transform: rotate(8deg); }
+.fx-ssj .fx.ahead i:nth-child(4) { left: 82%; top: 62%; animation-delay: -0.4s; transform: rotate(-12deg); }
+.fx-ssj .fx.ahead i:nth-child(5) { left: 8%; top: 56%; animation-delay: -1s; transform: rotate(28deg); }
+
+/* Legendary Super Saiyan: a shockwave ring bursting out, big green motes
+   rising fast, and in the large view his body trembling now and then */
+.fx-legend .fx.behind::after {
+  content: ""; position: absolute; left: 50%; top: 52%; width: 70%; aspect-ratio: 1; border-radius: 50%;
+  border: 2px solid var(--fx1);
+  box-shadow: 0 0 10px var(--fx1), 0 0 22px var(--fx2), inset 0 0 12px var(--fx2);
+  transform: translate(-50%, -50%) scale(0.2); opacity: 0;
+  animation: fx-shock 2.2s ease-out infinite;
+}
+.front.special.fx-legend .fx.behind::after { border-width: 3px; }
+@keyframes fx-shock {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+  12% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.9); }
+}
+.fx-legend .fx.ahead i { width: 7px; height: 7px; animation-duration: 2.2s; }
+.front.special.fx-legend .fx.ahead i { width: 11px; height: 11px; }
+.front.special.fx-legend .alive i { animation: alive 3.2s ease-in-out infinite, fx-tremor 2.2s linear infinite; }
+@keyframes fx-tremor {
+  0%, 10%, 100% { translate: 0 0; }
+  2% { translate: -1.5px 0.5px; } 4% { translate: 1.5px -0.5px; } 6% { translate: -1px -0.5px; } 8% { translate: 1px 0.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .fx-legend .fx.behind::after, .front.special.fx-legend .alive i, .fx-ultra .alive .aura, .fx-ssj .alive .aura, .fx-legend .alive .aura, .fx-ultra .fx.ahead::before, .fx-ssj .fx.ahead::before, .fx-legend .fx.ahead::before { animation: none; } }
+/* the aura hugging the fighter: the halo burns wide and flares, the way an
+   anime draws ki, and a veil of light rises over the lower card */
+.fx-ultra .alive .aura, .fx-ssj .alive .aura, .fx-legend .alive .aura {
+  filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px var(--fx1)) drop-shadow(0 0 18px var(--fx2)) drop-shadow(0 0 30px var(--fx2));
+  animation: fx-flare 0.9s ease-in-out infinite;
+}
+.card.fx-ultra .alive .aura, .card.fx-ssj .alive .aura, .card.fx-legend .alive .aura { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px var(--fx1)) drop-shadow(0 0 10px var(--fx2)); }
+.fx-ultra .alive .aura { animation-duration: 1.6s; }
+.fx-legend .alive .aura { animation-duration: 0.7s; }
+@keyframes fx-flare {
+  0%, 100% { opacity: 0.75; transform: scale(1.01, 1.015); }
+  35% { opacity: 1; transform: scale(1.035, 1.05) translateY(-3px); }
+  60% { opacity: 0.85; transform: scale(1.02, 1.03) translateY(-1px); }
+}
+.fx-ultra .fx.ahead::before, .fx-ssj .fx.ahead::before, .fx-legend .fx.ahead::before {
+  inset: 20% 0 -45% 0;
+  background: linear-gradient(0deg, color-mix(in srgb, var(--fx2) 45%, transparent), color-mix(in srgb, var(--fx1) 14%, transparent) 50%, transparent 80%);
+  mix-blend-mode: screen;
+  animation: fx-breathe 0.9s ease-in-out infinite;
+}
+.fx-ultra .fx.ahead::before { animation-duration: 1.8s; }
+.fx-legend .fx.behind::after { animation-duration: 1.7s; }
+
 
 /* the halo: crackling for lightning, breathing for the rest */
 .alive .aura {
