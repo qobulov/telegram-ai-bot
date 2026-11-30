@@ -37,12 +37,12 @@ const (
 var Rarities = []Rarity{Common, Rare, Epic, Legendary, Mythic}
 
 // A player is given PerDay tokens every TokenEvery, the periods starting at
-// even hours in Location, and gathers at most TokenMost periods' while away;
-// each token opens a card, and crystals open more.
+// even hours in Location, and gathers every period's while away, with no
+// limit, as the owners asked on 2026-11-30 (it was 12); each token opens a
+// card, and crystals open more.
 const (
 	PerDay     = 1
 	TokenEvery = 2 * time.Hour
-	TokenMost  = 12
 )
 
 // Location is where the card game's token periods start: Tashkent, which
@@ -58,7 +58,7 @@ func PeriodStart(now time.Time) time.Time {
 
 // Today is the period as the tokens count it.
 func Today(now time.Time) storage.CardDay {
-	return storage.CardDay{Start: PeriodStart(now), PerDay: PerDay, Every: TokenEvery, Most: TokenMost}
+	return storage.CardDay{Start: PeriodStart(now), PerDay: PerDay, Every: TokenEvery}
 }
 
 // Tokens is how many tokens the player may spend now: those they hold, and

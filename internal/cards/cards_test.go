@@ -191,8 +191,8 @@ func TestATokenEveryTwoHours(t *testing.T) {
 		t.Errorf("three periods away = %d, want 4", n)
 	}
 	player.FreeDay = start.AddDate(0, 0, -5)
-	if n := Tokens(player, now); n != 1+TokenMost {
-		t.Errorf("five days away = %d, want %d", n, 1+TokenMost)
+	if n := Tokens(player, now); n != 1+5*12 {
+		t.Errorf("five days away = %d, want %d, every period's with no limit", n, 1+5*12)
 	}
 	if n := Tokens(storage.CardPlayer{}, now); n != 1 {
 		t.Errorf("never given = %d", n)
