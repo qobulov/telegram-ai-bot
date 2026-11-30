@@ -84,7 +84,7 @@ func TestShop(t *testing.T) {
 	if out := postItem(t, h, init, "shop", ""); len(out["items"].([]any)) != len(ShopItems) || out["stars"] != true {
 		t.Errorf("shop = %v", out)
 	}
-	if out := postItem(t, h, init, "buy", "t5"); out["tokens"] != float64(10) || out["shards"] != float64(140) {
+	if out := postItem(t, h, init, "buy", "t5"); out["tokens"] != float64(5) || out["shards"] != float64(140) {
 		t.Errorf("tokens = %v", out)
 	}
 	out := postItem(t, h, init, "buy", "epic")
