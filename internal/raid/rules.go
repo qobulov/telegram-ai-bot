@@ -22,10 +22,11 @@ import (
 const (
 	// TapsPerSecond and tapBurst bound the taps counted: as many as a
 	// quick person taps in the time since the last hit, at most maxSince
-	// of it, and a few more.
+	// of it, and a few more. maxSince is 3 s since the page sends its taps
+	// every 1.5 s, so that a slow line's gaps lose none.
 	TapsPerSecond = 12
 	tapBurst      = 4
-	maxSince      = 2 * time.Second
+	maxSince      = 3 * time.Second
 	// DailyTaps is the most taps counted for a hero in a day, about 35
 	// minutes at the fastest: an autoclicker held at the limit all day
 	// gains no more than a keen player does.

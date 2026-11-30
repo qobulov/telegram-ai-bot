@@ -551,7 +551,9 @@
     $("progress").classList.toggle("low", share > 0 && left <= 5);
     if (timed && left === 0 && !asked) { asked = true; poll().finally(() => { asked = false; }); }
   }, 250);
-  setInterval(poll, 2000);
+  // every 4 s (it was 2, until the requests used up Vercel's free month);
+  // a phase's end asks at once all the same, above
+  setInterval(poll, 4000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
 
   // ---------- the night sky ----------

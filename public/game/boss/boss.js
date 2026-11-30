@@ -903,7 +903,11 @@
     message(t.noSession);
   } else {
     poll();
-    setInterval(flush, 400);
-    setInterval(() => { if (performance.now() - polled > 2400) poll(); }, 500);
+    // Taps go to the server every 1.5 s and the state is asked for every
+    // 5 s, as the owners asked on 2026-11-30 when the page's requests used
+    // up Vercel's free month (it was 0.4 s and 2.4 s); the taps show at once
+    // on the page all the same.
+    setInterval(flush, 1500);
+    setInterval(() => { if (performance.now() - polled > 5000) poll(); }, 1000);
   }
 })();
