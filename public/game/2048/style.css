@@ -17,7 +17,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--ink); color: var(--text); }
 body {
-  font: 500 16px/1.5 Manrope, system-ui, sans-serif;
+  font: 500 16px/1.5 Manrope, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
 }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -46,7 +46,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .primary {
   min-height: 52px; padding: 0 22px; border: 0; border-radius: 16px;
   background: linear-gradient(180deg, var(--gold-2), var(--gold) 55%, #d99a2b);
-  color: #2a1a04; font: 800 16px Unbounded, sans-serif; letter-spacing: 0.02em;
+  color: #2a1a04; font: 800 16px Unbounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0.02em;
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 -3px 0 rgba(120, 70, 0, 0.35) inset, 0 10px 26px rgba(242, 196, 90, 0.28);
   transition: transform 0.15s var(--ease), filter 0.2s;
 }
@@ -63,7 +63,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .logo { display: flex; justify-content: center; gap: 8px; margin: 18px 0 4px; }
 .logo span {
   display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px;
-  font: 800 34px Unbounded, sans-serif; color: #fff;
+  font: 800 34px Unbounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff;
   box-shadow: 0 2px 0 rgba(255, 255, 255, 0.25) inset, 0 -4px 0 rgba(0, 0, 0, 0.25) inset, 0 12px 24px rgba(0, 0, 0, 0.35);
   animation: bob 3.2s ease-in-out infinite;
 }
@@ -80,27 +80,27 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
 /* ---------- table ---------- */
 .table-card { padding: 14px; border-radius: var(--radius); background: var(--lacquer); border: 1px solid var(--line); }
-.table-card h2 { margin: 0 0 10px; font: 800 14px Unbounded, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
+.table-card h2 { margin: 0 0 10px; font: 800 14px Unbounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
 .table { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .table li { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.03); }
 .table li.me { background: color-mix(in srgb, var(--gold) 14%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent) inset; }
-.table .pos { font: 800 14px Unbounded, sans-serif; color: var(--muted); text-align: center; }
+.table .pos { font: 800 14px Unbounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--muted); text-align: center; }
 .table li:nth-child(1) .pos { color: var(--gold); }
 .table .name { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; }
-.table .pts { font: 800 14px Unbounded, sans-serif; }
-.ava { flex: none; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--panel); font: 800 12px Unbounded, sans-serif; color: var(--muted); }
+.table .pts { font: 800 14px Unbounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.ava { flex: none; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--panel); font: 800 12px Unbounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--muted); }
 
 /* ---------- game ---------- */
 .hud { display: grid; grid-template-columns: auto 1fr 1fr; gap: 10px; align-items: stretch; }
 .brand {
   display: grid; place-items: center; padding: 0 12px; border-radius: 14px;
-  background: linear-gradient(160deg, var(--gold-2), #e8a62c); color: #2a1a04; font: 800 20px Unbounded, sans-serif;
+  background: linear-gradient(160deg, var(--gold-2), #e8a62c); color: #2a1a04; font: 800 20px Unbounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   box-shadow: 0 2px 0 rgba(255, 255, 255, 0.4) inset, 0 -3px 0 rgba(0, 0, 0, 0.2) inset;
 }
 .stat { position: relative; display: grid; place-items: center; padding: 6px 8px; border-radius: 14px; background: var(--lacquer); border: 1px solid var(--line); }
 .stat small { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.stat b { font: 800 20px Unbounded, sans-serif; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.stat i { position: absolute; top: 2px; right: 10px; font: 800 13px Unbounded, sans-serif; font-style: normal; color: var(--gold); opacity: 0; pointer-events: none; }
+.stat b { font: 800 20px Unbounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat i { position: absolute; top: 2px; right: 10px; font: 800 13px Unbounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-style: normal; color: var(--gold); opacity: 0; pointer-events: none; }
 .stat i.show { animation: gain 0.7s var(--ease); }
 @keyframes gain { 0% { opacity: 0; transform: translateY(6px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -127,7 +127,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 }
 .tile b {
   display: grid; place-items: center; width: 100%; height: 100%; border-radius: 12px;
-  font: 800 clamp(20px, 9vw, 40px) Unbounded, sans-serif; color: #fff; font-variant-numeric: tabular-nums;
+  font: 800 clamp(20px, 9vw, 40px) Unbounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; font-variant-numeric: tabular-nums;
   background: var(--bg); box-shadow: 0 2px 0 rgba(255, 255, 255, 0.22) inset, 0 -4px 0 rgba(0, 0, 0, 0.22) inset, 0 6px 14px rgba(0, 0, 0, 0.3);
 }
 .tile.d3 b { font-size: clamp(18px, 7.5vw, 34px); }
@@ -159,11 +159,11 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
   animation: rise 0.3s var(--ease);
 }
 .overlay[hidden] { display: none; }
-.overlay .big { margin: 0; font: 800 26px Unbounded, sans-serif; color: var(--gold); text-align: center; }
+.overlay .big { margin: 0; font: 800 26px Unbounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--gold); text-align: center; }
 
 /* ---------- result ---------- */
-.eyebrow { margin: 24px 0 0; text-align: center; font: 800 13px Unbounded, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.final { margin: 0; text-align: center; font: 800 64px/1.1 Unbounded, sans-serif; background: linear-gradient(180deg, var(--gold-2), var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.eyebrow { margin: 24px 0 0; text-align: center; font: 800 13px Unbounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.final { margin: 0; text-align: center; font: 800 64px/1.1 Unbounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: linear-gradient(180deg, var(--gold-2), var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .tile-best { margin: 0; text-align: center; color: var(--muted); font-weight: 700; }
 .actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
 

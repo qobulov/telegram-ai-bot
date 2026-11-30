@@ -51,6 +51,15 @@
       ]
     },
     {
+      "source": "/game/2048/(app.js|sim.js|style.css)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=3600"
+        }
+      ]
+    },
+    {
       "source": "/kartalar/(app.js|style.css)",
       "headers": [
         {

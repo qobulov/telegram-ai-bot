@@ -13,7 +13,7 @@
       rule2: "Ikki bir xil plitka to'qnashsa, bitta katta plitkaga aylanadi va ochko beradi.",
       rule3: "Bo'sh joy qolmasa o'yin tugaydi. Eng yuqori ochko reytingga chiqadi.",
       play: "O'ynash", table: "Reyting", score: "Ochko", best: "Rekord", hint: "Suring: ← ↑ → ↓",
-      end: "Yakunlash", won: "2048! Zo'r!", keep: "Davom etish", again: "Yana o'ynash", share: "Ulashish",
+      end: "Yakunlash", resend: "Qayta yuborish", won: "2048! Zo'r!", keep: "Davom etish", again: "Yana o'ynash", share: "Ulashish",
       over: "Yurish qolmadi", ended: "O'yin yakunlandi", tile: (n) => `Eng katta plitka: ${n}`,
       checking: "Natija tekshirilmoqda…", best_: "🏆 Yangi rekord!", notBest: (n) => `${n} ochko. Rekordingiz bundan yuqori.`,
       zero: "Hali ochko yo'q. Yana urinib ko'ring!", noSession: "O'yinni Telegram'dagi «Play» tugmasidan oching.",
@@ -26,7 +26,7 @@
       rule2: "Две одинаковые плитки сливаются в одну побольше и дают очки.",
       rule3: "Игра кончается, когда нет хода. Лучший счёт попадает в рейтинг.",
       play: "Играть", table: "Рейтинг", score: "Счёт", best: "Рекорд", hint: "Свайп: ← ↑ → ↓",
-      end: "Завершить", won: "2048! Отлично!", keep: "Продолжить", again: "Ещё раз", share: "Поделиться",
+      end: "Завершить", resend: "Отправить снова", won: "2048! Отлично!", keep: "Продолжить", again: "Ещё раз", share: "Поделиться",
       over: "Ходов больше нет", ended: "Игра завершена", tile: (n) => `Лучшая плитка: ${n}`,
       checking: "Проверяем результат…", best_: "🏆 Новый рекорд!", notBest: (n) => `${n} очков. Ваш рекорд выше.`,
       zero: "Очков пока нет. Попробуйте ещё!", noSession: "Откройте игру кнопкой «Play» в Telegram.",
@@ -39,7 +39,7 @@
       rule2: "Two equal tiles that meet become one bigger tile and score points.",
       rule3: "It ends when no move is left. Your best score goes on the leaderboard.",
       play: "Play", table: "Leaderboard", score: "Score", best: "Best", hint: "Swipe: ← ↑ → ↓",
-      end: "Finish", won: "2048! Brilliant!", keep: "Keep going", again: "Play again", share: "Share",
+      end: "Finish", resend: "Send again", won: "2048! Brilliant!", keep: "Keep going", again: "Play again", share: "Share",
       over: "No moves left", ended: "Game finished", tile: (n) => `Biggest tile: ${n}`,
       checking: "Checking the result…", best_: "🏆 New best!", notBest: (n) => `${n} points. Your best is higher.`,
       zero: "No points yet. Try again!", noSession: "Open the game from its «Play» button in Telegram.",
@@ -133,12 +133,23 @@
 
   // ---------- a play ----------
 
+  // A play is dealt as soon as the page opens, and the next one as soon as
+  // a play begins, so that on a slow line Play starts at once rather than
+  // waiting on the server; a deal that failed is asked for again then.
+  let dealing = null;
+  function deal() {
+    dealing = session ? api({ action: "start", session }) : Promise.reject(new Error("session"));
+    dealing.catch(() => {});
+    return dealing;
+  }
+
   async function begin() {
     $("play").disabled = true;
     $("again").disabled = true;
     $("introMessage").textContent = "";
     try {
-      const dealt = await api({ action: "start", session });
+      const dealt = await (dealing || deal()).catch(() => deal());
+      dealing = null;
       play = {
         run: dealt.run, rules: dealt.rules, board: new Game2048.Board(dealt.seed, dealt.rules),
         tiles: new Map(), moves: "", times: [], t0: null, last: 0, score: 0, best: storedBest(),
@@ -151,6 +162,7 @@
       $("best").textContent = play.best;
       setScore(0);
       show("game");
+      deal();
     } catch (error) {
       $("introMessage").textContent = problem(error);
       $("resultMessage").textContent = problem(error);
@@ -213,17 +225,34 @@
     $("why").textContent = why;
     $("final").textContent = play.score;
     $("tileBest").textContent = t.tile(play.board.best());
-    $("resultMessage").textContent = t.checking;
     $("resultTable").hidden = true;
     show("result");
-    try {
-      const result = await api({ action: "finish", run: play.run, moves: play.moves, times: play.times });
-      $("final").textContent = result.score;
-      $("resultMessage").textContent = result.score === 0 ? t.zero : result.improved ? t.best_ : t.notBest(result.score);
-      fillTable("resultTable", "resultRows", result.table);
-    } catch (error) {
-      $("resultMessage").textContent = problem(error);
+    await send(play);
+  }
+
+  // send sends a finished play's swipes to be scored, three times over a
+  // slow line before it gives up; then the player can send it again, as the
+  // play is kept, rather than lose it.
+  async function send(done) {
+    $("resend").hidden = true;
+    $("resultMessage").textContent = t.checking;
+    let error = null;
+    for (let tries = 0; tries < 3; tries++) {
+      try {
+        const result = await api({ action: "finish", run: done.run, moves: done.moves, times: done.times });
+        $("final").textContent = result.score;
+        $("resultMessage").textContent = result.score === 0 ? t.zero : result.improved ? t.best_ : t.notBest(result.score);
+        fillTable("resultTable", "resultRows", result.table);
+        return;
+      } catch (e) {
+        error = e;
+        // a refusal is final; only a lost connection is worth trying again
+        if (e.message === "session" || e.message === "implausible") break;
+        await new Promise((r) => setTimeout(r, 1500 * (tries + 1)));
+      }
     }
+    $("resultMessage").textContent = problem(error);
+    $("resend").hidden = error.message === "session" || error.message === "implausible";
   }
 
   // ---------- the table ----------
@@ -303,6 +332,7 @@
   $("again").addEventListener("click", begin);
   $("end").addEventListener("click", () => finish(t.ended));
   $("keep").addEventListener("click", () => { $("won").hidden = true; });
+  $("resend").addEventListener("click", () => { if (play) send(play); });
   $("share").addEventListener("click", () => {
     if (window.TelegramGameProxy) TelegramGameProxy.shareScore();
   });
@@ -311,5 +341,6 @@
     $("play").disabled = true;
     $("introMessage").textContent = t.noSession;
   }
+  if (session) deal();
   introTable();
 })();
