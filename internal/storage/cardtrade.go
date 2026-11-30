@@ -57,6 +57,11 @@ var DemonSlayerCards = []int64{130050, 129131, 141918, 149220, 129132, 141694}
 // owners asked on 2026-11-22: no draw, pack or other event gives them.
 var BlackCloverCards = []int64{123285, 123284, 124435, 124522, 124440, 123283}
 
+// DragonBallCards are Dragon Ball's Mythics, Goku, Vegeta and Broly, which
+// only its event gives, as the owners asked on 2026-11-30: no draw, pack or
+// other event does (migration 156 took them from every holder).
+var DragonBallCards = []int64{246, 913, 4945}
+
 // BlackCloverClosed are Black Clover's thirteen other cards, which the
 // owners closed to draws on 2026-11-22: only the Black Clover event's pulls
 // give them, as the owners asked on 2026-11-26 (cards.Events), and no
@@ -69,7 +74,8 @@ var BlackCloverClosed = []int64{
 // CardEventOnly reports whether no draw gives the card: only an event, or,
 // for a card closed, nothing for now.
 func CardEventOnly(id int64) bool {
-	return slices.Contains(DemonSlayerCards, id) || slices.Contains(BlackCloverCards, id) || slices.Contains(BlackCloverClosed, id)
+	return slices.Contains(DemonSlayerCards, id) || slices.Contains(BlackCloverCards, id) || slices.Contains(BlackCloverClosed, id) ||
+		slices.Contains(DragonBallCards, id)
 }
 
 // undrawnCardIDs are the cards no draw gives: the limited ones and those
@@ -77,6 +83,7 @@ func CardEventOnly(id int64) bool {
 func undrawnCardIDs() []int64 {
 	ids := append(limitedCardIDs(), DemonSlayerCards...)
 	ids = append(ids, BlackCloverCards...)
+	ids = append(ids, DragonBallCards...)
 	return append(ids, BlackCloverClosed...)
 }
 

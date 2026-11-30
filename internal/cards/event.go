@@ -56,6 +56,14 @@ type Event struct {
 // other draw, at their rarity like any card, as the owners asked on
 // 2026-11-26 (storage.BlackCloverClosed).
 //
+// The Dragon Ball event, as the owners asked on 2026-11-30: for a week from
+// Wednesday 2026-12-02 13:00 in Tashkent, its last six and a half hours of
+// Black Clover's beside it, set out as Demon Slayer's is: its three
+// Mythics, Goku, Vegeta and Broly, which nothing else gives
+// (storage.DragonBallCards), each as likely as one of Demon Slayer's six
+// (0.3% a pull of the 1.1% a Mythic is), and a sure one on the 300th pull in
+// a row without one.
+//
 // The Demon Slayer event, as the owners asked on 2026-11-21: for a week its
 // six Mythics, which nothing else gives (storage.DemonSlayerCards), 0.6% a
 // pull beside the usual 0.5% of other Mythics (as the owners asked the same
@@ -69,6 +77,8 @@ var Events = []Event{
 	{Key: "black-clover", Cards: storage.BlackCloverCards, Extra: storage.BlackCloverClosed, Mythic: 11, Share: 6.0 / 11, Pity: 300, Price: 1, Batch: 10,
 		Starts: time.Date(2026, 11, 25, 19, 30, 0, 0, Location), Ends: time.Date(2026, 12, 2, 19, 30, 0, 0, Location),
 		Shown: time.Date(2026, 11, 22, 0, 0, 0, 0, Location)},
+	{Key: "dragon-ball", Cards: storage.DragonBallCards, Mythic: 11, Share: 3.0 / 11, Pity: 300, Price: 1, Batch: 10,
+		Starts: time.Date(2026, 12, 2, 13, 0, 0, 0, Location), Ends: time.Date(2026, 12, 9, 13, 0, 0, 0, Location)},
 }
 
 // sure are the cards the event's pity counts and gives.

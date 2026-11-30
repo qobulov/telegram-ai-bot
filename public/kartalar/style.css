@@ -1349,6 +1349,7 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
 .event.many .event-art { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .event[data-key="demon-slayer"], .event-banner[data-key="demon-slayer"] { --sakura: #ff5a6e; }
 .event[data-key="black-clover"], .event-banner[data-key="black-clover"] { --sakura: #3ddc84; }
+.event[data-key="dragon-ball"], .event-banner[data-key="dragon-ball"] { --sakura: #ff9f1a; }
 .event-banner {
   --sakura: #ff9ec7;
   display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 0 16px 12px;
