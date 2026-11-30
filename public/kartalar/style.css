@@ -1074,6 +1074,12 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
 .front.special.fx-legend .alive .tufts { animation: alive 3.2s ease-in-out infinite, fx-tremor 2.2s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .alive .tufts { animation: none; } }
 
+/* lite: a large card on a phone too slow for all of it keeps its picture,
+   aura and colours but drops the dust, all but one ki outline, and the
+   extra flames and motes */
+.lite .kidust, .lite .alive .ki ~ .ki, .lite .fx i:nth-child(n+5) { display: none; }
+.lite .alive .ki { filter: brightness(0) invert(1) blur(1px) drop-shadow(0 0 4px var(--fx1)) drop-shadow(0 0 10px var(--fx2)); }
+
 /* the halo: crackling for lightning, breathing for the rest */
 .alive .aura {
   filter: drop-shadow(0 0 4px var(--fx1)) drop-shadow(0 0 12px var(--fx2));

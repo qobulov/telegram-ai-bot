@@ -408,16 +408,29 @@
       const src = `/kartalar/art/cut/${card.id}h.webp${name ? `?p=${encodeURIComponent(name)}` : ""}`;
       const tufts = document.createElement("div");
       tufts.className = "tufts";
-      if (large && !reducedMotion() && hairGL(tufts, src, special.tuft)) {
-        // under moving hair the fighter has none but its roots
-        // (art/cut/<id>b.webp), so that no still tip shows as the hair moves
-        const bald = `url("/kartalar/art/cut/${card.id}b.webp${name ? `?p=${encodeURIComponent(name)}` : ""}")`;
-        for (const part of living.querySelectorAll(".body, .hair")) part.style.backgroundImage = bald;
-      } else {
+      const parts = living.querySelectorAll(".body, .hair");
+      const whole = parts.length ? parts[0].style.backgroundImage : "";
+      const still = () => {
         const tuft = document.createElement("i");
         tuft.className = "tuft";
         tuft.style.backgroundImage = `url("${src}")`;
         tufts.append(tuft);
+      };
+      // A phone too slow for it gets still hair and a lighter card, at once
+      // when it is known weak, or as soon as the moving hair falls behind.
+      const slow = () => {
+        el.classList.add("lite");
+        for (const part of parts) part.style.backgroundImage = whole;
+        still();
+      };
+      if (large && !reducedMotion() && !weakPhone() && hairGL(tufts, src, special.tuft, slow)) {
+        // under moving hair the fighter has none but its roots
+        // (art/cut/<id>b.webp), so that no still tip shows as the hair moves
+        const bald = `url("/kartalar/art/cut/${card.id}b.webp${name ? `?p=${encodeURIComponent(name)}` : ""}")`;
+        for (const part of parts) part.style.backgroundImage = bald;
+      } else {
+        if (large && weakPhone()) el.classList.add("lite");
+        still();
       }
       living.append(tufts);
     }
@@ -454,6 +467,13 @@
     }
   }
 
+  // weakPhone is a phone that says it has little memory or few cores, the
+  // kind that overheats under the large view's moving hair and auras.
+  function weakPhone() {
+    const memory = navigator.deviceMemory, cores = navigator.hardwareConcurrency;
+    return Boolean((memory && memory <= 2) || (cores && cores <= 2));
+  }
+
   function reducedMotion() {
     return Boolean(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
@@ -466,7 +486,12 @@
   // ki blows it up. head is the head's middle and the skull's radius, as
   // parts of the picture's height. It stops, and gives its context back,
   // once the card is gone.
-  function hairGL(box, src, head) {
+  //
+  // It draws at most 30 frames a second, at most 1.5 pixels a point; if the
+  // phone keeps it under about 20 frames a second over its first one and a
+  // half seconds once its picture is up, it stops, takes its canvas away and
+  // calls slow.
+  function hairGL(box, src, head, slow) {
     const canvas = document.createElement("canvas");
     canvas.className = "tuftgl";
     let gl = null;
@@ -516,24 +541,34 @@
     gl.uniform1f(gl.getUniformLocation(prog, "aspect"), 2 / 3);
     const tex = gl.createTexture();
     const img = new Image();
-    let ready = false;
+    let ready = false, readyAt = 0;
     img.onload = () => {
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       ready = true;
+      readyAt = performance.now();
     };
     img.src = src;
     box.append(canvas);
     const start = performance.now();
+    let last = 0, drawn = 0, judged = false;
+    const stop = () => {
+      const lose = gl.getExtension("WEBGL_lose_context");
+      if (lose) lose.loseContext();
+    };
     const frame = (now) => {
-      if (!canvas.isConnected && now - start > 2000) {
-        const lose = gl.getExtension("WEBGL_lose_context");
-        if (lose) lose.loseContext();
-        return;
+      if (!canvas.isConnected && now - start > 2000) { stop(); return; }
+      if (now - last < 30) { requestAnimationFrame(frame); return; }
+      last = now;
+      if (ready) drawn++;
+      // judged from when the picture is up, not while it loads
+      if (ready && !judged && now - readyAt > 1500) {
+        judged = true;
+        if (drawn < 20 * ((now - readyAt) / 1000)) { canvas.remove(); stop(); if (slow) slow(); return; }
       }
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
       if (w && h && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; }
       if (ready && w && h) {
