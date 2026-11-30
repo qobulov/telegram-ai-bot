@@ -33,7 +33,7 @@
       place: "Taklif qo'yish", placed: "✅ Taklif bozorga qo'yildi", takeAsk: (give, get) => `${give} kartangizni berib, ${get} olasiz. Almashasizmi?`, placeAsk: (give, want) => `${give} kartangizni ${want} ga almashtirish taklifini bozorga qo'yasizmi?`, swapped: (c) => `🔄 Almashildi! Siz ${c} oldingiz`, removed: "Taklif olib tashlandi",
       refused: { uneven: "Faqat bir daraja yuqori yoki past kartaga almashish mumkin", limited: "🔒 Limited kartani almashib bo'lmaydi", over: "Bu taklif endi yo'q", gone: "Bu taklif endi yo'q", own: "Bu o'zingizning taklifingiz", not_held: "Sizda bu karta yo'q", same: "Bir xil kartani almashib bo'lmaydi", fused: "⭐ Yulduzli kartani almashib bo'lmaydi" },
       fuse: (a, b, n) => `⭐ ★${a} → ★${b} · ${n} nusxa`, fuseNext: (a, h) => `Keyin: Hujum ${a} · Jon ${h}`, fuseFree: (n) => `Bo'sh nusxa: ${n}`,
-      fuseMax: "⭐ Eng yuqori daraja: ★5", upShelf: "⭐ Yulduz oshirsa bo'ladi", upMark: "⭐ Oshirish", resetStars: (s) => `↺ Yulduzni tiklash: ★${s} → ★1`, resetAsk: (name, s, n) => `${name} ★${s} dan ★1 ga qaytadi, ${n} ta nusxa bo'sh nusxa bo'lib qaytadi. Bepul. Davom etasizmi?`, resetDone: (n) => `↺ Karta ★1 ga qaytdi · bo'sh nusxa: ${n}`, resetRefused: { not_fused: "Bu karta allaqachon ★1", not_held: "Bu karta sizda yo'q" }, fuseFew: (n) => `Yana ${n} ta nusxa kerak`, fused: (s) => `⭐ Karta ★${s} bo'ldi!`,
+      fuseMax: "⭐ Eng yuqori daraja: ★5", resetStars: (s) => `↺ Yulduzni tiklash: ★${s} → ★1`, resetAsk: (name, s, n) => `${name} ★${s} dan ★1 ga qaytadi, ${n} ta nusxa bo'sh nusxa bo'lib qaytadi. Bepul. Davom etasizmi?`, resetDone: (n) => `↺ Karta ★1 ga qaytdi · bo'sh nusxa: ${n}`, resetRefused: { not_fused: "Bu karta allaqachon ★1", not_held: "Bu karta sizda yo'q" }, fuseFew: (n) => `Yana ${n} ta nusxa kerak`, fused: (s) => `⭐ Karta ★${s} bo'ldi!`,
       fuseRefused: { max: "⭐ Karta allaqachon ★5", few: "Nusxalar yetmaydi", not_held: "Sizda bu karta yo'q" },
       offersLimit: (n) => `Bir vaqtda ${n} tagacha taklif qo'yish mumkin`,
       shopTab: "Do'kon", shopBuyTitle: "💎 Kristall sotib olish", shopBuyHint: "Telegram Stars bilan to'lanadi, kristall darhol hisobingizga tushadi.", shopItemsTitle: "🛒 Kristallga xarid",
@@ -68,7 +68,7 @@
       place: "Выставить", placed: "✅ Предложение выставлено", takeAsk: (give, get) => `Вы отдадите ${give} и получите ${get}. Обменять?`, placeAsk: (give, want) => `Выставить на рынок обмен ${give} на ${want}?`, swapped: (c) => `🔄 Обмен! Вы получили ${c}`, removed: "Предложение снято",
       refused: { uneven: "Менять можно на карту той же редкости или на одну выше/ниже", limited: "🔒 Лимитированную карту нельзя обменять", over: "Этого предложения уже нет", gone: "Этого предложения уже нет", own: "Это ваше предложение", not_held: "У вас нет этой карты", same: "Нельзя менять карту на ту же", fused: "⭐ Звёздную карту нельзя обменять" },
       fuse: (a, b, n) => `⭐ ★${a} → ★${b} · ${n} коп.`, fuseNext: (a, h) => `Станет: Атака ${a} · Жизнь ${h}`, fuseFree: (n) => `Свободных копий: ${n}`,
-      fuseMax: "⭐ Высший уровень: ★5", upShelf: "⭐ Можно поднять звезду", upMark: "⭐ Поднять", resetStars: (s) => `↺ Сбросить звёзды: ★${s} → ★1`, resetAsk: (name, s, n) => `${name} вернётся с ★${s} на ★1, ${n} копий станут свободными. Бесплатно. Продолжить?`, resetDone: (n) => `↺ Карта снова ★1 · свободных копий: ${n}`, resetRefused: { not_fused: "Эта карта уже ★1", not_held: "У вас нет этой карты" }, fuseFew: (n) => `Нужно ещё копий: ${n}`, fused: (s) => `⭐ Карта стала ★${s}!`,
+      fuseMax: "⭐ Высший уровень: ★5", resetStars: (s) => `↺ Сбросить звёзды: ★${s} → ★1`, resetAsk: (name, s, n) => `${name} вернётся с ★${s} на ★1, ${n} копий станут свободными. Бесплатно. Продолжить?`, resetDone: (n) => `↺ Карта снова ★1 · свободных копий: ${n}`, resetRefused: { not_fused: "Эта карта уже ★1", not_held: "У вас нет этой карты" }, fuseFew: (n) => `Нужно ещё копий: ${n}`, fused: (s) => `⭐ Карта стала ★${s}!`,
       fuseRefused: { max: "⭐ Карта уже ★5", few: "Не хватает копий", not_held: "У вас нет этой карты" },
       offersLimit: (n) => `Одновременно можно выставить до ${n} предложений`,
       shopTab: "Магазин", shopBuyTitle: "💎 Купить кристаллы", shopBuyHint: "Оплата Telegram Stars, кристаллы приходят сразу.", shopItemsTitle: "🛒 За кристаллы",
@@ -103,7 +103,7 @@
       place: "Put it up", placed: "✅ Your offer is up", takeAsk: (give, get) => `You give ${give} and get ${get}. Trade?`, placeAsk: (give, want) => `Put up an offer of ${give} for ${want}?`, swapped: (c) => `🔄 Traded! You got ${c}`, removed: "Offer taken down",
       refused: { uneven: "A card may be traded only for one of the same rarity or one step up or down", limited: "🔒 A limited card cannot be traded", over: "This offer is gone", gone: "This offer is gone", own: "This is your own offer", not_held: "You do not have that card", same: "A card cannot be traded for itself", fused: "⭐ A starred card cannot be traded" },
       fuse: (a, b, n) => `⭐ ★${a} → ★${b} · ${n} ${n === 1 ? "copy" : "copies"}`, fuseNext: (a, h) => `Then: Attack ${a} · Life ${h}`, fuseFree: (n) => `Free copies: ${n}`,
-      fuseMax: "⭐ Top level: ★5", upShelf: "⭐ Ready to star up", upMark: "⭐ Star up", resetStars: (s) => `↺ Reset stars: ★${s} → ★1`, resetAsk: (name, s, n) => `${name} goes back from ★${s} to ★1 and ${n} copies become free copies again. Free. Go on?`, resetDone: (n) => `↺ The card is ★1 again · free copies: ${n}`, resetRefused: { not_fused: "This card is already ★1", not_held: "You don't have this card" }, fuseFew: (n) => `${n} more ${n === 1 ? "copy" : "copies"} needed`, fused: (s) => `⭐ The card is now ★${s}!`,
+      fuseMax: "⭐ Top level: ★5", resetStars: (s) => `↺ Reset stars: ★${s} → ★1`, resetAsk: (name, s, n) => `${name} goes back from ★${s} to ★1 and ${n} copies become free copies again. Free. Go on?`, resetDone: (n) => `↺ The card is ★1 again · free copies: ${n}`, resetRefused: { not_fused: "This card is already ★1", not_held: "You don't have this card" }, fuseFew: (n) => `${n} more ${n === 1 ? "copy" : "copies"} needed`, fused: (s) => `⭐ The card is now ★${s}!`,
       fuseRefused: { max: "⭐ The card is already ★5", few: "Not enough copies", not_held: "You do not have that card" },
       offersLimit: (n) => `You may have up to ${n} offers at once`,
       shopTab: "Shop", shopBuyTitle: "💎 Buy crystals", shopBuyHint: "Paid in Telegram Stars; the crystals arrive at once.", shopItemsTitle: "🛒 For crystals",
@@ -645,12 +645,6 @@
       count.textContent = `×${copies(card)}`;
       tile.append(count);
     }
-    if (fusable(card)) {
-      const up = document.createElement("span");
-      up.className = "up";
-      up.textContent = t.upMark;
-      tile.append(up);
-    }
     tile.addEventListener("click", () => open(card));
     return watch(tile);
   }
@@ -692,7 +686,8 @@
     return card.count > 0 && card.fuse > 0 && (card.free || 0) >= card.fuse;
   }
 
-  // byFusable puts the cards ready for a star first, the strongest tier first.
+  // byFusable puts the cards ready for a star first within their tier's
+  // shelf, then the higher stars.
   const byFusable = (a, b) => fusable(b) - fusable(a) || b.rarity - a.rarity || (b.stars || 0) - (a.stars || 0);
 
   function shelves() {
@@ -700,20 +695,6 @@
     root.textContent = "";
     const q = query.trim().toLowerCase();
     let shown = 0;
-    // The cards ready for a star come first, on a shelf of their own, by tier,
-    // so that they are not lost in a long collection.
-    const ready = q ? [] : cards.filter((c) => fusable(c) && (!chosenSet || c.set === chosenSet)).sort(byFusable);
-    if (ready.length) {
-      const shelf = document.createElement("section");
-      shelf.className = "shelf up-shelf";
-      shelf.style.setProperty("--c", "#ffd25a");
-      shelf.innerHTML = `<div class="shelf-head"><h2></h2><span>${ready.length}</span></div><div class="grid"></div>`;
-      shelf.querySelector("h2").textContent = t.upShelf;
-      const grid = shelf.querySelector(".grid");
-      for (const card of ready) grid.append(cardTile(card));
-      root.append(shelf);
-      shown += ready.length;
-    }
     for (let rarity = 4; rarity >= 0; rarity--) {
       const all = cards.filter((c) => c.rarity === rarity && (!chosenSet || c.set === chosenSet));
       const held = all.filter((c) => c.count > 0).sort(byFusable);
