@@ -337,6 +337,9 @@
     4945: { fx: "legend", glow: ["#d9ffb0", "#39e05a"] }, // Broly: the Legendary Super Saiyan's green ki
   };
 
+  // KI are the effects that are a Dragon Ball fighter's ki.
+  const KI = new Set(["ultra", "ssj", "legend"]);
+
   // FX_PARTS is how many pieces each effect draws behind the character and
   // in front of it, in the grid and in the large view.
   const FX_PARTS = {
@@ -382,6 +385,18 @@
       aura.className = "aura";
       aura.style.backgroundImage = living.querySelector("i").style.backgroundImage;
       living.prepend(aura);
+      // A ki aura, as Dokkan Battle draws one: the fighter's outline in
+      // light, three times over, swelling and rising and fading in turn so
+      // that it licks up round him, and white dust drifting up over the card.
+      if (KI.has(special.fx)) {
+        for (let n = 0; n < (large ? 3 : 2); n++) {
+          const lick = document.createElement("i");
+          lick.className = "ki";
+          lick.style.backgroundImage = aura.style.backgroundImage;
+          aura.after(lick);
+        }
+        if (large) el.insertAdjacentHTML("beforeend", '<div class="kidust" aria-hidden="true"></div>');
+      }
     }
     if (special.sword && living) {
       const sword = document.createElement("i");

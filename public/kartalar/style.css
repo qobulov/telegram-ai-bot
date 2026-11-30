@@ -1026,6 +1026,45 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
 .fx-legend .fx.behind::after { animation-duration: 1.7s; }
 
 
+/* Dokkan Battle's ki aura: the fighter's outline in light (the cut-out
+   turned white, blurred, with the card's two colours glowing round it),
+   three of them swelling, rising and fading in turn, behind him so that
+   only the edge licking up round him shows; and white dust rising over
+   the whole card, as the game's animated cards have. */
+.alive .ki {
+  opacity: 0; transform-origin: 50% 58%;
+  filter: brightness(0) invert(1) blur(1.5px) drop-shadow(0 0 4px var(--fx1)) drop-shadow(0 0 10px var(--fx2)) drop-shadow(0 0 22px var(--fx2));
+  animation: ki-lick 1.05s ease-out infinite;
+}
+.card .alive .ki { filter: brightness(0) invert(1) blur(1px) drop-shadow(0 0 3px var(--fx1)) drop-shadow(0 0 6px var(--fx2)); }
+.alive .ki:nth-of-type(3) { animation-delay: -0.35s; }
+.alive .ki:nth-of-type(4) { animation-delay: -0.7s; }
+.fx-ultra .alive .ki { animation-duration: 1.5s; }
+.fx-ultra .alive .ki:nth-of-type(3) { animation-delay: -0.5s; }
+.fx-ultra .alive .ki:nth-of-type(4) { animation-delay: -1s; }
+.fx-legend .alive .ki { animation-duration: 0.85s; }
+@keyframes ki-lick {
+  0% { opacity: 0; transform: scale(1, 1) translateY(0); }
+  25% { opacity: 0.95; transform: scale(1.025, 1.035) translateY(-3px); }
+  100% { opacity: 0; transform: scale(1.06, 1.1) translateY(-16px); }
+}
+.front.special.fx-legend .alive .ki { animation: ki-lick 0.85s ease-out infinite, fx-tremor 2.2s linear infinite; }
+.special .kidust {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; opacity: 0.8; mix-blend-mode: screen;
+  background-image:
+    radial-gradient(circle, #fff 0 1.2px, transparent 2px),
+    radial-gradient(circle, #fff 0 0.8px, transparent 1.6px),
+    radial-gradient(circle, color-mix(in srgb, var(--fx1) 80%, #fff) 0 1.6px, transparent 2.8px);
+  background-size: 70px 110px, 46px 55px, 120px 110px;
+  animation: ki-dust 2.6s linear infinite;
+}
+/* the dust tiles are 110px tall or half that, so a 110px climb loops unseen */
+@keyframes ki-dust {
+  from { background-position: 10px 20px, 30px 60px, 70px 5px; }
+  to { background-position: 10px -90px, 30px -50px, 70px -105px; }
+}
+@media (prefers-reduced-motion: reduce) { .alive .ki, .special .kidust { animation: none; } .alive .ki { opacity: 0.6; } }
+
 /* the halo: crackling for lightning, breathing for the rest */
 .alive .aura {
   filter: drop-shadow(0 0 4px var(--fx1)) drop-shadow(0 0 12px var(--fx2));
