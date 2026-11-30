@@ -332,9 +332,9 @@
     124522: { fx: "fire", glow: ["#ffd36b", "#ff4d00"] }, // Mereoleona: fire
     124440: { fx: "dark", glow: ["#e4c7ff", "#6a1bb0"] }, // Yami: darkness, its dimension slash
     123283: { fx: "valkyrie", glow: ["#d8fbff", "#1fa8ff"] }, // Noelle: the sea, her Valkyrie dress
-    246: { fx: "ultra", glow: ["#eef4ff", "#7aa8ff"] }, // Goku: Ultra Instinct's silver ki
-    913: { fx: "ssj", glow: ["#fff3a6", "#ffb300"] }, // Vegeta: Majin Super Saiyan's gold ki and lightning
-    4945: { fx: "legend", glow: ["#d9ffb0", "#39e05a"] }, // Broly: the Legendary Super Saiyan's green ki
+    246: { fx: "ultra", glow: ["#eef4ff", "#7aa8ff"], tuft: "50% 25%" }, // Goku: Ultra Instinct's silver ki
+    913: { fx: "ssj", glow: ["#fff3a6", "#ffb300"], tuft: "50% 36%" }, // Vegeta: Majin Super Saiyan's gold ki and lightning
+    4945: { fx: "legend", glow: ["#d9ffb0", "#39e05a"], tuft: "58% 34%" }, // Broly: the Legendary Super Saiyan's green ki
   };
 
   // KI are the effects that are a Dragon Ball fighter's ki.
@@ -397,6 +397,21 @@
         }
         if (large) el.insertAdjacentHTML("beforeend", '<div class="kidust" aria-hidden="true"></div>');
       }
+    }
+    // tuft: the hair cut out on its own (art/cut/<id>h.webp, named for the
+    // picture like the cut-out), over the fighter, breathing with him and
+    // stretching up from the scalp (the point tuft gives) as ki blows it;
+    // only stretching, so that it always covers the still hair under it
+    if (special.tuft && living) {
+      const name = String(card.image || "").split("/").pop();
+      const tufts = document.createElement("div");
+      tufts.className = "tufts";
+      const tuft = document.createElement("i");
+      tuft.className = "tuft";
+      tuft.style.backgroundImage = `url("/kartalar/art/cut/${card.id}h.webp${name ? `?p=${encodeURIComponent(name)}` : ""}")`;
+      tuft.style.transformOrigin = special.tuft;
+      tufts.append(tuft);
+      living.append(tufts);
     }
     if (special.sword && living) {
       const sword = document.createElement("i");

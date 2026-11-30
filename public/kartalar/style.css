@@ -1065,6 +1065,22 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
 }
 @media (prefers-reduced-motion: reduce) { .alive .ki, .special .kidust { animation: none; } .alive .ki { opacity: 0.6; } }
 
+/* hair stirring in the ki (tuft): the hair alone, breathing with the
+   fighter in .tufts, stretching up from the scalp and swaying a little as
+   if blown upward, faster as the ki is wilder */
+.alive .tufts { position: absolute; inset: 0; transform-origin: 50% 100%; animation: alive 3.2s ease-in-out infinite; will-change: transform; }
+.alive .tuft { animation: tuft 1.5s ease-in-out infinite; }
+.fx-ssj .alive .tuft { animation-duration: 1.05s; }
+.fx-legend .alive .tuft { animation-duration: 0.9s; }
+.front.special.fx-legend .alive .tufts { animation: alive 3.2s ease-in-out infinite, fx-tremor 2.2s linear infinite; }
+@keyframes tuft {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  25% { transform: scale(1.012, 1.045) skewX(-0.6deg); }
+  50% { transform: scale(1.004, 1.018) skewX(0deg); }
+  75% { transform: scale(1.014, 1.05) skewX(0.6deg); }
+}
+@media (prefers-reduced-motion: reduce) { .alive .tufts, .alive .tuft { animation: none; } }
+
 /* the halo: crackling for lightning, breathing for the rest */
 .alive .aura {
   filter: drop-shadow(0 0 4px var(--fx1)) drop-shadow(0 0 12px var(--fx2));
