@@ -165,6 +165,9 @@ func TestPurgeWordsSpelledEitherWay(t *testing.T) {
 		"xabarni o'chir":                 false,
 		"habarni o'chir":                 false,
 		"Maria, buning hammasini o'chir": true,
+		"Xabarlarimni ochir":             true,
+		"habarlarimni o'chir":            true,
+		"хабарларимни ўчир":              true,
 	} {
 		if got := askedFor(words, actionPurge); got != want {
 			t.Errorf("askedFor(%q, purge) = %t, want %t", words, got, want)

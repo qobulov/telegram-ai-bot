@@ -1438,7 +1438,9 @@ func (m *Moderation) untilText(until time.Time) string {
 var actionWords = map[string][]string{
 	actionDelete: {"ochir", "delete", "del ", "sil", "olib tashla", "yoq qil", "удал", "сотри", "ўчир", "учир", "очир", "олиб ташла", "йўқ қил", "йок кил"},
 	actionMute:   {"mute", "mut ", "myut", "мут", "мют", "ovozsiz", "jim qil", "yozolmasin", "yoza olmasin", "yozmasin", "yozdirma", "заглуш", "молч", "readonly", "read only"},
-	actionUnmute: {"mute", "mut ", "мут", "мют", "ovozsiz", "yozsin", "yoza olsin", "ochib qoy", "ochvor", "разреш"},
+	// "Bekor qil" to the bot's own mute notice takes the mute off.
+	actionUnmute: {"mute", "mut ", "мут", "мют", "ovozsiz", "yozsin", "yoza olsin", "ochib qoy", "ochvor", "разреш",
+		"bekor qil", "bekor kil", "бекор қил", "бекор кил", "бекор кл", "отмен"},
 	actionBan:    {"ban", "бан", "blok", "chiqar", "hayda", "xayda", "kick", "кик", "выгн", "выкин", "заблок", "блок", "чиқар", "чикар", "чказ", "чиказ", "чиқаз", "ҳайда", "хайда"},
 	actionUnban:  {"ban", "бан", "blok", "qaytar", "верн", "разблок"},
 	actionKick:   {"kick", "кик", "chiqar", "chqaz", "chiqaz", "hayda", "xayda", "выгн", "выкин", "удали из", "чиқар", "чикар", "чказ", "чиказ", "чиқаз", "ҳайда", "хайда"},
@@ -1452,10 +1454,11 @@ var actionWords = map[string][]string{
 	// Xabar is often typed habar, and in Cyrillic хабар.
 	actionPurge: {"tozala", "hammasini ochir", "barchasini ochir", "hammasini del",
 		"xabarlarini ochir", "habarlarini ochir", "xabarlarni ochir", "habarlarni ochir",
+		"xabarlarimni ochir", "habarlarimni ochir", "xabarlarimni del", "habarlarimni del",
 		"hamma xabar", "barcha xabar", "hamma habar", "barcha habar",
 		"тозала", "ҳаммасини ўчир", "хаммасини учир", "хаммасини ўчир", "барчасини ўчир", "барчасини учир",
-		"хабарларини ўчир", "хабарларини учир", "хабарларни ўчир", "хабарларни учир", "ҳамма хабар", "хамма хабар", "барча хабар",
-		"очист", "удали все", "удали всё", "удалить все", "удалить всё", "удали его сообщения", "удали сообщения", "все сообщения",
+		"хабарларини ўчир", "хабарларини учир", "хабарларни ўчир", "хабарларни учир", "хабарларимни ўчир", "хабарларимни учир", "ҳамма хабар", "хамма хабар", "барча хабар",
+		"очист", "удали все", "удали всё", "удалить все", "удалить всё", "удали его сообщения", "удали сообщения", "удали мои сообщения", "все сообщения",
 		"purge", "clear", "clean"},
 	// Asking about someone's stickers is enough: the model picks which.
 	actionNoStickers: {"stik", "stic", "стик", "gif", "гиф"},
