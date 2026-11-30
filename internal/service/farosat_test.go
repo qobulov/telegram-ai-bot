@@ -96,11 +96,11 @@ func TestFarosat(t *testing.T) {
 	f.opts.Farosat = store
 
 	sent := f.run(inGroup(groupMessage("/farosat")))
-	if len(sent) != 1 || !strings.Contains(sent[0].text, "gram oshdi.") && !strings.Contains(sent[0].text, "gram kamaydi.") || !strings.Contains(sent[0].text, "🧠 Hozir:") || strings.Contains(sent[0].text, "allaqachon") {
+	if len(sent) != 1 || !strings.Contains(sent[0].text, "gram** oshdi 📈") && !strings.Contains(sent[0].text, "gram** kamaydi 📉") || !strings.HasPrefix(sent[0].text, "🧠 **Bek**, farosatingiz **") || !strings.Contains(sent[0].text, "\n⚖️ Hozir: **") || strings.Contains(sent[0].text, "allaqachon") {
 		t.Fatalf("first take = %+v", sent)
 	}
 	sent = f.run(inGroup(groupMessage("/farosat")))
-	if !strings.Contains(sent[len(sent)-1].text, "bugungi ulushingizni allaqachon oldingiz.\n🧠 Farosatingiz:") {
+	if !strings.Contains(sent[len(sent)-1].text, "**Bek**, bugungi ulushingizni allaqachon oldingiz.\n⚖️ Farosatingiz: **") {
 		t.Errorf("second take = %+v", sent)
 	}
 	sent = f.run(inGroup(groupMessage("/topfarosat")))
@@ -141,18 +141,18 @@ func TestFarosatElite(t *testing.T) {
 	user := groupMessage("/elita").From.ID
 
 	store.grams[user] = 120
-	if sent := f.run(inGroup(groupMessage("/elita"))); !strings.Contains(sent[len(sent)-1].text, "300 gram kerak.\n🧠 Sizda: 120 gram — yana 180 gram") {
+	if sent := f.run(inGroup(groupMessage("/elita"))); !strings.Contains(sent[len(sent)-1].text, "**300 gram** kerak.\n⚖️ Sizda: **120 gram** — yana **180 gram**") {
 		t.Fatalf("short = %+v", sent)
 	}
 	store.grams[user] = 310
-	if sent := f.run(inGroup(groupMessage("/elita"))); !strings.Contains(sent[len(sent)-1].text, "ELITA a'zosisiz!\n🧠 300 gram sarflandi. Hozir: 10 gram") {
+	if sent := f.run(inGroup(groupMessage("/elita"))); !strings.Contains(sent[len(sent)-1].text, "**ELITA** a'zosisiz!\n🧠 300 gram sarflandi. Hozir: **10 gram**") {
 		t.Fatalf("joined = %+v", sent)
 	}
 	if sent := f.run(inGroup(groupMessage("/elita"))); !strings.Contains(sent[len(sent)-1].text, "allaqachon elitadasiz") || store.grams[user] != 10 {
 		t.Fatalf("again = %+v", sent)
 	}
 	sent := f.run(inGroup(groupMessage("/farosat")))
-	if last := sent[len(sent)-1].text; !strings.HasPrefix(last, "💎 ") {
+	if last := sent[len(sent)-1].text; !strings.HasPrefix(last, "💎 **Bek**") {
 		t.Errorf("an elite take = %q", last)
 	}
 	if g := store.grams[user] - 10; g != -1 && g != -2 && (g < 20 || g > 30) {

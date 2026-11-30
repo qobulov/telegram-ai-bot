@@ -22,7 +22,7 @@ const farosatStart = "farosat_"
 const (
 	textFarosatAppButton = "🌌 Farosat ilovasi"
 	textFarosatApp       = "🌌 Farosat ilovasi: galaktikalaringiz va farosat do'koni."
-	textFarosatBought    = "🧠 +%d gram farosat qo'shildi!\n🧠 Hozir: %d gram"
+	textFarosatBought    = "🧠 **+%d gram** farosat qo'shildi!\n⚖️ Hozir: **%d gram**"
 	textFarosatNotSaved  = "To'lov qabul qilindi, lekin grammni yozib bo'lmadi: egalariga yozing, qo'shib berishadi yoki pulni qaytarishadi."
 	textFarosatOff       = "Farosat do'koni hozir yopiq."
 	textFarosatChanged   = "Narx o'zgargan: ilovani qayta ochib, yangidan sotib oling."

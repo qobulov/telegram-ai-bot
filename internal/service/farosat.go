@@ -56,17 +56,18 @@ const (
 	farosatElitePrice = 300
 )
 
-// The answers are word for word the other bot's, in Uzbek alone, as the
-// owners asked: its players know them.
+// The answers are the other bot's, in Uzbek alone, as the owners asked: its
+// players know them. The name and the grams are bold, as the owners asked on
+// 2026-11-30 for a day's take that reads at a glance.
 const (
-	textFarosatUp    = "🧠 %s, farosatingiz +%d gram oshdi.\n🧠 Hozir: %d gram"
-	textFarosatDown  = "🧠 %s, farosatingiz %d gram kamaydi.\n🧠 Hozir: %d gram"
-	textFarosatTaken = "%s, bugungi ulushingizni allaqachon oldingiz.\n🧠 Farosatingiz: %d gram\n🕛 Keyingisi yarim tundan keyin"
+	textFarosatUp    = "🧠 **%s**, farosatingiz **+%d gram** oshdi 📈\n⚖️ Hozir: **%d gram**"
+	textFarosatDown  = "🧠 **%s**, farosatingiz **−%d gram** kamaydi 📉\n⚖️ Hozir: **%d gram**"
+	textFarosatTaken = "**%s**, bugungi ulushingizni allaqachon oldingiz.\n⚖️ Farosatingiz: **%d gram**\n🕛 Keyingisi yarim tundan keyin"
 	textFarosatTop   = "🏆 Chat reytingi — TOP %d"
 	textFarosatNone  = "🧠 Hali hech kim farosat olmagan. /farosat yozing!"
-	textEliteJoined  = "💎 %s, siz endi ELITA a'zosisiz!\n🧠 300 gram sarflandi. Hozir: %d gram\n📈 Endi har kuni +20–30 gram, kamaysa ham atigi 1–2 gram."
-	textEliteAlready = "💎 %s, siz allaqachon elitadasiz: har kuni +20–30 gram.\n🧠 Farosatingiz: %d gram"
-	textEliteShort   = "🔒 %s, elitaga kirish uchun 300 gram kerak.\n🧠 Sizda: %d gram — yana %d gram yig'ing."
+	textEliteJoined  = "💎 **%s**, siz endi **ELITA** a'zosisiz!\n🧠 300 gram sarflandi. Hozir: **%d gram**\n📈 Endi har kuni +20–30 gram, kamaysa ham atigi 1–2 gram."
+	textEliteAlready = "💎 **%s**, siz allaqachon elitadasiz: har kuni +20–30 gram.\n⚖️ Farosatingiz: **%d gram**"
+	textEliteShort   = "🔒 **%s**, elitaga kirish uchun **300 gram** kerak.\n⚖️ Sizda: **%d gram** — yana **%d gram** yig'ing."
 	// farosatNameShown is how much of a name the ranking shows, the rest
 	// cut to "...".
 	farosatNameShown = 17
