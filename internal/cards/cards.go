@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"telegram-ai-bot/internal/storage"
@@ -301,14 +302,25 @@ type Catalog struct {
 	// "/kartalar/art/40.jpg", which the Mini App opens as it is.
 	Site   string
 	Logger *slog.Logger
+	// full is set once the catalog was found full: it only grows, so an
+	// instance need not count it again with every draw, as it did some
+	// 33 000 times before the database ran short of memory (2026-11-30).
+	full atomic.Bool
 }
 
 // Ensure asks AniList for the anime cards when the catalog has fewer than
 // CatalogSize, adding those it does not have yet.
 func (c *Catalog) Ensure(ctx context.Context) error {
+	if c.full.Load() {
+		return nil
+	}
 	sizes, err := c.Store.CardCollections(ctx)
-	if err != nil || sizes["anime"] >= CatalogSize {
+	if err != nil {
 		return err
+	}
+	if sizes["anime"] >= CatalogSize {
+		c.full.Store(true)
+		return nil
 	}
 	catalog, err := FetchCatalog(ctx, c.Client, cmp.Or(c.AniList, DefaultAniList))
 	if err != nil {
