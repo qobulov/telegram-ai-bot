@@ -209,7 +209,7 @@ func TestOwnerMenuHoldsEveryCommand(t *testing.T) {
 			t.Errorf("/%s, which works in groups alone, is in the owners' private menu", groupOnly)
 		}
 	}
-	for _, gone := range []string{"game", "snake", "tictactoe", "checkers", "calc", "weather"} {
+	for _, gone := range []string{"game", "tictactoe", "checkers", "calc", "weather"} {
 		if group[gone] || private[gone] {
 			t.Errorf("/%s, a removed command, is in an owners' menu", gone)
 		}

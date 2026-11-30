@@ -51,7 +51,7 @@
       ]
     },
     {
-      "source": "/game/2048/(app.js|sim.js|style.css)",
+      "source": "/game/(2048|ilon)/(app.js|ilon.js|sim.js|style.css|ilon.css)",
       "headers": [
         {
           "key": "Cache-Control",

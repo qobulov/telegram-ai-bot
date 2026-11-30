@@ -45,7 +45,7 @@ func playURL(t *testing.T, g *Game, shortName string, player Player) string {
 // Mafia's pages are under the games' address, and no other game has one.
 func TestPlayURLOpensEachGamesPage(t *testing.T) {
 	g, _ := newTestGame()
-	for name, path := range map[string]string{OtinchiShortName: OtinchiPath, BossShortName: BossPath, MafiaShortName: MafiaPath} {
+	for name, path := range map[string]string{OtinchiShortName: OtinchiPath, BossShortName: BossPath, MafiaShortName: MafiaPath, IlonShortName: IlonPath, G2048ShortName: G2048Path} {
 		link := playURL(t, g, name, player)
 		if !strings.HasPrefix(link, "https://example.com/game/"+path+"?s=") {
 			t.Errorf("%s's page is %s", name, link)
@@ -63,7 +63,7 @@ func TestPlayURLOpensEachGamesPage(t *testing.T) {
 	if got, game, err := g.Session(kassaURL.Query().Get("s")); err != nil || got != player || game != KassaShortName {
 		t.Errorf("Kassa's session: %+v %q %v", got, game, err)
 	}
-	for _, gone := range []string{"tarozi", "ilon", ""} {
+	for _, gone := range []string{"tarozi", ""} {
 		if link, ok := g.PlayURL(gone, player); ok {
 			t.Errorf("%q has a page: %s", gone, link)
 		}

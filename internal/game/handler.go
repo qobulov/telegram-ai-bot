@@ -66,6 +66,14 @@ type request struct {
 	Sides string `json:"sides"`
 	Moves string `json:"moves"`
 	Times []int  `json:"times"`
+	// Turns and Ticks are a play of Kosmik ilon's, for finish.
+	Turns []int `json:"turns"`
+	Ticks int   `json:"ticks"`
+}
+
+type startedIlon struct {
+	Run string `json:"run"`
+	IlonPlay
 }
 
 type started2048 struct {
@@ -141,6 +149,13 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 }
 
 func (h *handler) start(req request) (any, failure) {
+	if _, name, err := h.game.Session(req.Session); err == nil && name == IlonShortName {
+		run, play, err := h.game.StartIlon(req.Session)
+		if err != nil {
+			return nil, errToken
+		}
+		return startedIlon{Run: run, IlonPlay: play}, failure{}
+	}
 	if _, name, err := h.game.Session(req.Session); err == nil && name == G2048ShortName {
 		run, play, err := h.game.Start2048(req.Session)
 		if err != nil {
@@ -161,9 +176,12 @@ func (h *handler) finish(ctx context.Context, req request) (any, failure) {
 	name := h.game.RunGame(req.Run)
 	var result Result
 	var err error
-	if name == G2048ShortName {
+	switch name {
+	case G2048ShortName:
 		result, err = h.game.Finish2048(req.Run, req.Moves, req.Times)
-	} else {
+	case IlonShortName:
+		result, err = h.game.FinishIlon(req.Run, req.Turns, req.Ticks)
+	default:
 		name = OtinchiShortName
 		result, err = h.game.FinishOtinchi(req.Run, req.Sides, req.Times)
 	}

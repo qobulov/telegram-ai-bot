@@ -136,7 +136,7 @@ func (s *Service) plainCommand(msg *telegram.Message, text string) bool {
 var ownCommands = map[string]bool{
 	"/help": true, "/start": true, "/about": true, "/mafia": true, "/premium": true, "/paysupport": true,
 	"/card": true, "/invites": true, "/invites_week": true, "/invites_month": true, "/invites_auto": true, "/teams": true, "/games": true,
-	"/boss": true, "/woodcutter": true, "/2048": true,
+	"/boss": true, "/woodcutter": true, "/2048": true, "/snake": true,
 	"/staff": true, "/ranks": true, "/ranklog": true, "/access": true, "/rank": true,
 	"/banlist": true, "/amnesty": true,
 	"/admins": true, "/report": true, "/voteban": true,

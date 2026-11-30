@@ -1,6 +1,7 @@
 // Package game is the bot's own HTML5 games, played in Telegram. O'tinchi,
-// in otinchi.go, is a woodcutter at an old plane tree, and 2048, in
-// g2048.go, the sliding tiles; Dev jangi's and
+// in otinchi.go, is a woodcutter at an old plane tree, Kosmik ilon, in
+// ilon.go, a snake in space, and 2048, in g2048.go, the sliding tiles;
+// Dev jangi's and
 // Mafia's plays are internal/raid's and internal/mafia's, and this package
 // only opens their pages with a session.
 //
@@ -44,6 +45,7 @@ const KassaShortName = "kassa"
 // and Mafia's pages are, under the games' address.
 const (
 	OtinchiPath = "otinchi/"
+	IlonPath    = "ilon/"
 	BossPath    = "boss/"
 	MafiaPath   = "mafiya/"
 	// KassaPage is resolved against the games' address: Kassa's page is
@@ -128,6 +130,8 @@ func (g *Game) PlayURL(shortName string, p Player) (link string, ok bool) {
 		page += OtinchiPath
 	case G2048ShortName:
 		page += G2048Path
+	case IlonShortName:
+		page += IlonPath
 	case BossShortName:
 		page += BossPath
 	case MafiaShortName:

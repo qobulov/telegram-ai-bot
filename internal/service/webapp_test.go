@@ -108,8 +108,9 @@ func (fakeGameLinks) PlayURL(shortName string, p game.Player) (string, bool) {
 }
 
 // /woodcutter posts O'tinchi, /boss Dev jangi and /mafia Mafia, as a reply
-// in a group, and nothing more is written; the removed games' /game and
-// /snake are unknown commands, and in a group get no answer.
+// in a group, and nothing more is written, and /snake Kosmik ilon, back
+// since 2026-11-30; the removed Tarozi's /game is an unknown command, and
+// in a group gets no answer.
 func TestGameCommandSendsTheGame(t *testing.T) {
 	f := newFixture()
 	table := &fakeGameTable{}
@@ -118,13 +119,13 @@ func TestGameCommandSendsTheGame(t *testing.T) {
 	sent := f.run(inGroup(groupMessage("/woodcutter@MyBot")), textFrom(userID, "/woodcutter"), textFrom(userID, "/boss"), textFrom(userID, "/mafia"),
 		inGroup(groupMessage("/game")), inGroup(groupMessage("/snake")), textFrom(userID, "/game"), textFrom(userID, "/snake"))
 
-	if len(sent) != 2 || sent[0].text != textUnknown.uz || sent[1].text != textUnknown.uz {
-		t.Errorf("sent %+v besides the games; want two unknown-command replies", sent)
+	if len(sent) != 1 || sent[0].text != textUnknown.uz {
+		t.Errorf("sent %+v besides the games; want one unknown-command reply", sent)
 	}
-	if len(table.games) != 4 {
-		t.Errorf("games = %+v, want four", table.games)
+	if len(table.games) != 6 {
+		t.Errorf("games = %+v, want six", table.games)
 	}
-	for _, want := range []sentGame{{groupID, 30, game.OtinchiShortName}, {userID, 0, game.OtinchiShortName}, {userID, 0, game.BossShortName}, {userID, 0, game.MafiaShortName}} {
+	for _, want := range []sentGame{{groupID, 30, game.OtinchiShortName}, {userID, 0, game.OtinchiShortName}, {userID, 0, game.BossShortName}, {userID, 0, game.MafiaShortName}, {userID, 0, game.IlonShortName}} {
 		if !slices.Contains(table.games, want) {
 			t.Errorf("games = %+v, want %+v among them", table.games, want)
 		}

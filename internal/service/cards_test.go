@@ -273,7 +273,7 @@ func TestGamesMenuListsTheGames(t *testing.T) {
 	if len(sent) != 2 || !strings.Contains(sent[1].text, "/boss") || !strings.Contains(sent[1].text, "/woodcutter") || !strings.Contains(sent[1].text, "/mafia") {
 		t.Errorf("games in a group = %+v", sent)
 	}
-	if text := sent[1].text; strings.Contains(text, "/checkers") || strings.Contains(text, "/snake") || strings.Contains(text, "/game ") || strings.Contains(text, "/tictactoe") {
+	if text := sent[1].text; strings.Contains(text, "/checkers") || !strings.Contains(text, "/snake") || strings.Contains(text, "/game ") || strings.Contains(text, "/tictactoe") {
 		t.Errorf("games in a group = %+v", sent)
 	}
 }

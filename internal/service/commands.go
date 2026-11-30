@@ -859,6 +859,8 @@ func (s *Service) respond(ctx context.Context, in incoming, rules []storage.Grou
 		return s.statsCommand(in)
 	case commandName(in.text) == "/woodcutter":
 		return s.gameCommand(ctx, in, game.OtinchiShortName)
+	case commandName(in.text) == "/snake":
+		return s.gameCommand(ctx, in, game.IlonShortName)
 	case commandName(in.text) == "/2048":
 		return s.gameCommand(ctx, in, game.G2048ShortName)
 	case commandName(in.text) == "/boss":

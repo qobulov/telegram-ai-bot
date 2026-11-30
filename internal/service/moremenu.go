@@ -97,6 +97,8 @@ var moreSections = []moreSection{
 			request: lt("Mafia o'yinini yubor", "Пришли игру «Мафия»", "Send the Mafia game")},
 		{key: "otinchi", label: lt("🪓 O'tinchi", "🪓 Дровосек", "🪓 Woodcutter"),
 			request: lt("O'tinchi o'yinini yubor", "Пришли игру «Дровосек»", "Send the woodcutter game")},
+		{key: "ilon", label: lt("🐍 Kosmik ilon", "🐍 Космическая змейка", "🐍 Space snake"),
+			request: lt("Kosmik ilon o'yinini yubor", "Пришли игру «Космическая змейка»", "Send the space snake game")},
 		{key: "g2048", label: lt("🔢 2048", "🔢 2048", "🔢 2048"),
 			request: lt("2048 o'yinini yubor", "Пришли игру 2048", "Send the 2048 game")},
 		{key: "free_games", label: lt("🆓 Bepul o'yinlar", "🆓 Бесплатные игры", "🆓 Free games"),
