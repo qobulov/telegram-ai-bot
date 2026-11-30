@@ -48,7 +48,8 @@
       showError(e.message);
       return;
     }
-    $("tally").innerHTML = `🪐 <b>${data.open}</b> ta koinotingizda · 🧠 <b>${fmt(data.grams)}</b> gram · <b>${data.place}</b>-o'rin`;
+    $("tally").innerHTML = [["Galaktika", data.open], ["Gram", fmt(data.grams)], ["O'rin", `${data.place}`]]
+      .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("");
     renderPacks();
     fillFilter();
     if (!keep) index = here();
@@ -134,6 +135,7 @@
     const chip = $("chip");
     chip.textContent = g.bought ? "Sotib olingan" : g.open ? "Ochilgan" : "Yetib borilmagan";
     chip.className = "chip" + (g.bought ? " bought" : g.open ? "" : " locked");
+    $("lockBadge").hidden = g.open;
     $("name").textContent = g.name;
     $("sub").textContent = `${g.class} · ${g.distance}`;
     $("fact").textContent = g.fact;
@@ -143,7 +145,7 @@
       const prev = index > 0 ? list[index - 1].grams : 0;
       const share = Math.max(0, Math.min(1, (data.grams - prev) / Math.max(1, g.grams - prev)));
       $("barFill").style.width = `${Math.round(share * 100)}%`;
-      $("need").textContent = `🔒 Yana ${fmt(g.grams - data.grams)} gram kerak`;
+      $("need").textContent = `Yana ${fmt(g.grams - data.grams)} gram kerak`;
       const openBuy = $("openBuy");
       openBuy.hidden = !g.stars;
       openBuy.disabled = false;
@@ -426,7 +428,7 @@
       if (!current) return;
       const open = current.open;
       const glow = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.3);
-      glow.addColorStop(0, open ? "rgba(255,230,190,0.35)" : "rgba(150,150,190,0.12)");
+      glow.addColorStop(0, open ? "rgba(255,230,190,0.45)" : "rgba(170,170,210,0.2)");
       glow.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
@@ -437,9 +439,9 @@
       for (const p of points) {
         const x = (flat ? p[0] : p[0] * cos - p[1] * sin) * scale + w / 2;
         const y = (flat ? p[1] : (p[0] * sin + p[1] * cos) * squash) * scale + h / 2;
-        const shade = open ? 1 : 0.25;
         const grey = (p[3] + p[4] + p[5]) / 3;
-        const c = open ? `rgba(${p[3]},${p[4]},${p[5]},${p[6]})` : `rgba(${grey},${grey},${grey + 20},${p[6] * shade})`;
+        const wash = (v) => Math.round(v * 0.45 + grey * 0.55);
+        const c = open ? `rgba(${p[3]},${p[4]},${p[5]},${Math.min(1, p[6] * 1.35)})` : `rgba(${wash(p[3])},${wash(p[4])},${wash(p[5]) + 12},${p[6] * 0.6})`;
         ctx.fillStyle = c;
         const s = p[2] * (w / 420);
         ctx.fillRect(x, y, s, s);
@@ -490,17 +492,18 @@
     }
   }
 
-  // glowTexture is a soft round dot, the shape of every star.
-  function glowTexture() {
+  // glowTexture is a round dot fading by stops: a star's, bright at its
+  // heart, or, with haze, a glow that thins out with no edge, as a flat
+  // stop made the core's glow a grey ball.
+  function glowTexture(haze) {
     const c = document.createElement("canvas");
-    c.width = c.height = 64;
+    c.width = c.height = 128;
     const x = c.getContext("2d");
-    const grad = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-    grad.addColorStop(0, "rgba(255,255,255,1)");
-    grad.addColorStop(0.25, "rgba(255,255,255,0.8)");
-    grad.addColorStop(1, "rgba(255,255,255,0)");
+    const grad = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    const stops = haze ? [[0, 1], [0.12, 0.6], [0.3, 0.22], [0.6, 0.06], [1, 0]] : [[0, 1], [0.18, 0.9], [0.42, 0.28], [1, 0]];
+    for (const [at, a] of stops) grad.addColorStop(at, `rgba(255,255,255,${a})`);
     x.fillStyle = grad;
-    x.fillRect(0, 0, 64, 64);
+    x.fillRect(0, 0, 128, 128);
     return new THREE.CanvasTexture(c);
   }
 
@@ -544,6 +547,7 @@
     tilt.add(spin);
     scene.add(turn);
     const dot = glowTexture();
+    const haze = glowTexture(true);
     const sky = backdrop();
     scene.add(sky);
     let zoom = 1.3, open = false, velocity = null;
@@ -675,18 +679,21 @@
         if (child.material) child.material.dispose();
       }
     }
+    // cloud is the stars as points of light. An opened galaxy's are lifted
+    // above their alpha, as alpha alone left them faint; a locked one keeps
+    // its colours, washed out and dimmer, not the grey a third as bright
+    // that the owners found too faint to see (2026-11-30).
     function cloud(points, size, lit) {
       const pos = new Float32Array(points.length * 3);
       const col = new Float32Array(points.length * 3);
       points.forEach((p, i) => {
         pos.set([p[0], p[1], p[2]], i * 3);
         const a = p[7];
-        if (lit) {
-          col.set([(p[4] / 255) * a, (p[5] / 255) * a, (p[6] / 255) * a], i * 3);
-        } else {
-          const grey = ((p[4] + p[5] + p[6]) / 765) * a * 0.32;
-          col.set([grey, grey, grey * 1.15], i * 3);
-        }
+        const lum = (p[4] + p[5] + p[6]) / 3;
+        const light = lit ? 0.55 + a * 0.55 : (0.3 + a * 0.4);
+        const wash = lit ? 0 : 0.55;
+        const tone = (v) => Math.min(1, ((v * (1 - wash) + lum * wash) / 255) * light);
+        col.set([tone(p[4]), tone(p[5]), tone(p[6]) * (lit ? 1 : 1.08)], i * 3);
       });
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3));
@@ -715,11 +722,16 @@
       set(g) {
         clear();
         const points = points3d(g);
-        spin.add(cloud(points.filter((p) => p[3] < 1.1), 0.011, g.open));
-        spin.add(cloud(points.filter((p) => p[3] >= 1.1), 0.02, g.open));
-        const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: g.open ? 0xffe2b8 : 0x6a6a88, transparent: true, opacity: g.open ? 0.55 : 0.25, blending: THREE.AdditiveBlending, depthWrite: false }));
-        glow.scale.set(0.6, 0.6, 1);
-        spin.add(glow);
+        spin.add(cloud(points.filter((p) => p[3] < 1.1), 0.015, g.open));
+        spin.add(cloud(points.filter((p) => p[3] >= 1.1), 0.028, g.open));
+        // A warm core and, round it, the faint light of the whole disc.
+        const glow = (color, opacity, scale) => {
+          const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: haze, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
+          sprite.scale.set(scale, scale, 1);
+          spin.add(sprite);
+        };
+        glow(g.open ? 0xffe6c0 : 0xb4b4d2, g.open ? 0.75 : 0.45, 0.4);
+        glow(g.open ? 0x9fb6ff : 0x8a8aa8, g.open ? 0.28 : 0.12, 1.15);
         tilt.rotation.x = galaxyTilt[g.kind] !== undefined ? galaxyTilt[g.kind] : 1;
         turn.quaternion.identity();
         velocity = null;

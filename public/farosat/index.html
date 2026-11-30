@@ -9,19 +9,20 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
   <main id="app">
     <header class="top">
+      <p class="eyebrow">Farosat koinoti</p>
       <h1>Galaktikalar</h1>
-      <p class="tally" id="tally">&nbsp;</p>
+      <dl class="stats" id="tally" aria-live="polite"></dl>
     </header>
 
     <nav class="tabs" role="tablist">
-      <button type="button" role="tab" id="tabGalaxies" aria-selected="true">🌌 Galaktikalar</button>
-      <button type="button" role="tab" id="tabShop" aria-selected="false">⭐ Do'kon</button>
+      <button type="button" role="tab" id="tabGalaxies" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4.5 15.5C3 13 5.5 8 10 6s9-1.5 9.5 1.5M19.5 8.5C21 11 18.5 16 14 18s-9 1.5-9.5-1.5"/></svg>Galaktikalar</button>
+      <button type="button" role="tab" id="tabShop" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Do'kon</button>
     </nav>
 
     <p class="toast" id="toast" role="status" hidden></p>
@@ -33,13 +34,15 @@
         <select id="filter"></select>
         <label class="visually-hidden" for="search">Qidirish</label>
         <input id="search" type="search" placeholder="Qidirish…" autocomplete="off">
-        <button type="button" class="here" id="here">📍 Men turgan joy</button>
+        <button type="button" class="here" id="here"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 1 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>Men turgan joy</button>
       </div>
       <div class="stage" id="galaxyStage">
         <button type="button" class="nav prev" id="prev" aria-label="Oldingi galaktika">‹</button>
+        <span class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <canvas id="galaxy" aria-label="Galaktika"></canvas>
+        <p class="lock-badge" id="lockBadge" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Yopiq</p>
         <p class="space-name" id="spaceName"></p>
-        <button type="button" class="space-open" id="spaceOpen" hidden>🌌 Kosmosda ochish</button>
+        <button type="button" class="space-open" id="spaceOpen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Kosmosda ochish</button>
         <button type="button" class="space-close" id="spaceClose" aria-label="Yopish" hidden>✕</button>
         <button type="button" class="nav next" id="next" aria-label="Keyingi galaktika">›</button>
       </div>
@@ -76,6 +79,6 @@
       <p class="shop-note">Gramm shu guruhdagi farosatingizga qo'shiladi va reytingda hisoblanadi. To'lov Telegram Stars orqali, gramm bir necha soniyada qo'shiladi.</p>
     </section>
   </main>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
