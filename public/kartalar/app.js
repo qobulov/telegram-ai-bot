@@ -332,9 +332,9 @@
     124522: { fx: "fire", glow: ["#ffd36b", "#ff4d00"] }, // Mereoleona: fire
     124440: { fx: "dark", glow: ["#e4c7ff", "#6a1bb0"] }, // Yami: darkness, its dimension slash
     123283: { fx: "valkyrie", glow: ["#d8fbff", "#1fa8ff"] }, // Noelle: the sea, her Valkyrie dress
-    246: { fx: "ultra", glow: ["#eef4ff", "#7aa8ff"], tuft: "50% 25%" }, // Goku: Ultra Instinct's silver ki
-    913: { fx: "ssj", glow: ["#fff3a6", "#ffb300"], tuft: "50% 36%" }, // Vegeta: Majin Super Saiyan's gold ki and lightning
-    4945: { fx: "legend", glow: ["#d9ffb0", "#39e05a"], tuft: "58% 34%" }, // Broly: the Legendary Super Saiyan's green ki
+    246: { fx: "ultra", glow: ["#eef4ff", "#7aa8ff"], tuft: [0.5, 0.24, 0.07] }, // Goku: Ultra Instinct's silver ki
+    913: { fx: "ssj", glow: ["#fff3a6", "#ffb300"], tuft: [0.53, 0.36, 0.08] }, // Vegeta: Majin Super Saiyan's gold ki and lightning
+    4945: { fx: "legend", glow: ["#d9ffb0", "#39e05a"], tuft: [0.6, 0.34, 0.07] }, // Broly: the Legendary Super Saiyan's green ki
   };
 
   // KI are the effects that are a Dragon Ball fighter's ki.
@@ -399,18 +399,26 @@
       }
     }
     // tuft: the hair cut out on its own (art/cut/<id>h.webp, named for the
-    // picture like the cut-out), over the fighter, breathing with him and
-    // stretching up from the scalp (the point tuft gives) as ki blows it;
-    // only stretching, so that it always covers the still hair under it
+    // picture like the cut-out), over the fighter and breathing with him;
+    // tuft is the head's middle and the skull's radius, as parts of the
+    // picture's height. In the large view the hair moves as hair does
+    // (hairGL); in the grid it keeps still.
     if (special.tuft && living) {
       const name = String(card.image || "").split("/").pop();
+      const src = `/kartalar/art/cut/${card.id}h.webp${name ? `?p=${encodeURIComponent(name)}` : ""}`;
       const tufts = document.createElement("div");
       tufts.className = "tufts";
-      const tuft = document.createElement("i");
-      tuft.className = "tuft";
-      tuft.style.backgroundImage = `url("/kartalar/art/cut/${card.id}h.webp${name ? `?p=${encodeURIComponent(name)}` : ""}")`;
-      tuft.style.transformOrigin = special.tuft;
-      tufts.append(tuft);
+      if (large && !reducedMotion() && hairGL(tufts, src, special.tuft)) {
+        // under moving hair the fighter has none but its roots
+        // (art/cut/<id>b.webp), so that no still tip shows as the hair moves
+        const bald = `url("/kartalar/art/cut/${card.id}b.webp${name ? `?p=${encodeURIComponent(name)}` : ""}")`;
+        for (const part of living.querySelectorAll(".body, .hair")) part.style.backgroundImage = bald;
+      } else {
+        const tuft = document.createElement("i");
+        tuft.className = "tuft";
+        tuft.style.backgroundImage = `url("${src}")`;
+        tufts.append(tuft);
+      }
       living.append(tufts);
     }
     if (special.sword && living) {
@@ -444,6 +452,101 @@
       }
       el.append(mark);
     }
+  }
+
+  function reducedMotion() {
+    return Boolean(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  // hairGL draws a fighter's hair on a canvas in box, moving as hair does,
+  // where WebGL is to be had: each point of it is pushed out from the head
+  // and across, the more the further it is from the skull, so that the roots
+  // keep still and the tips move most, and each spike by its own angle, out
+  // of step with the others, flicking out and swaying, lifted a little as
+  // ki blows it up. head is the head's middle and the skull's radius, as
+  // parts of the picture's height. It stops, and gives its context back,
+  // once the card is gone.
+  function hairGL(box, src, head) {
+    const canvas = document.createElement("canvas");
+    canvas.className = "tuftgl";
+    let gl = null;
+    try { gl = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false }); } catch (_) { gl = null; }
+    if (!gl) return false;
+    const shader = (type, code) => {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, code);
+      gl.compileShader(sh);
+      return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
+    };
+    const vs = shader(gl.VERTEX_SHADER, "attribute vec2 p; varying vec2 uv; void main() { uv = vec2((p.x + 1.0) * 0.5, 1.0 - (p.y + 1.0) * 0.5); gl_Position = vec4(p, 0.0, 1.0); }");
+    const fs = shader(gl.FRAGMENT_SHADER, [
+      "precision mediump float;",
+      "varying vec2 uv; uniform sampler2D tex; uniform float t; uniform vec3 head; uniform float aspect;",
+      "void main() {",
+      "  vec2 d = (uv - head.xy) * vec2(aspect, 1.0);",
+      "  float r = length(d);",
+      "  vec2 dir = r > 0.0001 ? d / r : vec2(0.0, -1.0);",
+      "  vec2 across = vec2(-dir.y, dir.x);",
+      "  float w = smoothstep(head.z, head.z + 0.26, r);",
+      "  w = w * w;",
+      "  float a = atan(d.y, d.x);",
+      "  float flick = 0.55 * sin(t * 3.1 + a * 9.0) + 0.3 * sin(t * 5.7 + a * 17.0 + r * 22.0);",
+      "  float sway = sin(t * 2.3 + a * 6.0 + r * 16.0) + 0.4 * sin(t * 4.1 - a * 11.0);",
+      "  vec2 off = (dir * (0.009 * flick + 0.004) + across * 0.007 * sway) * w;",
+      "  off.x /= aspect;",
+      "  off.y -= 0.005 * w * (0.6 + 0.4 * sin(t * 4.3 + uv.x * 31.0));",
+      "  gl_FragColor = texture2D(tex, uv - off);",
+      "}",
+    ].join("\n"));
+    if (!vs || !fs) return false;
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "p");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const uT = gl.getUniformLocation(prog, "t");
+    gl.uniform3f(gl.getUniformLocation(prog, "head"), head[0], head[1], head[2]);
+    gl.uniform1f(gl.getUniformLocation(prog, "aspect"), 2 / 3);
+    const tex = gl.createTexture();
+    const img = new Image();
+    let ready = false;
+    img.onload = () => {
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      ready = true;
+    };
+    img.src = src;
+    box.append(canvas);
+    const start = performance.now();
+    const frame = (now) => {
+      if (!canvas.isConnected && now - start > 2000) {
+        const lose = gl.getExtension("WEBGL_lose_context");
+        if (lose) lose.loseContext();
+        return;
+      }
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+      if (w && h && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; }
+      if (ready && w && h) {
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.uniform1f(uT, (now - start) / 1000);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    return true;
   }
 
   // onScreen marks a tile .live while it is in view: only live tiles move,
