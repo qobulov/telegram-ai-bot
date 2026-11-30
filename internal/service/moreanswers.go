@@ -26,7 +26,7 @@ func init() {
 		"movie": movieAnswer, "anime": animeAnswer, "song": songAnswer, "youtube": youtubeAnswer,
 		"cat": catAnswer, "trivia": triviaAnswer, "fact": factAnswer,
 		"table": tableAnswer, "matches": matchesAnswer, "scorers": scorersAnswer,
-		"otinchi": gameAnswer("otinchi"), "boss": gameAnswer("boss"), "mafiya": gameAnswer("mafiya"), "free_games": freeGamesAnswer, "steam": steamAnswer,
+		"otinchi": gameAnswer("otinchi"), "g2048": gameAnswer("g2048"), "boss": gameAnswer("boss"), "mafiya": gameAnswer("mafiya"), "free_games": freeGamesAnswer, "steam": steamAnswer,
 		"wiki": wikiAnswer, "english": englishAnswer, "synonyms": synonymsAnswer, "papers": papersAnswer,
 		"qr": qrAnswer, "place": placeAnswer, "holidays": holidaysAnswer,
 		"crypto": cryptoAnswer, "quakes": quakesAnswer, "search": searchAnswer,

@@ -97,6 +97,8 @@ var moreSections = []moreSection{
 			request: lt("Mafia o'yinini yubor", "Пришли игру «Мафия»", "Send the Mafia game")},
 		{key: "otinchi", label: lt("🪓 O'tinchi", "🪓 Дровосек", "🪓 Woodcutter"),
 			request: lt("O'tinchi o'yinini yubor", "Пришли игру «Дровосек»", "Send the woodcutter game")},
+		{key: "g2048", label: lt("🔢 2048", "🔢 2048", "🔢 2048"),
+			request: lt("2048 o'yinini yubor", "Пришли игру 2048", "Send the 2048 game")},
 		{key: "free_games", label: lt("🆓 Bepul o'yinlar", "🆓 Бесплатные игры", "🆓 Free games"),
 			request: lt("Mashhur bepul o'yinlarni ko'rsat", "Покажи популярные бесплатные игры", "Show popular free games")},
 		{key: "steam", label: lt("💲 Steam narxi", "💲 Цена в Steam", "💲 Steam price"), ask: asking(

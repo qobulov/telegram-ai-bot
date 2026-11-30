@@ -497,7 +497,7 @@ func builtinTools(cfg config.Config, store *storage.Store, bot Bot, moderate too
 	help := service.HelpText(service.Abilities{Listen: cfg.AudioInput, Football: cfg.FootballDataToken != "", Pages: cfg.WebAppURL != ""})
 	builtin := tools.Builtin(help, cfg.Location)
 	if cfg.WebAppURL != "" {
-		builtin = append(builtin, tools.GameTool(tools.GameOptions{Sender: bot.Client, Store: store, Games: []string{game.OtinchiShortName, game.BossShortName, game.MafiaShortName}}))
+		builtin = append(builtin, tools.GameTool(tools.GameOptions{Sender: bot.Client, Store: store, Games: []string{game.OtinchiShortName, game.BossShortName, game.MafiaShortName, game.G2048ShortName}}))
 	}
 	// Any group's admins, and any member for a poll or the admin list, may
 	// use these, so they are there with or without owners.

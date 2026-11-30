@@ -61,9 +61,16 @@ type request struct {
 	// Run the one start gave, for finish.
 	Session string `json:"session"`
 	Run     string `json:"run"`
-	// Sides and Times are a play of O'tinchi's, for finish.
+	// Sides and Times are a play of O'tinchi's, for finish; Moves and Times
+	// one of 2048's.
 	Sides string `json:"sides"`
+	Moves string `json:"moves"`
 	Times []int  `json:"times"`
+}
+
+type started2048 struct {
+	Run string `json:"run"`
+	G2048Play
 }
 
 type startedOtinchi struct {
@@ -134,6 +141,13 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 }
 
 func (h *handler) start(req request) (any, failure) {
+	if _, name, err := h.game.Session(req.Session); err == nil && name == G2048ShortName {
+		run, play, err := h.game.Start2048(req.Session)
+		if err != nil {
+			return nil, errToken
+		}
+		return started2048{Run: run, G2048Play: play}, failure{}
+	}
 	run, play, err := h.game.StartOtinchi(req.Session)
 	if err != nil {
 		return nil, errToken
@@ -144,8 +158,15 @@ func (h *handler) start(req request) (any, failure) {
 // finish scores a play and sets the score on the game message, where
 // Telegram keeps each player's best, then records it; the table follows.
 func (h *handler) finish(ctx context.Context, req request) (any, failure) {
-	name := OtinchiShortName
-	result, err := h.game.FinishOtinchi(req.Run, req.Sides, req.Times)
+	name := h.game.RunGame(req.Run)
+	var result Result
+	var err error
+	if name == G2048ShortName {
+		result, err = h.game.Finish2048(req.Run, req.Moves, req.Times)
+	} else {
+		name = OtinchiShortName
+		result, err = h.game.FinishOtinchi(req.Run, req.Sides, req.Times)
+	}
 	switch {
 	case errors.Is(err, ErrToken):
 		return nil, errToken

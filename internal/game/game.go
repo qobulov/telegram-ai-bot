@@ -1,5 +1,6 @@
 // Package game is the bot's own HTML5 games, played in Telegram. O'tinchi,
-// in otinchi.go, is a woodcutter at an old plane tree; Dev jangi's and
+// in otinchi.go, is a woodcutter at an old plane tree, and 2048, in
+// g2048.go, the sliding tiles; Dev jangi's and
 // Mafia's plays are internal/raid's and internal/mafia's, and this package
 // only opens their pages with a session.
 //
@@ -125,6 +126,8 @@ func (g *Game) PlayURL(shortName string, p Player) (link string, ok bool) {
 	switch shortName {
 	case OtinchiShortName:
 		page += OtinchiPath
+	case G2048ShortName:
+		page += G2048Path
 	case BossShortName:
 		page += BossPath
 	case MafiaShortName:
@@ -174,6 +177,16 @@ func (g *Game) session(token string) (session, error) {
 		return session{}, ErrToken
 	}
 	return s, nil
+}
+
+// RunGame is the short name of the game a run token is this server's for,
+// "" when it is not one.
+func (g *Game) RunGame(token string) string {
+	var r run
+	if !g.verify(kindRun, token, &r) {
+		return ""
+	}
+	return r.Game
 }
 
 // Result is a play scored.

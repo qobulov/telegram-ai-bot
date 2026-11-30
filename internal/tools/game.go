@@ -35,6 +35,7 @@ const (
 // gameAbout says what each of the bot's games is, by its short name.
 var gameAbout = map[string]string{
 	"otinchi": "O'tinchi, a woodcutter chopping an old plane tree from left or right against the clock, dodging its branches, golden pieces worth five",
+	"g2048":   "2048, the sliding tiles puzzle: swipe to slide the tiles of a 4×4 board, two equal tiles join into their sum, aim for the 2048 tile and the highest score",
 	"boss":    "Dev jangi, a boss raid: the whole chat taps one giant together, with damage numbers, critical blows, upgrades, and the bot announcing who hit it most",
 	"mafiya":  "Mafia, for a group of five or more: secret roles (mafia, Don, commissar, doctor, courtesan, maniac, lucky one, citizens), night acts on the page, the day's argument in the chat and a vote, the bot telling the group each morning",
 }
