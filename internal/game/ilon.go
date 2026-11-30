@@ -5,9 +5,10 @@ import (
 	"time"
 )
 
-// IlonShortName is Kosmik ilon's short name, as it must be registered with
-// @BotFather's /newgame.
-const IlonShortName = "ilon"
+// IlonShortName is Kosmik ilon's short name, as it is registered with
+// @BotFather's /newgame: "snake" since it came back on 2026-11-30 ("ilon"
+// before; its scores were moved over), its page still at IlonPath.
+const IlonShortName = "snake"
 
 // Kosmik ilon is a snake on a field that wraps at its edges, played in
 // ticks: each tick the snake moves one cell, after turning if the player
