@@ -72,6 +72,11 @@ func mythicPower(id int64, t tier, r role) float64 {
 // Kurapika below). On the whole Mythics are as strong as before the kits.
 // (Before the kits, on 2026-11-25 too, it raised only those below.)
 var mythicBoost = map[int64]float64{
+	// Dragon Ball's event Mythics, made the strongest there are at the owners'
+	// asking on 2026-11-30.
+	913:    1.42,  // Vegeta
+	246:    1.30,  // Gokuu Son
+	4945:   1.30,  // Broly
 	34470:  1.464, // Kurisu Makise
 	80:     1.236, // Light Yagami
 	11:     1.224, // Edward Elric
@@ -96,7 +101,6 @@ var mythicBoost = map[int64]float64{
 	127518: 1.070, // Nezuko Kamado
 	123284: 1.070, // Yuno
 	126071: 1.057, // Tanjirou Kamado
-	246:    1.054, // Gokuu Son
 	141918: 1.050, // Kokushibo
 	137080: 1.048, // Makima
 	40:     1.045, // Luffy Monkey

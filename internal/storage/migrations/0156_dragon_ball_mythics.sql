@@ -43,8 +43,11 @@ DELETE FROM arena_teams WHERE front && ARRAY[246, 913, 4945]::bigint[] OR back &
 UPDATE card_trades SET status = 'off', done_at = now()
 WHERE status = 'open' AND (give_card IN (246, 913, 4945) OR take_card IN (246, 913, 4945));
 
-UPDATE card_catalog SET rarity = 4, attack = 4820, health = 16380, value = 4000, updated_at = now() WHERE id = 913;
-UPDATE card_catalog SET rarity = 4, attack = 4350, health = 21770, value = 4000, updated_at = now() WHERE id = 4945;
+-- All three are made the strongest Mythics there are (cards.mythicBoost),
+-- as the owners asked the same day.
+UPDATE card_catalog SET rarity = 4, attack = 6860, health = 23320, value = 4000, updated_at = now() WHERE id = 246;
+UPDATE card_catalog SET rarity = 4, attack = 6840, health = 23260, value = 4000, updated_at = now() WHERE id = 913;
+UPDATE card_catalog SET rarity = 4, attack = 5660, health = 28310, value = 4000, updated_at = now() WHERE id = 4945;
 
 INSERT INTO card_pictures (card_id, image_url) VALUES
     (246, '/kartalar/art/246m.jpg'),

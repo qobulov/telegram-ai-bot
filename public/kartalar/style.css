@@ -1016,9 +1016,12 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
    him and only its glow shows; it flickers in light alone, as a scaled copy
    showed a second fighter behind him */
 @keyframes fx-flare { 0%, 100% { opacity: 0.6; } 35% { opacity: 1; } 60% { opacity: 0.8; } }
+/* the veil lies within .fx.ahead, which ends at 70% of the card, and so
+   fades out before that edge on both sides: ending at full strength there
+   it drew a hard line across the fighter */
 .fx-ultra .fx.ahead::before, .fx-ssj .fx.ahead::before, .fx-legend .fx.ahead::before {
-  inset: 20% 0 -45% 0;
-  background: linear-gradient(0deg, color-mix(in srgb, var(--fx2) 45%, transparent), color-mix(in srgb, var(--fx1) 14%, transparent) 50%, transparent 80%);
+  inset: 15% 0 0 0;
+  background: linear-gradient(0deg, transparent 0%, color-mix(in srgb, var(--fx2) 40%, transparent) 30%, color-mix(in srgb, var(--fx1) 14%, transparent) 62%, transparent 92%);
   mix-blend-mode: screen;
   animation: fx-breathe 0.9s ease-in-out infinite;
 }
