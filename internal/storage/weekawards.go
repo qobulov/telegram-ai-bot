@@ -69,15 +69,29 @@ func (s *Store) WeekAwards(ctx context.Context, chatID int64, since, until time.
 			return WeekAwards{}, fmt.Errorf("storage: read the week's nominations: %w", err)
 		}
 	}
+	// Cards are a member's, not a group's: the luckiest is named only in
+	// the group they wrote the most in that week, and among cards of one
+	// rarity it is the one the fewest players own, as Mythics are common
+	// and the most loved one, Satoru Gojou, was every group's on 2026-11-30.
 	err := s.pool.QueryRow(ctx, `
 		WITH members AS (
 			SELECT author_id, (array_agg(author_name ORDER BY created_at DESC))[1] AS name
 			FROM group_messages WHERE chat_id = $1 AND created_at >= $2 AND created_at < $3 AND `+otherBots+`
-			GROUP BY author_id)
+			GROUP BY author_id),
+		home AS (
+			SELECT DISTINCT ON (author_id) author_id, chat_id
+			FROM group_messages
+			WHERE author_id IN (SELECT author_id FROM members) AND created_at >= $2 AND created_at < $3
+			GROUP BY author_id, chat_id
+			ORDER BY author_id, count(*) DESC, chat_id)
 		SELECT o.user_id, m.name, c.name, c.anime, c.rarity
-		FROM card_owned o JOIN members m ON m.author_id = o.user_id JOIN card_catalog c ON c.id = o.card_id
+		FROM card_owned o
+		JOIN members m ON m.author_id = o.user_id
+		JOIN home h ON h.author_id = o.user_id AND h.chat_id = $1
+		JOIN card_catalog c ON c.id = o.card_id
 		WHERE o.first_at >= $2 AND o.first_at < $3
-		ORDER BY c.rarity DESC, c.favourites DESC, o.first_at LIMIT 1`, chatID, since, until).
+		ORDER BY c.rarity DESC, (SELECT count(*) FROM card_owned x WHERE x.card_id = o.card_id), c.favourites DESC, o.first_at
+		LIMIT 1`, chatID, since, until).
 		Scan(&w.Lucky.UserID, &w.Lucky.Name, &w.Lucky.Card, &w.Lucky.Anime, &w.Lucky.Rarity)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return WeekAwards{}, fmt.Errorf("storage: read the week's luckiest card: %w", err)
