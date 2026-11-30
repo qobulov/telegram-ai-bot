@@ -1436,13 +1436,13 @@ func (m *Moderation) untilText(until time.Time) string {
 // askedFor folds a message. Many are only the start of a word, so that
 // "o'chirib tashla", "mute qilvor" and "заблокируй" count.
 var actionWords = map[string][]string{
-	actionDelete: {"ochir", "delete", "del ", "sil", "olib tashla", "yoq qil", "удал", "сотри", "ўчир", "учир", "очир", "олиб ташла", "йўқ қил", "йок кил"},
-	actionMute:   {"mute", "mut ", "myut", "мут", "мют", "ovozsiz", "jim qil", "yozolmasin", "yoza olmasin", "yozmasin", "yozdirma", "заглуш", "молч", "readonly", "read only"},
+	actionDelete: {"ochir", "delete", "del ", "sil", "olib tashla", "yoq qil", "удал", "сотри", "ўчир", "учир", "очир", "олиб ташла", "йўқ қил", "йок кил", "yoqot", "йўқот", "йокот"},
+	actionMute:   {"mute", "mut ", "myut", "мут", "мют", "ovozsiz", "jim qil", "yozolmas", "yoza olmas", "yozmasin", "yozdirma", "заглуш", "молч", "readonly", "read only"},
 	// "Bekor qil" to the bot's own mute notice takes the mute off.
-	actionUnmute: {"mute", "mut ", "мут", "мют", "ovozsiz", "yozsin", "yoza olsin", "ochib qoy", "ochvor", "разреш",
+	actionUnmute: {"mute", "mut ", "мут", "мют", "ovozsiz", "yozsin", "yoza olsin", "ochib qoy", "ochvor", "разреш", "mutdan", "mutadan", "bandan chiqar",
 		"bekor qil", "bekor kil", "бекор қил", "бекор кил", "бекор кл", "отмен"},
 	actionBan:    {"ban", "бан", "blok", "chiqar", "hayda", "xayda", "kick", "кик", "выгн", "выкин", "заблок", "блок", "чиқар", "чикар", "чказ", "чиказ", "чиқаз", "ҳайда", "хайда"},
-	actionUnban:  {"ban", "бан", "blok", "qaytar", "верн", "разблок"},
+	actionUnban:  {"ban", "бан", "blok", "qaytar", "верн", "разблок", "bandan chiqar", "bandan ol"},
 	actionKick:   {"kick", "кик", "chiqar", "chqaz", "chiqaz", "hayda", "xayda", "выгн", "выкин", "удали из", "чиқар", "чикар", "чказ", "чиказ", "чиқаз", "ҳайда", "хайда"},
 	actionWarn:   warnWords,
 	actionUnwarn: warnWords,
@@ -1481,7 +1481,7 @@ var actionWords = map[string][]string{
 	actionRevokeLink:       linkWords,
 	actionEditLink:         linkWords,
 	actionUnpinAll:         {"pin", "qada", "закреп", "откреп"},
-	actionLock:             {"yop", "blok", "taqiq", "chekla", "ochir", "запрет", "закр", "огранич", "lock", "заблок"},
+	actionLock:             {"yop", "blok", "taqiq", "chekla", "ochir", "запрет", "закр", "огранич", "lock", "заблок", "mute", "мут"},
 	actionUndo: {"qaytar", "orqaga", "ortga", "bekor qil", "bekor kil", "undo", "верн", "отмен", "назад",
 		"қайтар", "кайтар", "орқага", "оркага", "бекор қил", "бекор кил", "бекор кл"},
 	actionUnlock: {"och", "ruxsat", "ruhsat", "разреш", "откр", "unlock", "разблок"},

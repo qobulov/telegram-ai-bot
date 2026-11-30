@@ -1881,3 +1881,13 @@ func TestPersonaTellsOfQuietModeAndWhoMayDelete(t *testing.T) {
 		}
 	}
 }
+
+// Two members traded jabs ("slab", "terpila") and Mari told one of them to
+// look at his own stats and that the truth hurts (2026-11-30).
+func TestPersonaStaysOutOfMembersArguments(t *testing.T) {
+	for _, want := range []string{"stay out of it: no verdict on who is right", "lets both off"} {
+		if !strings.Contains(defaultPersona, want) {
+			t.Errorf("the persona does not contain %q", want)
+		}
+	}
+}

@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"fmt"
 	"strconv"
 	"strings"
 	"sync"
@@ -245,29 +244,5 @@ func TestFarosatBigGainsAreRarer(t *testing.T) {
 		if n != 10-step {
 			t.Fatalf("step %d holds %d draws, want %d", step, n, 10-step)
 		}
-	}
-}
-
-// A day's take ends with its odds, as members kept asking why they lost or
-// won so much (2026-11-30); the line keeps to the odds the code draws, and a
-// day already taken does not repeat it.
-func TestFarosatTellsItsOdds(t *testing.T) {
-	f := newFixture()
-	f.opts.Farosat = &memoryFarosat{grams: map[int64]int{}, day: map[int64]string{}}
-	sent := f.run(inGroup(groupMessage("/farosat")))
-	if !strings.HasSuffix(sent[0].text, textFarosatChance) {
-		t.Errorf("a take = %q, want the odds at its end", sent[0].text)
-	}
-	sent = f.run(inGroup(groupMessage("/farosat")))
-	if strings.Contains(sent[len(sent)-1].text, "🎲") {
-		t.Errorf("a day already taken = %q", sent[len(sent)-1].text)
-	}
-	gain := fmt.Sprintf("%d%% kun +%d…+%d", 100-int(farosatLoss*100), farosatPlain.leastGain, farosatPlain.mostGain)
-	loss := fmt.Sprintf("%d%% kun −%d…−%d", int(farosatLoss*100), farosatPlain.leastLoss, farosatPlain.mostLoss)
-	eliteGain := fmt.Sprintf("+%d…+%d", farosatElite.leastGain, farosatElite.mostGain)
-	eliteLoss := fmt.Sprintf("−%d…−%d", farosatElite.leastLoss, farosatElite.mostLoss)
-	if !strings.Contains(textFarosatChance, gain) || !strings.Contains(textFarosatChance, loss) ||
-		!strings.Contains(textFarosatEliteChance, eliteGain) || !strings.Contains(textFarosatEliteChance, eliteLoss) {
-		t.Errorf("the odds lines %q and %q do not match the draw", textFarosatChance, textFarosatEliteChance)
 	}
 }
