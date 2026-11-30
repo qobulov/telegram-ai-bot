@@ -902,8 +902,7 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
 .fx-ultra .fx.behind i:nth-child(-n+6), .fx-ssj .fx.behind i:nth-child(-n+6), .fx-legend .fx.behind i:nth-child(-n+6) {
   bottom: -10%; width: 30%; height: 80%; opacity: 0;
   border-radius: 50% 50% 46% 46% / 70% 70% 30% 30%;
-  background: radial-gradient(ellipse at 50% 86%, #fff 0, var(--fx1) 18%, var(--fx2) 46%, transparent 70%);
-  filter: blur(1.5px) drop-shadow(0 0 8px var(--fx2));
+  background: radial-gradient(ellipse at 50% 86%, #fff 0, var(--fx1) 16%, color-mix(in srgb, var(--fx2) 80%, transparent) 42%, transparent 72%);
   transform-origin: 50% 100%;
   animation: fx-ki 1.15s ease-in-out infinite;
 }
@@ -923,7 +922,7 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
 .fx-ultra .fx.behind i:nth-child(n+7), .fx-ssj .fx.behind i:nth-child(n+7), .fx-legend .fx.behind i:nth-child(n+7) {
   bottom: 0; width: 2px; height: 28%; opacity: 0; border-radius: 2px;
   background: linear-gradient(0deg, transparent, var(--fx1) 40%, #fff);
-  filter: drop-shadow(0 0 4px var(--fx2));
+  box-shadow: 0 0 4px var(--fx2);
   animation: fx-streak 1.4s ease-in infinite;
 }
 .front.special.fx-ultra .fx.behind i:nth-child(n+7), .front.special.fx-ssj .fx.behind i:nth-child(n+7), .front.special.fx-legend .fx.behind i:nth-child(n+7) { width: 3px; }
@@ -941,8 +940,8 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
   animation: fx-breathe 1.4s ease-in-out infinite;
 }
 .fx-ssj .fx.behind i:nth-child(-n+6) { animation-duration: 0.8s; }
-.fx-ultra .fx.behind i:nth-child(-n+6) { animation-duration: 1.6s; filter: blur(2.5px) drop-shadow(0 0 10px var(--fx2)); }
-.fx-legend .fx.behind i:nth-child(-n+6) { width: 38%; filter: blur(2px) drop-shadow(0 0 12px var(--fx2)); }
+.fx-ultra .fx.behind i:nth-child(-n+6) { animation-duration: 1.6s; }
+.fx-legend .fx.behind i:nth-child(-n+6) { width: 38%; }
 .fx-legend .fx.behind i:nth-child(1) { left: -16%; }
 .fx-legend .fx.behind i:nth-child(2) { left: 78%; }
 
@@ -951,7 +950,6 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
   width: 9px; height: 9px; border-radius: 0; box-shadow: none;
   background: radial-gradient(circle, #fff 20%, var(--fx1) 55%, transparent 72%);
   clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
-  filter: drop-shadow(0 0 4px var(--fx2));
   animation: fx-glint 4.4s ease-in-out infinite;
 }
 .front.special.fx-ultra .fx.ahead i { width: 16px; height: 16px; }
@@ -968,7 +966,6 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
   bottom: auto; width: 12px; height: 38px; border-radius: 0; box-shadow: none; opacity: 0;
   background: linear-gradient(180deg, #fff, #d6f1ff 35%, #5cb8ff 75%, #2a6dff);
   clip-path: polygon(55% 0, 20% 48%, 48% 48%, 25% 100%, 82% 40%, 54% 40%, 78% 0);
-  filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px var(--fx2));
   animation: fx-arc 1.15s steps(1, end) infinite;
 }
 .front.special.fx-ssj .fx.ahead i { width: 24px; height: 80px; }
@@ -1005,10 +1002,11 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
 /* the aura hugging the fighter: the halo burns wide and flares, the way an
    anime draws ki, and a veil of light rises over the lower card */
 .fx-ultra .alive .aura, .fx-ssj .alive .aura, .fx-legend .alive .aura {
-  filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px var(--fx1)) drop-shadow(0 0 18px var(--fx2)) drop-shadow(0 0 30px var(--fx2));
   animation: alive 3.2s ease-in-out infinite, fx-flare 0.9s ease-in-out infinite;
 }
-.card.fx-ultra .alive .aura, .card.fx-ssj .alive .aura, .card.fx-legend .alive .aura { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px var(--fx1)) drop-shadow(0 0 10px var(--fx2)); }
+/* the glow is baked into the picture (art/cut/<id>k.webp): no filter, in
+   the grid too, where .card .alive .aura below would add one */
+.special.fx-ultra .alive .aura, .special.fx-ssj .alive .aura, .special.fx-legend .alive .aura { filter: none; }
 .fx-ultra .alive .aura { animation-duration: 3.2s, 1.6s; }
 .fx-legend .alive .aura { animation-duration: 3.2s, 0.7s; }
 .front.special.fx-legend .alive .aura { animation: alive 3.2s ease-in-out infinite, fx-tremor 2.2s linear infinite, fx-flare 0.7s ease-in-out infinite; }
@@ -1021,8 +1019,7 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
    it drew a hard line across the fighter */
 .fx-ultra .fx.ahead::before, .fx-ssj .fx.ahead::before, .fx-legend .fx.ahead::before {
   inset: 15% 0 0 0;
-  background: linear-gradient(0deg, transparent 0%, color-mix(in srgb, var(--fx2) 40%, transparent) 30%, color-mix(in srgb, var(--fx1) 14%, transparent) 62%, transparent 92%);
-  mix-blend-mode: screen;
+  background: linear-gradient(0deg, transparent 0%, color-mix(in srgb, var(--fx2) 30%, transparent) 30%, color-mix(in srgb, var(--fx1) 10%, transparent) 62%, transparent 92%);
   animation: fx-breathe 0.9s ease-in-out infinite;
 }
 .fx-ultra .fx.ahead::before { animation-duration: 1.8s; }
@@ -1036,15 +1033,11 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
    the whole card, as the game's animated cards have. */
 .alive .ki {
   opacity: 0; transform-origin: 50% 58%;
-  filter: brightness(0) invert(1) blur(1.5px) drop-shadow(0 0 4px var(--fx1)) drop-shadow(0 0 10px var(--fx2)) drop-shadow(0 0 22px var(--fx2));
   animation: ki-lick 1.05s ease-out infinite;
 }
-.card .alive .ki { filter: brightness(0) invert(1) blur(1px) drop-shadow(0 0 3px var(--fx1)) drop-shadow(0 0 6px var(--fx2)); }
-.alive .ki:nth-of-type(3) { animation-delay: -0.35s; }
-.alive .ki:nth-of-type(4) { animation-delay: -0.7s; }
+.alive .ki:nth-of-type(3) { animation-delay: -0.52s; }
 .fx-ultra .alive .ki { animation-duration: 1.5s; }
-.fx-ultra .alive .ki:nth-of-type(3) { animation-delay: -0.5s; }
-.fx-ultra .alive .ki:nth-of-type(4) { animation-delay: -1s; }
+.fx-ultra .alive .ki:nth-of-type(3) { animation-delay: -0.75s; }
 .fx-legend .alive .ki { animation-duration: 0.85s; }
 @keyframes ki-lick {
   0% { opacity: 0; transform: scale(1, 1) translateY(0); }
@@ -1053,19 +1046,19 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
 }
 .front.special.fx-legend .alive .ki { animation: ki-lick 0.85s ease-out infinite, fx-tremor 2.2s linear infinite; }
 .special .kidust {
-  position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; opacity: 0.8; mix-blend-mode: screen;
+  position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 110px); z-index: 2; pointer-events: none; opacity: 0.7; will-change: transform;
   background-image:
     radial-gradient(circle, #fff 0 1.2px, transparent 2px),
     radial-gradient(circle, #fff 0 0.8px, transparent 1.6px),
     radial-gradient(circle, color-mix(in srgb, var(--fx1) 80%, #fff) 0 1.6px, transparent 2.8px);
   background-size: 70px 110px, 46px 55px, 120px 110px;
+  background-position: 10px 20px, 30px 60px, 70px 5px;
   animation: ki-dust 2.6s linear infinite;
 }
-/* the dust tiles are 110px tall or half that, so a 110px climb loops unseen */
-@keyframes ki-dust {
-  from { background-position: 10px 20px, 30px 60px, 70px 5px; }
-  to { background-position: 10px -90px, 30px -50px, 70px -105px; }
-}
+/* the dust tiles are 110px tall or half that, so a 110px climb loops
+   unseen; the layer, 110px taller than the card, moves rather than its
+   background, which made the phone paint the whole card every frame */
+@keyframes ki-dust { from { transform: translateY(0); } to { transform: translateY(-110px); } }
 @media (prefers-reduced-motion: reduce) { .alive .ki, .special .kidust { animation: none; } .alive .ki { opacity: 0.6; } }
 
 /* hair (tuft): the hair alone, over the fighter, breathing with him in
@@ -1081,7 +1074,6 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
    aura and colours but drops the dust, all but one ki outline, and the
    extra flames and motes */
 .lite .kidust, .lite .alive .ki ~ .ki, .lite .fx i:nth-child(n+5) { display: none; }
-.lite .alive .ki { filter: brightness(0) invert(1) blur(1px) drop-shadow(0 0 4px var(--fx1)) drop-shadow(0 0 10px var(--fx2)); }
 
 /* the halo: crackling for lightning, breathing for the rest */
 .alive .aura {

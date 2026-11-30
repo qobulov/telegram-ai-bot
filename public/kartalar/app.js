@@ -388,8 +388,12 @@
       // A ki aura, as Dokkan Battle draws one: the fighter's outline in
       // light, three times over, swelling and rising and fading in turn so
       // that it licks up round him, and white dust drifting up over the card.
+      // The glow is baked into art/cut/<id>k.webp (the outline in white
+      // with its colours round it), as CSS blurs and shadows redrawn every
+      // frame froze phones; the halo and the licks only move and fade it.
       if (KI.has(special.fx)) {
-        for (let n = 0; n < (large ? 3 : 2); n++) {
+        aura.style.backgroundImage = `url("/kartalar/art/cut/${card.id}k.webp")`;
+        for (let n = 0; n < (large ? 2 : 1); n++) {
           const lick = document.createElement("i");
           lick.className = "ki";
           lick.style.backgroundImage = aura.style.backgroundImage;
@@ -470,10 +474,11 @@
   }
 
   // weakPhone is a phone that says it has little memory or few cores, the
-  // kind that overheats under the large view's moving hair and auras.
+  // kind that overheats under the large view's moving hair and auras: 3 GB
+  // or less, or 4 cores or less, as cheap phones with 4 cores froze too.
   function weakPhone() {
     const memory = navigator.deviceMemory, cores = navigator.hardwareConcurrency;
-    return Boolean((memory && memory <= 2) || (cores && cores <= 2));
+    return Boolean((memory && memory <= 3) || (cores && cores <= 4));
   }
 
   function reducedMotion() {
