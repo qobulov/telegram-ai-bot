@@ -21,7 +21,8 @@ const (
 // as players know them; the app groups them the same way.
 var (
 	franchises = []string{"Attack on Titan", "My Hero Academia", "JUJUTSU KAISEN", "HAIKYU!!", "Demon Slayer", "Naruto",
-		"JoJo's Bizarre Adventure", "The Seven Deadly Sins", "Re:ZERO", "Sword Art Online", "Assassination Classroom", "Danganronpa"}
+		"JoJo's Bizarre Adventure", "The Seven Deadly Sins", "Re:ZERO", "Sword Art Online", "Assassination Classroom", "Danganronpa",
+		"Dragon Ball"}
 	monogatari = regexp.MustCompile(`^(Bakemonogatari|Nisemonogatari|Monogatari)`)
 )
 

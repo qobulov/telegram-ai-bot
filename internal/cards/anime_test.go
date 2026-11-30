@@ -15,6 +15,7 @@ func TestFranchiseJoinsSeasons(t *testing.T) {
 	for anime, want := range map[string]string{
 		"Attack on Titan Season 3": "Attack on Titan", "Fate/Zero": "Fate", "Nisemonogatari": "Monogatari",
 		"Naruto: Shippuuden": "Naruto", "ONE PIECE": "ONE PIECE",
+		"Dragon Ball Z": "Dragon Ball", "Dragon Ball Super": "Dragon Ball", "Dragon Ball Super: Broly": "Dragon Ball",
 	} {
 		if got := Franchise(anime); got != want {
 			t.Errorf("Franchise(%q) = %q, want %q", anime, got, want)

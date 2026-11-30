@@ -332,7 +332,7 @@
     124522: { fx: "fire", glow: ["#ffd36b", "#ff4d00"] }, // Mereoleona: fire
     124440: { fx: "dark", glow: ["#e4c7ff", "#6a1bb0"] }, // Yami: darkness, its dimension slash
     123283: { fx: "valkyrie", glow: ["#d8fbff", "#1fa8ff"] }, // Noelle: the sea, her Valkyrie dress
-    246: { fx: "ultra", glow: ["#eef4ff", "#7aa8ff"], tuft: [0.5, 0.24, 0.07] }, // Goku: Ultra Instinct's silver ki
+    246: { fx: "ultra", glow: ["#eef4ff", "#7aa8ff"], tuft: [0.5, 0.24, 0.05, 0.16, 1.1, 0.15, 0.6] }, // Goku: short stiff spikes, calm: they quiver out from his head, slowly, hardly swaying: Ultra Instinct's silver ki
     913: { fx: "ssj", glow: ["#fff3a6", "#ffb300"], tuft: [0.53, 0.36, 0.08] }, // Vegeta: Majin Super Saiyan's gold ki and lightning
     4945: { fx: "legend", glow: ["#d9ffb0", "#39e05a"], tuft: [0.6, 0.34, 0.07] }, // Broly: the Legendary Super Saiyan's green ki
   };
@@ -401,7 +401,9 @@
     // tuft: the hair cut out on its own (art/cut/<id>h.webp, named for the
     // picture like the cut-out), over the fighter and breathing with him;
     // tuft is the head's middle and the skull's radius, as parts of the
-    // picture's height. In the large view the hair moves as hair does
+    // picture's height, then how far out the hair comes to move fully, how
+    // strongly, how much it sways across and how fast (0.26, 1, 1 and 1 when
+    // not given): short stiff spikes quiver outward rather than wave. In the large view the hair moves as hair does
     // (hairGL); in the grid it keeps still.
     if (special.tuft && living) {
       const name = String(card.image || "").split("/").pop();
@@ -506,20 +508,21 @@
     const vs = shader(gl.VERTEX_SHADER, "attribute vec2 p; varying vec2 uv; void main() { uv = vec2((p.x + 1.0) * 0.5, 1.0 - (p.y + 1.0) * 0.5); gl_Position = vec4(p, 0.0, 1.0); }");
     const fs = shader(gl.FRAGMENT_SHADER, [
       "precision mediump float;",
-      "varying vec2 uv; uniform sampler2D tex; uniform float t; uniform vec3 head; uniform float aspect;",
+      "varying vec2 uv; uniform sampler2D tex; uniform float t; uniform vec3 head; uniform vec4 shape; uniform float aspect;",
       "void main() {",
       "  vec2 d = (uv - head.xy) * vec2(aspect, 1.0);",
       "  float r = length(d);",
       "  vec2 dir = r > 0.0001 ? d / r : vec2(0.0, -1.0);",
       "  vec2 across = vec2(-dir.y, dir.x);",
-      "  float w = smoothstep(head.z, head.z + 0.26, r);",
+      "  float w = smoothstep(head.z, head.z + shape.x, r);",
       "  w = w * w;",
       "  float a = atan(d.y, d.x);",
-      "  float flick = 0.55 * sin(t * 3.1 + a * 9.0) + 0.3 * sin(t * 5.7 + a * 17.0 + r * 22.0);",
-      "  float sway = sin(t * 2.3 + a * 6.0 + r * 16.0) + 0.4 * sin(t * 4.1 - a * 11.0);",
-      "  vec2 off = (dir * (0.009 * flick + 0.004) + across * 0.007 * sway) * w;",
+      "  float tt = t * shape.w;",
+      "  float flick = 0.55 * sin(tt * 3.1 + a * 9.0) + 0.3 * sin(tt * 5.7 + a * 17.0 + r * 22.0);",
+      "  float sway = sin(tt * 2.3 + a * 6.0 + r * 16.0) + 0.4 * sin(tt * 4.1 - a * 11.0);",
+      "  vec2 off = (dir * (0.009 * flick + 0.004) + across * 0.007 * sway * shape.z) * w * shape.y;",
       "  off.x /= aspect;",
-      "  off.y -= 0.005 * w * (0.6 + 0.4 * sin(t * 4.3 + uv.x * 31.0));",
+      "  off.y -= 0.005 * w * shape.y * (0.6 + 0.4 * sin(tt * 4.3 + uv.x * 31.0));",
       "  gl_FragColor = texture2D(tex, uv - off);",
       "}",
     ].join("\n"));
@@ -538,6 +541,7 @@
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const uT = gl.getUniformLocation(prog, "t");
     gl.uniform3f(gl.getUniformLocation(prog, "head"), head[0], head[1], head[2]);
+    gl.uniform4f(gl.getUniformLocation(prog, "shape"), head[3] || 0.26, head[4] || 1, head[5] ?? 1, head[6] || 1);
     gl.uniform1f(gl.getUniformLocation(prog, "aspect"), 2 / 3);
     const tex = gl.createTexture();
     const img = new Image();
@@ -1622,7 +1626,7 @@
 
   // An anime's seasons and sequels are one anime here, as players know them.
   const FRANCHISES = ["Attack on Titan", "My Hero Academia", "JUJUTSU KAISEN", "HAIKYU!!", "Demon Slayer", "Naruto", "JoJo's Bizarre Adventure",
-    "The Seven Deadly Sins", "Re:ZERO", "Sword Art Online", "Assassination Classroom", "Danganronpa"];
+    "The Seven Deadly Sins", "Re:ZERO", "Sword Art Online", "Assassination Classroom", "Danganronpa", "Dragon Ball"];
   function franchise(anime) {
     if (/^(Bakemonogatari|Nisemonogatari|Monogatari)/.test(anime)) return "Monogatari";
     if (anime.startsWith("Fate/")) return "Fate";
@@ -2264,8 +2268,18 @@
   // collection and the draw, while it runs or is coming; a tap opens the
   // shop at it.
   $("eventBannerGo").textContent = et.go;
+  // With more than one event running or coming, the banner turns from one
+  // to the next every six seconds, so that a coming one, with the time to
+  // its start, shows beside the one running.
+  let bannerTurn = 0;
+  setInterval(() => {
+    if (eventsShown().length < 2 || document.hidden) return;
+    bannerTurn++;
+    eventBanner();
+  }, 6000);
   function eventBanner() {
-    const ev = eventFirst();
+    const shown = eventsShown();
+    const ev = shown.length > 1 ? shown[bannerTurn % shown.length] : eventFirst();
     const on = !!ev && (opened === "collection" || opened === "draw");
     $("eventBanner").hidden = !on;
     if (!on) return;
