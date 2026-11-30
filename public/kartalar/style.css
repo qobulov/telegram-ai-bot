@@ -1006,16 +1006,16 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
    anime draws ki, and a veil of light rises over the lower card */
 .fx-ultra .alive .aura, .fx-ssj .alive .aura, .fx-legend .alive .aura {
   filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px var(--fx1)) drop-shadow(0 0 18px var(--fx2)) drop-shadow(0 0 30px var(--fx2));
-  animation: fx-flare 0.9s ease-in-out infinite;
+  animation: alive 3.2s ease-in-out infinite, fx-flare 0.9s ease-in-out infinite;
 }
 .card.fx-ultra .alive .aura, .card.fx-ssj .alive .aura, .card.fx-legend .alive .aura { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px var(--fx1)) drop-shadow(0 0 10px var(--fx2)); }
-.fx-ultra .alive .aura { animation-duration: 1.6s; }
-.fx-legend .alive .aura { animation-duration: 0.7s; }
-@keyframes fx-flare {
-  0%, 100% { opacity: 0.75; transform: scale(1.01, 1.015); }
-  35% { opacity: 1; transform: scale(1.035, 1.05) translateY(-3px); }
-  60% { opacity: 0.85; transform: scale(1.02, 1.03) translateY(-1px); }
-}
+.fx-ultra .alive .aura { animation-duration: 3.2s, 1.6s; }
+.fx-legend .alive .aura { animation-duration: 3.2s, 0.7s; }
+.front.special.fx-legend .alive .aura { animation: alive 3.2s ease-in-out infinite, fx-tremor 2.2s linear infinite, fx-flare 0.7s ease-in-out infinite; }
+/* the halo keeps the fighter's own breathing, so that it lies right under
+   him and only its glow shows; it flickers in light alone, as a scaled copy
+   showed a second fighter behind him */
+@keyframes fx-flare { 0%, 100% { opacity: 0.6; } 35% { opacity: 1; } 60% { opacity: 0.8; } }
 .fx-ultra .fx.ahead::before, .fx-ssj .fx.ahead::before, .fx-legend .fx.ahead::before {
   inset: 20% 0 -45% 0;
   background: linear-gradient(0deg, color-mix(in srgb, var(--fx2) 45%, transparent), color-mix(in srgb, var(--fx1) 14%, transparent) 50%, transparent 80%);
