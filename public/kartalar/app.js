@@ -337,8 +337,8 @@
     913: { fx: "ssj", glow: ["#fff3a6", "#ffb300"], tuft: [0.53, 0.36, 0.08] }, // Vegeta: Majin Super Saiyan's gold ki and lightning
     4945: { fx: "legend", glow: ["#d9ffb0", "#39e05a"], tuft: [0.6, 0.34, 0.07] }, // Broly: the Legendary Super Saiyan's green ki
     146259: { fx: "omni", glow: ["#f3e8ff", "#a46bff"] }, // Grand Zeno: calm, the broken universe in his hands
-    9000913: { fx: "ego", glow: ["#ffd1f4", "#d21cff"] }, // Vegeta's Ultra Ego: a God of Destruction's magenta ki
-    9002093: { fx: "ssj2", glow: ["#fff3a6", "#ffb300"] }, // Gohan's Super Saiyan 2: gold ki, pink lightning
+    9000913: { fx: "ego", glow: ["#ffd1f4", "#d21cff"], tuft: [0.46, 0.44, 0.09] }, // Vegeta's Ultra Ego: a God of Destruction's magenta ki, his spikes stirring
+    9002093: { fx: "ssj2", glow: ["#fff3a6", "#ffb300"], tuft: [0.5, 0.47, 0.1, 0.3] }, // Beast Gohan: gold ki, pink lightning, his long hair streaming
     9000914: { fx: "beast", glow: ["#ffe9a3", "#ff7a00"] }, // Orange Piccolo: orange ki and embers
   };
 
@@ -443,7 +443,8 @@
         for (const part of parts) part.style.backgroundImage = whole;
         still();
       };
-      if (large && !reducedMotion() && !weakPhone() && hairGL(tufts, src, special.tuft, slow)) {
+      const phases = `/kartalar/art/cut/${card.id}p.webp${name ? `?p=${encodeURIComponent(name)}` : ""}`;
+      if (large && !reducedMotion() && !weakPhone() && hairGL(tufts, src, special.tuft, slow, phases)) {
         // under moving hair the fighter has none but its roots
         // (art/cut/<id>b.webp), so that no still tip shows as the hair moves
         const bald = `url("/kartalar/art/cut/${card.id}b.webp${name ? `?p=${encodeURIComponent(name)}` : ""}")`;
@@ -512,7 +513,7 @@
   // phone keeps it under about 20 frames a second over its first one and a
   // half seconds once its picture is up, it stops, takes its canvas away and
   // calls slow.
-  function hairGL(box, src, head, slow) {
+  function hairGL(box, src, head, slow, phases) {
     const canvas = document.createElement("canvas");
     canvas.className = "tuftgl";
     let gl = null;
@@ -527,7 +528,7 @@
     const vs = shader(gl.VERTEX_SHADER, "attribute vec2 p; varying vec2 uv; void main() { uv = vec2((p.x + 1.0) * 0.5, 1.0 - (p.y + 1.0) * 0.5); gl_Position = vec4(p, 0.0, 1.0); }");
     const fs = shader(gl.FRAGMENT_SHADER, [
       "precision mediump float;",
-      "varying vec2 uv; uniform sampler2D tex; uniform float t; uniform vec3 head; uniform vec4 shape; uniform float aspect;",
+      "varying vec2 uv; uniform sampler2D tex; uniform sampler2D ph; uniform float hasPh; uniform float t; uniform vec3 head; uniform vec4 shape; uniform float aspect;",
       "void main() {",
       "  vec2 d = (uv - head.xy) * vec2(aspect, 1.0);",
       "  float r = length(d);",
@@ -539,6 +540,13 @@
       "  float tt = t * shape.w;",
       "  float flick = 0.55 * sin(tt * 3.1 + a * 9.0) + 0.3 * sin(tt * 5.7 + a * 17.0 + r * 22.0);",
       "  float sway = sin(tt * 2.3 + a * 6.0 + r * 16.0) + 0.4 * sin(tt * 4.1 - a * 11.0);",
+      // each strand in its own time and at its own pace (its shade in ph)
+      "  float k = texture2D(ph, uv).r * 6.2832;",
+      "  float pace = 0.75 + 0.6 * fract(k * 1.163);",
+      "  float flick2 = 0.6 * sin(tt * 3.0 * pace + k) + 0.25 * sin(tt * 5.3 * pace + k * 2.0 + r * 14.0);",
+      "  float sway2 = sin(tt * 2.1 * pace + k * 1.7) + 0.35 * sin(tt * 3.7 * pace + k * 3.0);",
+      "  flick = mix(flick, flick2, hasPh);",
+      "  sway = mix(sway, sway2, hasPh) * (1.0 + 0.5 * hasPh);",
       "  vec2 off = (dir * (0.009 * flick + 0.004) + across * 0.007 * sway * shape.z) * w * shape.y;",
       "  off.x /= aspect;",
       "  off.y -= 0.005 * w * shape.y * (0.6 + 0.4 * sin(tt * 4.3 + uv.x * 31.0));",
@@ -574,6 +582,24 @@
       readyAt = performance.now();
     };
     img.src = src;
+    // phases: each strand's shade (art/cut/<id>p.webp), so that each moves
+    // on its own; without it the hair moves by its angle round the head
+    const uPh = gl.getUniformLocation(prog, "ph");
+    gl.uniform1i(gl.getUniformLocation(prog, "tex"), 0);
+    gl.uniform1i(uPh, 1);
+    gl.uniform1f(gl.getUniformLocation(prog, "hasPh"), 0);
+    if (phases) {
+      const ph = new Image();
+      ph.onload = () => {
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ph);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.uniform1f(gl.getUniformLocation(prog, "hasPh"), 1);
+      };
+      ph.src = phases;
+    }
     box.append(canvas);
     const start = performance.now();
     let last = 0, drawn = 0, judged = false;
@@ -2237,7 +2263,7 @@
       firefly: { icon: "🌸", title: "🌸 Firefly Wedding", tag: "EVENT · LIMITED", name: "Satoko", owned: "✅ Satoko sizda bor — har kim faqat bir marta oladi" },
       "demon-slayer": { icon: "⚔️", title: "⚔️ Demon Slayer", tag: "EVENT · 6 MIF", name: "Demon Slayer" },
       "black-clover": { icon: "🍀", title: "🍀 Black Clover", tag: "EVENT · 6 MIF", name: "Black Clover" },
-      "dragon-ball": { icon: "🐉", title: "🐉 Dragon Ball", tag: "EVENT · 7 MIF", name: "Dragon Ball" },
+      "dragon-ball": { icon: "🐉", title: "🐉 Dragon Ball", tag: "EVENT · 6 MIF", name: "Dragon Ball" },
     },
     ru: {
       left: (d, h, m) => (d ? `⏳ Осталось ${d} дн. ${h} ч.` : h ? `⏳ Осталось ${h} ч. ${m} мин.` : `⏳ Осталось ${m} мин.`),
@@ -2247,7 +2273,7 @@
       firefly: { icon: "🌸", title: "🌸 Firefly Wedding", tag: "ИВЕНТ · LIMITED", name: "Сатоко", owned: "✅ Сатоко уже у вас — её можно получить только один раз" },
       "demon-slayer": { icon: "⚔️", title: "⚔️ Demon Slayer", tag: "ИВЕНТ · 6 МИФ", name: "Demon Slayer" },
       "black-clover": { icon: "🍀", title: "🍀 Black Clover", tag: "ИВЕНТ · 6 МИФ", name: "Black Clover" },
-      "dragon-ball": { icon: "🐉", title: "🐉 Dragon Ball", tag: "ИВЕНТ · 7 МИФ", name: "Dragon Ball" },
+      "dragon-ball": { icon: "🐉", title: "🐉 Dragon Ball", tag: "ИВЕНТ · 6 МИФ", name: "Dragon Ball" },
     },
     en: {
       left: (d, h, m) => (d ? `⏳ ${d} days ${h} hours left` : h ? `⏳ ${h} hours ${m} minutes left` : `⏳ ${m} minutes left`),
@@ -2257,7 +2283,7 @@
       firefly: { icon: "🌸", title: "🌸 Firefly Wedding", tag: "EVENT · LIMITED", name: "Satoko", owned: "✅ You have Satoko — each player gets her once" },
       "demon-slayer": { icon: "⚔️", title: "⚔️ Demon Slayer", tag: "EVENT · 6 MYTHIC", name: "Demon Slayer" },
       "black-clover": { icon: "🍀", title: "🍀 Black Clover", tag: "EVENT · 6 MYTHIC", name: "Black Clover" },
-      "dragon-ball": { icon: "🐉", title: "🐉 Dragon Ball", tag: "EVENT · 7 MYTHIC", name: "Dragon Ball" },
+      "dragon-ball": { icon: "🐉", title: "🐉 Dragon Ball", tag: "EVENT · 6 MYTHIC", name: "Dragon Ball" },
     },
   };
   const et = eventTexts[language] || eventTexts.uz;

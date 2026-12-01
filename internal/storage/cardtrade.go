@@ -62,8 +62,14 @@ var BlackCloverCards = []int64{123285, 123284, 124435, 124522, 124440, 123283}
 // other event does (migration 156 took them from every holder); and Grand
 // Zeno, Vegeta Destroyer, Beast Gohan and Orange Piccolo, added on
 // 2026-12-01 (migration 159), the last three forms with their own cards
-// (9 000 000 and the character's own ID, far above AniList's).
-var DragonBallCards = []int64{246, 913, 4945, 146259, 9000913, 9002093, 9000914}
+// (9 000 000 and the character's own ID, far above AniList's). Vegeta gave
+// his place to Vegeta Destroyer the same day (ArchivedCards).
+var DragonBallCards = []int64{246, 4945, 146259, 9000913, 9002093, 9000914}
+
+// ArchivedCards are cards put away: nothing gives them any more and no one
+// holds them. Vegeta (Majin Super Saiyan), as the owners asked on
+// 2026-12-01: his holders' copies became Vegeta Destroyer's (migration 161).
+var ArchivedCards = []int64{913}
 
 // BlackCloverClosed are Black Clover's thirteen other cards, which the
 // owners closed to draws on 2026-11-22: only the Black Clover event's pulls
@@ -78,7 +84,7 @@ var BlackCloverClosed = []int64{
 // for a card closed, nothing for now.
 func CardEventOnly(id int64) bool {
 	return slices.Contains(DemonSlayerCards, id) || slices.Contains(BlackCloverCards, id) || slices.Contains(BlackCloverClosed, id) ||
-		slices.Contains(DragonBallCards, id)
+		slices.Contains(DragonBallCards, id) || slices.Contains(ArchivedCards, id)
 }
 
 // undrawnCardIDs are the cards no draw gives: the limited ones and those
@@ -87,6 +93,7 @@ func undrawnCardIDs() []int64 {
 	ids := append(limitedCardIDs(), DemonSlayerCards...)
 	ids = append(ids, BlackCloverCards...)
 	ids = append(ids, DragonBallCards...)
+	ids = append(ids, ArchivedCards...)
 	return append(ids, BlackCloverClosed...)
 }
 
