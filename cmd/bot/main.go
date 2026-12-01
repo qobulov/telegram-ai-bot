@@ -2,7 +2,8 @@
 //
 // Usage:
 //
-//	bot                     start the bot with long polling
+//	bot                     start the bot with long polling, or as bot web
+//	                        when $PORT is set, as container hosts set it
 //	bot web                 serve the webhook, Mini Apps and pages on $PORT
 //	bot migrate             apply database migrations and exit
 //	bot set-webhook <url>   make Telegram deliver updates to a deployed webhook
@@ -49,10 +50,11 @@ func run(args []string) error {
 	defer stop()
 
 	switch {
+	case len(args) == 1 && args[0] == "web",
+		len(args) == 0 && os.Getenv("PORT") != "":
+		return runWeb(ctx)
 	case len(args) == 0:
 		return runBot(ctx)
-	case len(args) == 1 && args[0] == "web":
-		return runWeb(ctx)
 	case len(args) == 1 && args[0] == "migrate":
 		return runMigrate(ctx)
 	case len(args) == 2 && args[0] == "set-webhook":
