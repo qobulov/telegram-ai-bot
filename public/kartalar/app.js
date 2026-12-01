@@ -27,7 +27,7 @@
       locked: (r, o) => `🔒 Bu ${r.toLowerCase()} karta hali yopiq. Uning tushish ehtimoli: ${o}.`,
       wait: (time) => `⏳ ${time}`,
       market: "Bozor", newOffer: "➕ Taklif qo'yish", filterAll: "Hammasi", filterCan: "Bera olaman", filterMine: "Mening",
-      gives: "Beradi", wants: "Xohlaydi", swap: "🔄 Almashish", noCard: "Sizda yo'q", starredCard: "⭐ Sizniki yulduzli", remove: "✕ Olib tashlash", yours: "⭐ Sizniki", marketEmpty: "Hozircha taklif yo'q",
+      gives: "Beradi", wants: "Xohlaydi", have: (n) => n ? `Sizda: ${n} ta` : "Sizda yo'q", swap: "🔄 Almashish", noCard: "Sizda yo'q", starredCard: "⭐ Sizniki yulduzli", remove: "✕ Olib tashlash", yours: "⭐ Sizniki", marketEmpty: "Hozircha taklif yo'q",
       marketHint: () => `Kartangizni qo'ying va evaziga kerakli kartani tanlang. Kimda o'sha karta bo'lsa, almashadi. Taklif 7 kun turadi.`,
       step1: "1. Qaysi kartangizni berasiz?", step2: "2. Evaziga qaysi kartani xohlaysiz?", mineSearch: "Kartalaringizdan qidiring", wantSearch: "Xohlagan karta nomini yozing",
       place: "Taklif qo'yish", placed: "✅ Taklif bozorga qo'yildi", takeAsk: (give, get) => `${give} kartangizni berib, ${get} olasiz. Almashasizmi?`, placeAsk: (give, want) => `${give} kartangizni ${want} ga almashtirish taklifini bozorga qo'yasizmi?`, swapped: (c) => `🔄 Almashildi! Siz ${c} oldingiz`, removed: "Taklif olib tashlandi",
@@ -62,7 +62,7 @@
       locked: (r, o) => `🔒 Эта карта (${r.toLowerCase()}) ещё закрыта. Шанс выпадения: ${o}.`,
       wait: (time) => `⏳ ${time}`,
       market: "Рынок", newOffer: "➕ Выставить", filterAll: "Все", filterCan: "Могу дать", filterMine: "Мои",
-      gives: "Отдаёт", wants: "Хочет", swap: "🔄 Обменять", noCard: "Нет у вас", starredCard: "⭐ Ваша звёздная", remove: "✕ Снять", yours: "⭐ Ваше", marketEmpty: "Пока предложений нет",
+      gives: "Отдаёт", wants: "Хочет", have: (n) => n ? `У вас: ${n} шт.` : "У вас нет", swap: "🔄 Обменять", noCard: "Нет у вас", starredCard: "⭐ Ваша звёздная", remove: "✕ Снять", yours: "⭐ Ваше", marketEmpty: "Пока предложений нет",
       marketHint: () => `Выставьте свою карту и выберите, какую хотите взамен. У кого она есть — обменяется. Предложение висит 7 дней.`,
       step1: "1. Какую карту отдаёте?", step2: "2. Какую хотите взамен?", mineSearch: "Поиск по вашим картам", wantSearch: "Название нужной карты",
       place: "Выставить", placed: "✅ Предложение выставлено", takeAsk: (give, get) => `Вы отдадите ${give} и получите ${get}. Обменять?`, placeAsk: (give, want) => `Выставить на рынок обмен ${give} на ${want}?`, swapped: (c) => `🔄 Обмен! Вы получили ${c}`, removed: "Предложение снято",
@@ -97,7 +97,7 @@
       locked: (r, o) => `🔒 This ${r.toLowerCase()} card is still locked. Its odds: ${o}.`,
       wait: (time) => `⏳ ${time}`,
       market: "Market", newOffer: "➕ Make an offer", filterAll: "All", filterCan: "I can give", filterMine: "Mine",
-      gives: "Gives", wants: "Wants", swap: "🔄 Trade", noCard: "You lack it", starredCard: "⭐ Yours is starred", remove: "✕ Take down", yours: "⭐ Yours", marketEmpty: "No offers yet",
+      gives: "Gives", wants: "Wants", have: (n) => n ? `You have ${n}` : "You have none", swap: "🔄 Trade", noCard: "You lack it", starredCard: "⭐ Yours is starred", remove: "✕ Take down", yours: "⭐ Yours", marketEmpty: "No offers yet",
       marketHint: () => `Put up a card and pick the one you want for it. Whoever holds it can trade. An offer stays for 7 days.`,
       step1: "1. Which card do you give?", step2: "2. Which card do you want?", mineSearch: "Search your cards", wantSearch: "Name of the card you want",
       place: "Put it up", placed: "✅ Your offer is up", takeAsk: (give, get) => `You give ${give} and get ${get}. Trade?`, placeAsk: (give, want) => `Put up an offer of ${give} for ${want}?`, swapped: (c) => `🔄 Traded! You got ${c}`, removed: "Offer taken down",
@@ -1372,8 +1372,10 @@
 
   let offers = [], offerFilter = "all";
 
-  // mini is a small card: its picture, rarity and name.
-  function mini(card) {
+  // mini is a small card: its picture, rarity and name, and, on the market
+  // and in an offer's lists, how many copies of it the player has, as the
+  // owners asked on 2026-12-01.
+  function mini(card, withHeld) {
     const box = document.createElement("div");
     box.className = "mini";
     box.style.setProperty("--c", COLORS[card.rarity]);
@@ -1381,7 +1383,21 @@
     picture(box.querySelector("img"), card.image);
     box.querySelector("small").replaceChildren(tierIcon(card.rarity), t.rarities[card.rarity]);
     box.querySelector("b").textContent = card.name;
+    if (withHeld) {
+      const n = heldCopies(card.id);
+      const have = document.createElement("i");
+      have.className = n ? "have" : "have none";
+      have.textContent = t.have(n);
+      box.querySelector("span").append(have);
+    }
     return box;
+  }
+
+  // heldCopies is how many copies of the card the player has, the one kept
+  // and the free ones, those used up for stars left out.
+  function heldCopies(id) {
+    const c = cards.find((x) => x.id === id);
+    return c && c.count > 0 ? 1 + (c.free || 0) : 0;
   }
 
   async function market() {
@@ -1424,9 +1440,9 @@
       li.innerHTML = '<div class="offer-cards"><div class="side"><em></em></div><span class="arrow" aria-hidden="true">⇄</span><div class="side"><em></em></div></div><div class="offer-foot"><small></small><button type="button"></button></div>';
       const sides = li.querySelectorAll(".side");
       sides[0].querySelector("em").textContent = t.gives;
-      sides[0].append(mini(o.give));
+      sides[0].append(mini(o.give, true));
       sides[1].querySelector("em").textContent = t.wants;
-      sides[1].append(mini(o.want));
+      sides[1].append(mini(o.want, true));
       li.querySelector(".offer-foot small").textContent = o.mine ? t.yours : o.who || "?";
       const button = li.querySelector(".offer-foot button");
       if (o.mine) {
@@ -1526,7 +1542,7 @@
       const pick = document.createElement("button");
       pick.type = "button";
       pick.className = "pick";
-      pick.append(mini(card));
+      pick.append(mini(card, true));
       pick.setAttribute("aria-pressed", String(!!chosen && chosen.id === card.id));
       pick.addEventListener("click", () => {
         for (const other of list.querySelectorAll("button")) other.setAttribute("aria-pressed", String(other === pick));

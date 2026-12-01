@@ -1232,6 +1232,8 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
 .mini small { display: flex; align-items: center; gap: 3px; color: var(--c); font-size: 10px; font-weight: 700; }
 /* a card's name on two lines at most: one cut "Muzan Kibut…" said too little */
 .mini b { font-size: 13px; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.mini .have { font-size: 10.5px; font-style: normal; font-weight: 600; color: var(--muted); }
+.mini .have.none { opacity: 0.7; }
 .gift .step { display: block; margin-top: 4px; font: 700 14px Manrope, sans-serif; }
 .gift .step + input { margin-top: 8px; }
 .gift .gift-list + .step { margin-top: 14px; }
