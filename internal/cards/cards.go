@@ -170,7 +170,8 @@ func pityView(sinceLegendary, sinceMythic int) map[string]any {
 // Kurapika (migration 131), and Demon Slayer's Giyu, Zenitsu, Kokushibo,
 // Yoriichi, Muzan and Akaza (migration 132), and Black Clover's Asta, Yuno,
 // Julius, Mereoleona, Yami and Noelle (migration 135), and Dragon Ball's
-// Vegeta and Broly (migration 156).
+// Vegeta and Broly (migration 156), and Grand Zeno, Vegeta Destroyer, Gohan
+// Supreme Kai and Orange Piccolo (migration 159).
 var mythicIDs = map[int64]bool{
 	246: true, 17: true, 40: true, 5: true, 40882: true, 11: true, 80: true, 126071: true, 73935: true, 30: true,
 	417: true, 1: true, 422: true, 4003: true, 72921: true, 127691: true,
@@ -180,6 +181,7 @@ var mythicIDs = map[int64]bool{
 	130050: true, 129131: true, 141918: true, 149220: true, 129132: true, 141694: true,
 	123285: true, 123284: true, 124435: true, 124522: true, 124440: true, 123283: true,
 	913: true, 4945: true,
+	146259: true, 9000913: true, 9002093: true, 9000914: true,
 }
 
 // legendaryIDs are the Legendary cards': the leads' legendary rivals and

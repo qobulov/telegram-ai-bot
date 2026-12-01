@@ -59,8 +59,11 @@ var BlackCloverCards = []int64{123285, 123284, 124435, 124522, 124440, 123283}
 
 // DragonBallCards are Dragon Ball's Mythics, Goku, Vegeta and Broly, which
 // only its event gives, as the owners asked on 2026-11-30: no draw, pack or
-// other event does (migration 156 took them from every holder).
-var DragonBallCards = []int64{246, 913, 4945}
+// other event does (migration 156 took them from every holder); and Grand
+// Zeno, Vegeta Destroyer, Gohan Supreme Kai and Orange Piccolo, added on
+// 2026-12-01 (migration 159), the last three forms with their own cards
+// (9 000 000 and the character's own ID, far above AniList's).
+var DragonBallCards = []int64{246, 913, 4945, 146259, 9000913, 9002093, 9000914}
 
 // BlackCloverClosed are Black Clover's thirteen other cards, which the
 // owners closed to draws on 2026-11-22: only the Black Clover event's pulls

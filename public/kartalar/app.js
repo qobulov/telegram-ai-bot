@@ -273,7 +273,8 @@
   // character taken out, laid under the breathing cut-out so that the still
   // one behind it does not show; named for the picture like the cut-outs.
   const PLATED = new Set([1, 5, 11, 17, 27, 28, 30, 40, 80, 246, 417, 422, 4003, 34470, 40881, 40882, 45627, 72921, 73935, 88572, 90169, 90202, 124381, 126071, 126824, 127222, 127518, 127691, 128130, 129928, 137080, 176754, 249281, 265209, 298761, 341936,
-    130050, 129131, 141918, 149220, 129132, 141694, 123285, 123284, 124435, 124522, 124440, 123283, 913, 4945]);
+    130050, 129131, 141918, 149220, 129132, 141694, 123285, 123284, 124435, 124522, 124440, 123283, 913, 4945,
+    146259, 9000913, 9002093, 9000914]);
 
   // underImage is the picture a Mythic's cut-out lies on: its plate when it
   // has one for that picture, else the picture itself.
@@ -335,10 +336,14 @@
     246: { fx: "ultra", glow: ["#eef4ff", "#7aa8ff"], tuft: [0.5, 0.24, 0.05, 0.16, 1.1, 0.15, 0.6] }, // Goku: short stiff spikes, calm: they quiver out from his head, slowly, hardly swaying: Ultra Instinct's silver ki
     913: { fx: "ssj", glow: ["#fff3a6", "#ffb300"], tuft: [0.53, 0.36, 0.08] }, // Vegeta: Majin Super Saiyan's gold ki and lightning
     4945: { fx: "legend", glow: ["#d9ffb0", "#39e05a"], tuft: [0.6, 0.34, 0.07] }, // Broly: the Legendary Super Saiyan's green ki
+    146259: { fx: "omni", glow: ["#f3e8ff", "#a46bff"] }, // Grand Zeno: calm, the broken universe in his hands
+    9000913: { fx: "ego", glow: ["#ffd1f4", "#d21cff"] }, // Vegeta's Ultra Ego: a God of Destruction's magenta ki
+    9002093: { fx: "ssj2", glow: ["#fff3a6", "#ffb300"] }, // Gohan's Super Saiyan 2: gold ki, pink lightning
+    9000914: { fx: "beast", glow: ["#ffe9a3", "#ff7a00"] }, // Orange Piccolo: orange ki and embers
   };
 
   // KI are the effects that are a Dragon Ball fighter's ki.
-  const KI = new Set(["ultra", "ssj", "legend"]);
+  const KI = new Set(["ultra", "ssj", "legend", "omni", "ego", "ssj2", "beast"]);
 
   // FX_PARTS is how many pieces each effect draws behind the character and
   // in front of it, in the grid and in the large view.
@@ -358,6 +363,10 @@
     ultra: { behind: [7, 9], ahead: [4, 6] },
     ssj: { behind: [7, 9], ahead: [3, 5] },
     legend: { behind: [7, 9], ahead: [4, 6] },
+    omni: { behind: [7, 9], ahead: [4, 6] },
+    ego: { behind: [7, 9], ahead: [4, 6] },
+    ssj2: { behind: [7, 9], ahead: [3, 5] },
+    beast: { behind: [7, 9], ahead: [5, 6] },
   };
 
   // dress adds a special card's mark, petals, fireflies or own effect; the
@@ -392,6 +401,11 @@
       // with its colours round it), as CSS blurs and shadows redrawn every
       // frame froze phones; the halo and the licks only move and fade it.
       if (KI.has(special.fx)) {
+        // .kifx is every ki's flames, streaks, column and veil (styles)
+        el.classList.add("kifx");
+        // a phone too slow for all of it gets the lite card, as the
+        // fighters with moving hair do below
+        if (large && weakPhone()) el.classList.add("lite");
         aura.style.backgroundImage = `url("/kartalar/art/cut/${card.id}k.webp")`;
         for (let n = 0; n < (large ? 2 : 1); n++) {
           const lick = document.createElement("i");
@@ -2223,7 +2237,7 @@
       firefly: { icon: "🌸", title: "🌸 Firefly Wedding", tag: "EVENT · LIMITED", name: "Satoko", owned: "✅ Satoko sizda bor — har kim faqat bir marta oladi" },
       "demon-slayer": { icon: "⚔️", title: "⚔️ Demon Slayer", tag: "EVENT · 6 MIF", name: "Demon Slayer" },
       "black-clover": { icon: "🍀", title: "🍀 Black Clover", tag: "EVENT · 6 MIF", name: "Black Clover" },
-      "dragon-ball": { icon: "🐉", title: "🐉 Dragon Ball", tag: "EVENT · 3 MIF", name: "Dragon Ball" },
+      "dragon-ball": { icon: "🐉", title: "🐉 Dragon Ball", tag: "EVENT · 7 MIF", name: "Dragon Ball" },
     },
     ru: {
       left: (d, h, m) => (d ? `⏳ Осталось ${d} дн. ${h} ч.` : h ? `⏳ Осталось ${h} ч. ${m} мин.` : `⏳ Осталось ${m} мин.`),
@@ -2233,7 +2247,7 @@
       firefly: { icon: "🌸", title: "🌸 Firefly Wedding", tag: "ИВЕНТ · LIMITED", name: "Сатоко", owned: "✅ Сатоко уже у вас — её можно получить только один раз" },
       "demon-slayer": { icon: "⚔️", title: "⚔️ Demon Slayer", tag: "ИВЕНТ · 6 МИФ", name: "Demon Slayer" },
       "black-clover": { icon: "🍀", title: "🍀 Black Clover", tag: "ИВЕНТ · 6 МИФ", name: "Black Clover" },
-      "dragon-ball": { icon: "🐉", title: "🐉 Dragon Ball", tag: "ИВЕНТ · 3 МИФ", name: "Dragon Ball" },
+      "dragon-ball": { icon: "🐉", title: "🐉 Dragon Ball", tag: "ИВЕНТ · 7 МИФ", name: "Dragon Ball" },
     },
     en: {
       left: (d, h, m) => (d ? `⏳ ${d} days ${h} hours left` : h ? `⏳ ${h} hours ${m} minutes left` : `⏳ ${m} minutes left`),
@@ -2243,7 +2257,7 @@
       firefly: { icon: "🌸", title: "🌸 Firefly Wedding", tag: "EVENT · LIMITED", name: "Satoko", owned: "✅ You have Satoko — each player gets her once" },
       "demon-slayer": { icon: "⚔️", title: "⚔️ Demon Slayer", tag: "EVENT · 6 MYTHIC", name: "Demon Slayer" },
       "black-clover": { icon: "🍀", title: "🍀 Black Clover", tag: "EVENT · 6 MYTHIC", name: "Black Clover" },
-      "dragon-ball": { icon: "🐉", title: "🐉 Dragon Ball", tag: "EVENT · 3 MYTHIC", name: "Dragon Ball" },
+      "dragon-ball": { icon: "🐉", title: "🐉 Dragon Ball", tag: "EVENT · 7 MYTHIC", name: "Dragon Ball" },
     },
   };
   const et = eventTexts[language] || eventTexts.uz;

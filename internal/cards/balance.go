@@ -49,6 +49,7 @@ var mythicTiers = map[int64]tier{
 	28: tierA, 27: tierA, 30: tierA, 45627: tierA, 40881: tierA, 176754: tierA, 137080: tierA, // Kurapika, Killua, Gon, Levi, Mikasa, Frieren, Makima
 	123285: tierA, 123284: tierA, 124435: tierA, 124522: tierA, 124440: tierA, // Asta, Yuno, Julius, Mereoleona, Yami
 	913: tierA, 4945: tierS, // Vegeta, Broly
+	146259: tierS, 9000913: tierS, 9002093: tierS, 9000914: tierS, // Grand Zeno, Vegeta Destroyer, Gohan Supreme Kai, Orange Piccolo
 	417: tierB, 80: tierB, 1: tierB, 90169: tierB, 126824: tierB, 34470: tierB, 88572: tierB, // Lelouch, Light, Spike, Violet, Maomao, Kurisu, Emilia
 	127222: tierB, 298761: tierB, 127518: tierB, 124381: tierB, 123283: tierB, // Mai, Satoko, Nezuko, Zero Two, Noelle
 }
@@ -74,65 +75,75 @@ func mythicPower(id int64, t tier, r role) float64 {
 var mythicBoost = map[int64]float64{
 	// Dragon Ball's event Mythics, made the strongest there are at the owners'
 	// asking on 2026-11-30.
-	913:    1.42,  // Vegeta
-	246:    1.30,  // Gokuu Son
-	4945:   1.30,  // Broly
-	34470:  1.464, // Kurisu Makise
-	80:     1.236, // Light Yagami
-	11:     1.224, // Edward Elric
-	422:    1.218, // Guts
-	1:      1.217, // Spike Spiegel
-	90169:  1.194, // Violet Evergarden
-	123283: 1.193, // Noelle Silva
-	124381: 1.191, // Zero Two
-	28:     1.176, // Kurapika
-	88572:  1.155, // Emilia
-	127222: 1.144, // Mai Sakurajima
-	30:     1.143, // Gon Freecss
-	298761: 1.129, // Satoko Kirigaya
-	5:      1.125, // Ichigo Kurosaki
-	45627:  1.112, // Levi
-	176754: 1.112, // Frieren
-	40881:  1.109, // Mikasa Ackerman
-	126824: 1.084, // Maomao
-	4003:   1.078, // Joutarou Kuujou
-	124440: 1.076, // Yami Sukehiro
-	40882:  1.071, // Eren Yeager
-	127518: 1.070, // Nezuko Kamado
-	123284: 1.070, // Yuno
-	126071: 1.057, // Tanjirou Kamado
-	141918: 1.050, // Kokushibo
-	137080: 1.048, // Makima
-	40:     1.045, // Luffy Monkey
-	27:     1.039, // Killua Zoldyck
-	17:     1.038, // Naruto Uzumaki
-	249281: 1.038, // Tristan Liones
-	141694: 1.038, // Akaza
-	124522: 1.031, // Mereoleona Vermillion
-	127691: 1.016, // Satoru Gojou
-	129928: 1.010, // Jin-U Seong
-	123285: 1.010, // Asta
-	341936: 1.009, // Joy Boy
-	73935:  1.008, // Saitama
-	203633: 1.007, // Qin Shi Huang
-	265209: 1.005, // Lancelot
-	90202:  1.004, // Escanor
-	129132: 0.998, // Muzan Kibutsuji
-	130050: 0.996, // Giyuu Tomioka
-	129131: 0.993, // Zenitsu Agatsuma
-	72921:  0.980, // Meliodas
-	149220: 0.940, // Yoriichi Tsugikuni
-	124435: 0.912, // Julius Novachrono
-	417:    0.890, // Lelouch Lamperouge
-	128130: 0.663, // Imu
+	913:  1.42, // Vegeta
+	246:  1.30, // Gokuu Son
+	4945: 1.30, // Broly
+	// and its four of 2026-12-01 beside them: Grand Zeno a little above all
+	// (power 12 800), Vegeta Destroyer and Orange Piccolo 12 700, Gohan
+	// Supreme Kai 12 650.
+	146259:  1.2476, // Grand Zeno
+	9000913: 1.2818, // Vegeta Destroyer
+	9002093: 1.2767, // Gohan Supreme Kai
+	9000914: 1.2378, // Orange Piccolo
+	34470:   1.464,  // Kurisu Makise
+	80:      1.236,  // Light Yagami
+	11:      1.224,  // Edward Elric
+	422:     1.218,  // Guts
+	1:       1.217,  // Spike Spiegel
+	90169:   1.194,  // Violet Evergarden
+	123283:  1.193,  // Noelle Silva
+	124381:  1.191,  // Zero Two
+	28:      1.176,  // Kurapika
+	88572:   1.155,  // Emilia
+	127222:  1.144,  // Mai Sakurajima
+	30:      1.143,  // Gon Freecss
+	298761:  1.129,  // Satoko Kirigaya
+	5:       1.125,  // Ichigo Kurosaki
+	45627:   1.112,  // Levi
+	176754:  1.112,  // Frieren
+	40881:   1.109,  // Mikasa Ackerman
+	126824:  1.084,  // Maomao
+	4003:    1.078,  // Joutarou Kuujou
+	124440:  1.076,  // Yami Sukehiro
+	40882:   1.071,  // Eren Yeager
+	127518:  1.070,  // Nezuko Kamado
+	123284:  1.070,  // Yuno
+	126071:  1.057,  // Tanjirou Kamado
+	141918:  1.050,  // Kokushibo
+	137080:  1.048,  // Makima
+	40:      1.045,  // Luffy Monkey
+	27:      1.039,  // Killua Zoldyck
+	17:      1.038,  // Naruto Uzumaki
+	249281:  1.038,  // Tristan Liones
+	141694:  1.038,  // Akaza
+	124522:  1.031,  // Mereoleona Vermillion
+	127691:  1.016,  // Satoru Gojou
+	129928:  1.010,  // Jin-U Seong
+	123285:  1.010,  // Asta
+	341936:  1.009,  // Joy Boy
+	73935:   1.008,  // Saitama
+	203633:  1.007,  // Qin Shi Huang
+	265209:  1.005,  // Lancelot
+	90202:   1.004,  // Escanor
+	129132:  0.998,  // Muzan Kibutsuji
+	130050:  0.996,  // Giyuu Tomioka
+	129131:  0.993,  // Zenitsu Agatsuma
+	72921:   0.980,  // Meliodas
+	149220:  0.940,  // Yoriichi Tsugikuni
+	124435:  0.912,  // Julius Novachrono
+	417:     0.890,  // Lelouch Lamperouge
+	128130:  0.663,  // Imu
 }
 
 // mythicSpreadOf is where id lies among the Mythics of tier t and r's class,
 // from -mythicSpread for the lowest id to +mythicSpread for the highest.
 func mythicSpreadOf(id int64, t tier, r role) float64 {
+	if unspread[id] {
+		return 0
+	}
 	below, all := 0, 0
 	for other, ot := range mythicTiers {
-		if ot != t || roles[other].class != r.class {
+		if ot != t || roles[other].class != r.class || unspread[other] {
 			continue
 		}
 		all++
@@ -145,6 +156,11 @@ func mythicSpreadOf(id int64, t tier, r role) float64 {
 	}
 	return mythicSpread * (2*float64(below)/float64(all-1) - 1)
 }
+
+// unspread are Mythics left out of the spread, neither spread nor counted,
+// so that adding them moved no other Mythic's numbers: Dragon Ball's four
+// of 2026-12-01, whose power mythicBoost sets.
+var unspread = map[int64]bool{146259: true, 9000913: true, 9002093: true, 9000914: true}
 
 // mythicStats are a tiered Mythic's attack and health at ★1, its power
 // shaped by its hand-picked class; ok is false for any other card.
