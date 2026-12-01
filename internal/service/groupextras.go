@@ -25,6 +25,7 @@ type GroupExtras interface {
 // repWords thank the member replied to, and give them a point.
 var repWords = map[string]bool{
 	"+": true, "++": true, "+++": true, "+1": true, "+rep": true, "+реп": true,
+	"pelus": true, "пелус": true, "plus": true, "плюс": true, // as the owners asked on 2026-12-01
 	"rahmat": true, "raxmat": true, "rahmet": true, "raxmet": true, "rakhmat": true, "rahmatt": true, "raxmatt": true,
 	"рахмат": true, "раҳмат": true, "рахмет": true, "рахматт": true,
 	"спасибо": true, "спасиб": true, "спасибки": true, "спс": true, "спсб": true, "пасиба": true, "благодарю": true, "spasibo": true, "spс": true, "sps": true,

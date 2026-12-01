@@ -114,7 +114,7 @@ func (journalStore) GroupTitle(context.Context, int64) (string, error) { return 
 // Thanks are read with fillers, punctuation and emoji; talk is not.
 func TestIsThanks(t *testing.T) {
 	for text, want := range map[string]bool{
-		"raxmat": true, "Рахмат!": true, "спс": true, "rahmat aka": true, "katta rahmat 🙏": true, "спасибо бро": true, "+": true, "++": true,
+		"raxmat": true, "Рахмат!": true, "спс": true, "rahmat aka": true, "katta rahmat 🙏": true, "спасибо бро": true, "+": true, "++": true, "pelus": true, "Пелус!": true, "plus aka": true, "плюс": true,
 		"rahmat lekin bu noto'g'ri": false, "salom": false, "": false, "+ va -": false,
 	} {
 		if got := isThanks(text); got != want {
