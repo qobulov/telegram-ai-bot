@@ -28,7 +28,7 @@ var webRoutes = map[string]http.HandlerFunc{
 
 // runWeb serves the webhook, the Mini Apps' endpoints and the pages in
 // public/ on $PORT, as Vercel did, for a container host that wakes on a
-// request (Koyeb's free instance, since Vercel's free plan was paused on
+// request (Render's free web service, since Vercel's free plan was paused on
 // 2026-12-01 for its edge requests). The daily cleanup is called from
 // outside, as Vercel Cron did, since a sleeping instance runs no timer.
 func runWeb(ctx context.Context) error {
