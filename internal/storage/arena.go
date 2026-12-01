@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -107,7 +108,16 @@ func (s *Store) SaveArenaTeam(ctx context.Context, userID int64, front [2]int64,
 	if err != nil {
 		return fmt.Errorf("storage: save the arena team: %w", err)
 	}
+	forgetArenaReady()
 	return nil
+}
+
+// forgetArenaReady drops the teams that may fight kept, so that a team
+// just saved is offered at once.
+func forgetArenaReady() {
+	arenaReadyCache.Lock()
+	arenaReadyCache.ids = nil
+	arenaReadyCache.Unlock()
 }
 
 // checkTeam refuses a team of a card twice, ErrArenaTeamRepeat, or of a
@@ -262,6 +272,10 @@ func (s *Store) ArenaBattles(ctx context.Context, userID int64, limit int) ([]Ar
 // their rating first: those whose saved team's cards are all still held,
 // never the player.
 func (s *Store) ArenaOpponents(ctx context.Context, userID int64, n int) ([]ArenaPlayer, error) {
+	ready, err := s.arenaReadyTeams(ctx)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := s.pool.Query(ctx, `
 		WITH me AS (
 			SELECT coalesce((SELECT rating FROM arena_players WHERE user_id = $1), $3) AS rating
@@ -271,16 +285,55 @@ func (s *Store) ArenaOpponents(ctx context.Context, userID int64, n int) ([]Aren
 		CROSS JOIN me
 		LEFT JOIN arena_players p ON p.user_id = t.user_id
 		LEFT JOIN card_players c ON c.user_id = t.user_id
-		WHERE t.user_id <> $1
-			AND (SELECT count(*) FROM card_owned o
-				WHERE o.user_id = t.user_id AND o.card_id = ANY(t.front || t.back) AND o.count - o.melted >= 1)
-				= cardinality(t.front || t.back)
+		WHERE t.user_id <> $1 AND t.user_id = ANY($4)
 		ORDER BY abs(coalesce(p.rating, $3) - me.rating), t.user_id
-		LIMIT $2`, userID, max(n, 0), arenaStartRating)
+		LIMIT $2`, userID, max(n, 0), arenaStartRating, ready)
 	if err != nil {
 		return nil, fmt.Errorf("storage: read arena opponents: %w", err)
 	}
 	return scanArenaPlayers(rows)
+}
+
+// arenaReadyKeep is how long this process keeps the players whose saved
+// team may fight: checking every team's cards was the database's slowest
+// query, run on every opening of the arena (2026-12-01). A team kept here
+// whose card has since gone is refused when attacked (savedFighters), so
+// keeping it a while costs at most an offer that cannot be taken. Tests set
+// it to 0.
+var arenaReadyKeep = 30 * time.Second
+
+// arenaReadyCache is the players with a team that may fight, as last read.
+var arenaReadyCache struct {
+	sync.Mutex
+	ids []int64
+	at  time.Time
+}
+
+// arenaReadyTeams are the players whose saved team's cards are all still
+// held, read again when the copy kept is older than arenaReadyKeep.
+func (s *Store) arenaReadyTeams(ctx context.Context) ([]int64, error) {
+	arenaReadyCache.Lock()
+	defer arenaReadyCache.Unlock()
+	if arenaReadyCache.ids != nil && time.Since(arenaReadyCache.at) < arenaReadyKeep {
+		return arenaReadyCache.ids, nil
+	}
+	rows, err := s.pool.Query(ctx, `
+		SELECT t.user_id FROM arena_teams t
+		WHERE (SELECT count(*) FROM card_owned o
+			WHERE o.user_id = t.user_id AND o.card_id = ANY(t.front || t.back) AND o.count - o.melted >= 1)
+			= cardinality(t.front || t.back)`)
+	if err != nil {
+		return nil, fmt.Errorf("storage: read arena teams that may fight: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, fmt.Errorf("storage: read arena teams that may fight: %w", err)
+	}
+	if ids == nil {
+		ids = []int64{}
+	}
+	arenaReadyCache.ids, arenaReadyCache.at = ids, time.Now()
+	return ids, nil
 }
 
 // ArenaTop gives the players who fought, the highest rating first, then the

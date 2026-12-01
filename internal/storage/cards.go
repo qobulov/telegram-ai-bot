@@ -106,24 +106,16 @@ func (d CardDay) Next() time.Time {
 	return d.Start.AddDate(0, 0, 1)
 }
 
-// CardCollections counts the cards of each collection there is.
+// CardCollections counts the cards of each collection there is, from the
+// catalog kept (it was read on every opening of the app, 33 000 times).
 func (s *Store) CardCollections(ctx context.Context) (map[string]int, error) {
-	rows, err := s.pool.Query(ctx, `SELECT collection, count(*) FROM card_catalog GROUP BY collection`)
+	cards, err := cachedCatalog(ctx, s.pool)
 	if err != nil {
 		return nil, fmt.Errorf("storage: count cards: %w", err)
 	}
-	defer rows.Close()
 	sizes := map[string]int{}
-	for rows.Next() {
-		var collection string
-		var n int
-		if err := rows.Scan(&collection, &n); err != nil {
-			return nil, fmt.Errorf("storage: count cards: %w", err)
-		}
-		sizes[collection] = n
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("storage: count cards: %w", err)
+	for _, c := range cards {
+		sizes[c.Collection]++
 	}
 	return sizes, nil
 }
@@ -142,6 +134,7 @@ func (s *Store) SaveCardCatalog(ctx context.Context, cards []Card) error {
 				health = EXCLUDED.health, value = EXCLUDED.value, collection = EXCLUDED.collection, updated_at = now()`,
 			c.ID, c.Name, c.Anime, c.ImageURL, c.Favourites, c.Rarity, c.Attack, c.Health, c.Value, cmp.Or(c.Collection, "anime"))
 	}
+	defer forgetCatalog()
 	if err := s.pool.SendBatch(ctx, batch).Close(); err != nil {
 		return fmt.Errorf("storage: save cards: %w", err)
 	}
@@ -202,13 +195,7 @@ func giveCard(ctx context.Context, tx pgx.Tx, userID int64, name, collection str
 // is "", and never one of but nor a card no draw gives (a limited card or
 // one only its event gives).
 func randomCard(ctx context.Context, tx pgx.Tx, rarity int, collection string, but []int64) (Card, error) {
-	var c Card
-	err := tx.QueryRow(ctx, `
-		SELECT id, name, anime, image_url, favourites, rarity, attack, health, value, collection
-		FROM card_catalog WHERE rarity = $1 AND ($2 = '' OR collection = $2) AND id <> ALL($3::bigint[]) AND id <> ALL($4::bigint[])
-		ORDER BY random() LIMIT 1`, rarity, collection, append([]int64{}, but...), undrawnCardIDs()).
-		Scan(&c.ID, &c.Name, &c.Anime, &c.ImageURL, &c.Favourites, &c.Rarity, &c.Attack, &c.Health, &c.Value, &c.Collection)
-	return c, err
+	return drawCard(ctx, tx, rarity, collection, but, nil)
 }
 
 // addCard gives the player card and counts it in their wait for a rare

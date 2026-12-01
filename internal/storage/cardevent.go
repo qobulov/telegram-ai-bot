@@ -184,16 +184,7 @@ func eventCard(ctx context.Context, tx pgx.Tx, userID int64, ev CardEvent, pull 
 // randomEventCard is a card of rarity at random, as randomCard picks one,
 // but that extra, cards no draw gives, may be among them; never one of but.
 func randomEventCard(ctx context.Context, tx pgx.Tx, rarity int, but, extra []int64) (Card, error) {
-	if len(extra) == 0 {
-		return randomCard(ctx, tx, rarity, "", but)
-	}
-	var c Card
-	err := tx.QueryRow(ctx, `
-		SELECT id, name, anime, image_url, favourites, rarity, attack, health, value, collection
-		FROM card_catalog WHERE rarity = $1 AND id <> ALL($2::bigint[]) AND (id <> ALL($3::bigint[]) OR id = ANY($4::bigint[]))
-		ORDER BY random() LIMIT 1`, rarity, append([]int64{}, but...), undrawnCardIDs(), extra).
-		Scan(&c.ID, &c.Name, &c.Anime, &c.ImageURL, &c.Favourites, &c.Rarity, &c.Attack, &c.Health, &c.Value, &c.Collection)
-	return c, err
+	return drawCard(ctx, tx, rarity, "", but, extra)
 }
 
 // pickEventCard is one of an event's cards at random, of rarity or of any

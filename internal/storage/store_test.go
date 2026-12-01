@@ -47,6 +47,8 @@ func newTestStore(t *testing.T) *Store {
 // big Telegram ID compared with 0 failed as an integer there (2026-11-21).
 func newTestStoreIn(t *testing.T, mode string) *Store {
 	t.Helper()
+	// The tests write the catalog by hand between draws: keep none of it.
+	catalogKeep, arenaReadyKeep = 0, 0
 	url := os.Getenv("TEST_DB_POSTGRES_URL")
 	if url == "" {
 		t.Skip("TEST_DB_POSTGRES_URL is not set; skipping PostgreSQL integration test")

@@ -373,14 +373,20 @@ func (s *Store) RaidRanks(ctx context.Context, chatID, userID int64, level, limi
 // raidBoss is the chat's boss, the first level's made if there is none,
 // and locked when lock is set.
 func raidBoss(ctx context.Context, tx pgx.Tx, chatID int64, rules RaidRules, lock bool) (RaidBoss, error) {
-	if _, err := tx.Exec(ctx, `INSERT INTO raid_bosses (chat_id, hp, max_hp) VALUES ($1, $2, $2) ON CONFLICT (chat_id) DO NOTHING`,
-		chatID, rules.MaxHP(1, 1)); err != nil {
-		return RaidBoss{}, err
-	}
 	b := RaidBoss{ChatID: chatID}
 	query := `SELECT level, hp, max_hp FROM raid_bosses WHERE chat_id = $1`
 	if lock {
 		query += ` FOR UPDATE`
+	}
+	err := tx.QueryRow(ctx, query, chatID).Scan(&b.Level, &b.HP, &b.MaxHP)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return b, err
+	}
+	// Made only when missing: inserting on every hit was 150 000 writes for
+	// 40 bosses made (2026-12-01).
+	if _, err := tx.Exec(ctx, `INSERT INTO raid_bosses (chat_id, hp, max_hp) VALUES ($1, $2, $2) ON CONFLICT (chat_id) DO NOTHING`,
+		chatID, rules.MaxHP(1, 1)); err != nil {
+		return RaidBoss{}, err
 	}
 	return b, tx.QueryRow(ctx, query, chatID).Scan(&b.Level, &b.HP, &b.MaxHP)
 }
@@ -392,9 +398,6 @@ const raidHeroColumns = `coins, sword, crit, seed, taps, last_hit,
 // raidHero is the player's hero, a new one with seed made if there is
 // none, and locked when lock is set.
 func raidHero(ctx context.Context, tx pgx.Tx, userID int64, seed uint32, lock bool) (RaidHero, error) {
-	if _, err := tx.Exec(ctx, `INSERT INTO raid_heroes (user_id, seed) VALUES ($1, $2) ON CONFLICT (user_id) DO NOTHING`, userID, int64(seed)); err != nil {
-		return RaidHero{}, err
-	}
 	h := RaidHero{UserID: userID}
 	query := `SELECT ` + raidHeroColumns + ` FROM raid_heroes WHERE user_id = $1`
 	if lock {
@@ -402,9 +405,19 @@ func raidHero(ctx context.Context, tx pgx.Tx, userID int64, seed uint32, lock bo
 	}
 	var storedSeed int64
 	var lastHit, buffUntil, buffReady, questDay, streakDay *time.Time
-	if err := tx.QueryRow(ctx, query, userID).Scan(&h.Coins, &h.Sword, &h.Crit, &storedSeed, &h.Taps, &lastHit,
-		&buffUntil, &buffReady, &h.UltCharge, &h.UltArmed,
-		&questDay, &h.QuestTaps, &h.QuestKills, &h.QuestSkills, &h.QuestClaimed, &h.Streak, &streakDay); err != nil {
+	read := func() error {
+		return tx.QueryRow(ctx, query, userID).Scan(&h.Coins, &h.Sword, &h.Crit, &storedSeed, &h.Taps, &lastHit,
+			&buffUntil, &buffReady, &h.UltCharge, &h.UltArmed,
+			&questDay, &h.QuestTaps, &h.QuestKills, &h.QuestSkills, &h.QuestClaimed, &h.Streak, &streakDay)
+	}
+	err := read()
+	if errors.Is(err, pgx.ErrNoRows) {
+		// Made only when missing, as raidBoss makes its boss.
+		if _, err = tx.Exec(ctx, `INSERT INTO raid_heroes (user_id, seed) VALUES ($1, $2) ON CONFLICT (user_id) DO NOTHING`, userID, int64(seed)); err == nil {
+			err = read()
+		}
+	}
+	if err != nil {
 		return RaidHero{}, err
 	}
 	h.Seed = uint32(storedSeed)
