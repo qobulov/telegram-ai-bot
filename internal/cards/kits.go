@@ -46,7 +46,7 @@ var kits = map[int64]arena.Kit{
 	// regrows (Regen).
 	146259:  kit(ult("Erase", 0.8, arena.TargetAll).pierce(), arena.Aura, 0.08),                                         // Grand Zeno
 	9000913: kit(ult("Hakai", 2.4, arena.TargetStrongest).pierce().execute(1.0), arena.Berserk, 0.35),                   // Vegeta Destroyer
-	9002093: kit(ult("Father-Son Kamehameha", 2.6, arena.TargetNormal), arena.Crit, 0.25),                               // Gohan Supreme Kai
+	9002093: kit(ult("Father-Son Kamehameha", 2.6, arena.TargetNormal), arena.Crit, 0.25),                               // Beast Gohan
 	9000914: kit(ult("Special Beam Cannon", 1.8, arena.TargetStrongest).pierce().provoke(), arena.Regen, 0.06),          // Orange Piccolo
 	298761:  kit(ult("Firefly Light", 0, arena.TargetNormal).heal(arena.WhoAll, 0.25), arena.Regen, 0.04),               // Satoko Kirigaya
 	176754:  kit(ult("Zoltraak", 0.8, arena.TargetAll), arena.Executioner, 0.3),                                         // Frieren

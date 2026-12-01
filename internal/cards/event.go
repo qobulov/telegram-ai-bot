@@ -65,7 +65,7 @@ type Event struct {
 // (of the 1.1% a Mythic is), and a sure one on the 300th pull in a row
 // without one. It is shown as coming, with the time to its start, from
 // 2026-11-30, as the owners asked not to wait for the day before.
-// Grand Zeno, Vegeta Destroyer, Gohan Supreme Kai and Orange Piccolo
+// Grand Zeno, Vegeta Destroyer, Beast Gohan and Orange Piccolo
 // joined its Mythics on 2026-12-01, as the owners asked, sharing the same
 // 0.5% a pull and its sure one.
 //

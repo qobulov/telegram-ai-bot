@@ -37,7 +37,7 @@ var roles = map[int64]role{
 	4945:    {arena.ClassTank, arena.Provoke},   // Broly: the Legendary Super Saiyan, drawing every blow
 	146259:  {arena.ClassSupport, arena.Stun},   // Grand Zeno: the Omni-King, whom no one dares strike back
 	9000913: {arena.ClassDealer, arena.Strike},  // Vegeta Destroyer: Ultra Ego, a God of Destruction's power
-	9002093: {arena.ClassDealer, arena.Strike},  // Gohan Supreme Kai: his hidden power unlocked
+	9002093: {arena.ClassDealer, arena.Strike},  // Beast Gohan: his hidden power unlocked
 	9000914: {arena.ClassTank, arena.Provoke},   // Orange Piccolo: a giant Namekian, drawing every blow
 	298761:  {arena.ClassHealer, arena.Heal},    // Satoko Kirigaya
 	176754:  {arena.ClassDealer, arena.Strike},  // Frieren

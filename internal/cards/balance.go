@@ -49,7 +49,7 @@ var mythicTiers = map[int64]tier{
 	28: tierA, 27: tierA, 30: tierA, 45627: tierA, 40881: tierA, 176754: tierA, 137080: tierA, // Kurapika, Killua, Gon, Levi, Mikasa, Frieren, Makima
 	123285: tierA, 123284: tierA, 124435: tierA, 124522: tierA, 124440: tierA, // Asta, Yuno, Julius, Mereoleona, Yami
 	913: tierA, 4945: tierS, // Vegeta, Broly
-	146259: tierS, 9000913: tierS, 9002093: tierS, 9000914: tierS, // Grand Zeno, Vegeta Destroyer, Gohan Supreme Kai, Orange Piccolo
+	146259: tierS, 9000913: tierS, 9002093: tierS, 9000914: tierS, // Grand Zeno, Vegeta Destroyer, Beast Gohan, Orange Piccolo
 	417: tierB, 80: tierB, 1: tierB, 90169: tierB, 126824: tierB, 34470: tierB, 88572: tierB, // Lelouch, Light, Spike, Violet, Maomao, Kurisu, Emilia
 	127222: tierB, 298761: tierB, 127518: tierB, 124381: tierB, 123283: tierB, // Mai, Satoko, Nezuko, Zero Two, Noelle
 }
@@ -82,11 +82,11 @@ var mythicBoost = map[int64]float64{
 	4945: 1.30, // Broly
 	// and its four of 2026-12-01 beside them, each winning as Dragon Ball's
 	// others do (61-72%): Vegeta Destroyer and Orange Piccolo at power 12 700,
-	// Gohan Supreme Kai 12 650, and Grand Zeno 10 470, as his Erase on the
+	// Beast Gohan 12 650, and Grand Zeno 10 470, as his Erase on the
 	// whole side and his Aura made him win 87% at 12 800.
 	146259:  1.02,   // Grand Zeno
 	9000913: 1.2818, // Vegeta Destroyer
-	9002093: 1.2767, // Gohan Supreme Kai
+	9002093: 1.2767, // Beast Gohan
 	9000914: 1.2378, // Orange Piccolo
 	34470:   1.464,  // Kurisu Makise
 	80:      1.236,  // Light Yagami
