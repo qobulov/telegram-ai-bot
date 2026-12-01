@@ -8,7 +8,7 @@
 -- numbers, with 4000 points. Pictures are 600x900, with cut-outs, plates and
 -- baked ki glows under art/cut and art/plate.
 INSERT INTO card_catalog (id, name, anime, image_url, favourites, rarity, attack, health, value) VALUES
-    (146259, 'Grand Zeno', 'Dragon Ball Super', '/kartalar/art/146259m.jpg', 101, 4, 7530, 21080, 4000),
+    (146259, 'Grand Zeno', 'Dragon Ball Super', '/kartalar/art/146259m.jpg', 101, 4, 6160, 17240, 4000),
     (9000913, 'Vegeta Destroyer', 'Dragon Ball Super', '/kartalar/art/9000913m.jpg', 0, 4, 6860, 23340, 4000),
     (9002093, 'Gohan Supreme Kai', 'Dragon Ball Z', '/kartalar/art/9002093m.jpg', 0, 4, 6840, 23250, 4000),
     (9000914, 'Orange Piccolo', 'Dragon Ball Super', '/kartalar/art/9000914m.jpg', 0, 4, 5640, 28220, 4000)

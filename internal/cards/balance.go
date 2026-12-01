@@ -74,14 +74,17 @@ func mythicPower(id int64, t tier, r role) float64 {
 // (Before the kits, on 2026-11-25 too, it raised only those below.)
 var mythicBoost = map[int64]float64{
 	// Dragon Ball's event Mythics, made the strongest there are at the owners'
-	// asking on 2026-11-30.
+	// asking on 2026-11-30. Goku's Passive became Ultra Instinct's Dodge on
+	// 2026-12-01, his power lowered from 1.30 so that his teams win as before
+	// (about 70% of random Mythic teams' battles at ★5, as Vegeta's do).
 	913:  1.42, // Vegeta
-	246:  1.30, // Gokuu Son
+	246:  1.26, // Gokuu Son
 	4945: 1.30, // Broly
-	// and its four of 2026-12-01 beside them: Grand Zeno a little above all
-	// (power 12 800), Vegeta Destroyer and Orange Piccolo 12 700, Gohan
-	// Supreme Kai 12 650.
-	146259:  1.2476, // Grand Zeno
+	// and its four of 2026-12-01 beside them, each winning as Dragon Ball's
+	// others do (61-72%): Vegeta Destroyer and Orange Piccolo at power 12 700,
+	// Gohan Supreme Kai 12 650, and Grand Zeno 10 470, as his Erase on the
+	// whole side and his Aura made him win 87% at 12 800.
+	146259:  1.02,   // Grand Zeno
 	9000913: 1.2818, // Vegeta Destroyer
 	9002093: 1.2767, // Gohan Supreme Kai
 	9000914: 1.2378, // Orange Piccolo

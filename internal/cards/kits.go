@@ -31,17 +31,20 @@ var kits = map[int64]arena.Kit{
 	149220: kit(ult("Sun Breathing", 0.9, arena.TargetAll), arena.Crit, 0.2),                                          // Yoriichi Tsugikuni
 	141918: kit(ult("Moon Breathing", 1.4, arena.TargetFront), arena.Vampire, 0.15),                                   // Kokushibo
 	141694: kit(ult("Compass Needle", 2.0, arena.TargetNormal), arena.Regen, 0.06),                                    // Akaza
-	246:    kit(ult("Kamehameha", 2.6, arena.TargetNormal), arena.Berserk, 0.3),                                       // Gokuu Son
+	246:    kit(ult("Kamehameha", 2.6, arena.TargetNormal), arena.Dodge, 0.2),                                         // Gokuu Son
 	913:    kit(ult("Final Flash", 2.4, arena.TargetNormal).pierce(), arena.Crit, 0.2),                                // Vegeta
 	4945:   kit(ult("Gigantic Roar", 0.7, arena.TargetAll).shield(arena.WhoSelf, 0.25), arena.Berserk, 0.3),           // Broly
 	// Dragon Ball's four of 2026-12-01, each after what the series gives it:
 	// Zeno erases what he points at, a whole side, and reigns over all (Aura);
+	// Goku in Ultra Instinct dodges by itself (Dodge, Berserk until
+	// 2026-12-01); Gojo's Hollow Purple erases through guards; Jotaro's is
+	// Star Platinum: The World (The World is DIO's);
 	// Ultra Ego's Vegeta destroys the strongest past any guard and grows the
 	// stronger the more he is hurt (Berserk); Gohan's Father-Son Kamehameha
 	// and his unleashed potential (Crit); Orange Piccolo's Special Beam
 	// Cannon pierces the strongest as he draws every blow, and a Namekian
 	// regrows (Regen).
-	146259:  kit(ult("Erase", 0.9, arena.TargetAll).pierce().stun(1), arena.Aura, 0.08),                                 // Grand Zeno
+	146259:  kit(ult("Erase", 0.8, arena.TargetAll).pierce(), arena.Aura, 0.08),                                         // Grand Zeno
 	9000913: kit(ult("Hakai", 2.4, arena.TargetStrongest).pierce().execute(1.0), arena.Berserk, 0.35),                   // Vegeta Destroyer
 	9002093: kit(ult("Father-Son Kamehameha", 2.6, arena.TargetNormal), arena.Crit, 0.25),                               // Gohan Supreme Kai
 	9000914: kit(ult("Special Beam Cannon", 1.8, arena.TargetStrongest).pierce().provoke(), arena.Regen, 0.06),          // Orange Piccolo
@@ -51,8 +54,8 @@ var kits = map[int64]arena.Kit{
 	30:      kit(ult("Jajanken: Rock", 2.8, arena.TargetNormal), arena.Berserk, 0.25),                                   // Gon Freecss
 	27:      kit(ult("Godspeed", 1.0, arena.TargetTwo).stun(1), arena.Dodge, 0.2),                                       // Killua Zoldyck
 	28:      kit(ult("Chain Jail", 1.0, arena.TargetStrongest).stun(1), arena.Crit, 0.15),                               // Kurapika
-	4003:    kit(ult("The World", 0.4, arena.TargetAll).stun(1), arena.Crit, 0.15),                                      // Joutarou Kuujou
-	127691:  kit(ult("Hollow Purple", 1.0, arena.TargetAll), arena.Dodge, 0.2),                                          // Satoru Gojou
+	4003:    kit(ult("Star Platinum: The World", 0.4, arena.TargetAll).stun(1), arena.Crit, 0.15),                       // Joutarou Kuujou
+	127691:  kit(ult("Hollow Purple", 1.0, arena.TargetAll).pierce(), arena.Dodge, 0.2),                                 // Satoru Gojou
 	17:      kit(ult("Rasengan", 1.8, arena.TargetNormal).heal(arena.WhoSelf, 0.2), arena.Regen, 0.05),                  // Naruto Uzumaki
 	128130:  kit(ult("Domination", 0.5, arena.TargetAll).poison(), arena.Aura, 0.08),                                    // Imu
 	341936:  kit(ult("Sun God Nika", 0.6, arena.TargetAll).provoke(), arena.Thorns, 0.2),                                // Joy Boy
