@@ -534,3 +534,12 @@ func TestModeTeams(t *testing.T) {
 		t.Errorf("a card not held = %v", out)
 	}
 }
+
+func TestOnlyTopKeepsTablePlayers(t *testing.T) {
+	pool := []storage.ArenaPlayer{{UserID: 1}, {UserID: 2}, {UserID: 3}, {UserID: 4}}
+	top := []storage.ArenaPlayer{{UserID: 4}, {UserID: 9}, {UserID: 2}}
+	got := onlyTop(pool, top)
+	if len(got) != 2 || got[0].UserID != 2 || got[1].UserID != 4 {
+		t.Fatalf("onlyTop = %v, want players 2 and 4", got)
+	}
+}

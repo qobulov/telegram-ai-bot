@@ -275,17 +275,17 @@ func (h *handler) arenaView(ctx context.Context, user miniapp.User, shown []int6
 		h.Logger.Error("could not read an arena team", "user_id", user.ID, "error", err)
 		return nil, errUnavailable
 	}
-	pool, err := h.Store.ArenaOpponents(ctx, user.ID, arenaOpponentsPool)
-	if err != nil {
-		h.Logger.Error("could not read arena opponents", "user_id", user.ID, "error", err)
-		return nil, errUnavailable
-	}
-	opponents := pickOpponents(pool, shown, ArenaOpponentsShown, mrand.Shuffle)
 	top, err := h.Store.ArenaTop(ctx, arenaTopSize)
 	if err != nil {
 		h.Logger.Error("could not read the arena table", "error", err)
 		return nil, errUnavailable
 	}
+	pool, err := h.arenaPool(ctx, user.ID, top)
+	if err != nil {
+		h.Logger.Error("could not read arena opponents", "user_id", user.ID, "error", err)
+		return nil, errUnavailable
+	}
+	opponents := pickOpponents(pool, shown, ArenaOpponentsShown, mrand.Shuffle)
 	tablePlace, tableSize, err := h.Store.ArenaPlace(ctx, user.ID)
 	if err != nil {
 		h.Logger.Error("could not read an arena place", "user_id", user.ID, "error", err)
@@ -454,6 +454,38 @@ func arenaSeed() (int64, error) {
 		return 0, err
 	}
 	return int64(binary.BigEndian.Uint64(b[:])), nil
+}
+
+// topOpponentsOnly are the players whose arena offers only the table's top
+// players, as the owners asked on 2026-12-01 for themselves (@pronium and
+// @TursunoffM): a refresh draws from them alone.
+var topOpponentsOnly = map[int64]bool{1688909825: true, 1047217990: true}
+
+// arenaPool is the players the arena's opponents are drawn from: those
+// nearest the player's rating, or, for topOpponentsOnly, those of top who
+// may be attacked.
+func (h *handler) arenaPool(ctx context.Context, userID int64, top []storage.ArenaPlayer) ([]storage.ArenaPlayer, error) {
+	if !topOpponentsOnly[userID] {
+		return h.Store.ArenaOpponents(ctx, userID, arenaOpponentsPool)
+	}
+	all, err := h.Store.ArenaOpponents(ctx, userID, arenaAllOpponents)
+	if err != nil {
+		return nil, err
+	}
+	return onlyTop(all, top), nil
+}
+
+// arenaAllOpponents is more players than have a team, so that every one
+// who may be attacked is read.
+const arenaAllOpponents = 100000
+
+// onlyTop keeps the players of pool who are in top.
+func onlyTop(pool, top []storage.ArenaPlayer) []storage.ArenaPlayer {
+	inTop := map[int64]bool{}
+	for _, p := range top {
+		inTop[p.UserID] = true
+	}
+	return slices.DeleteFunc(pool, func(p storage.ArenaPlayer) bool { return !inTop[p.UserID] })
 }
 
 // pickOpponents draws n of pool, the players nearest in rating, in a random
