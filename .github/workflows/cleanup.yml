@@ -1,0 +1,16 @@
+# The daily cleanup, called as Vercel Cron called it, since the bot's free
+# container host sleeps when idle and runs no timer of its own. Needs the
+# repository secrets BOT_URL (https://<app>.koyeb.app) and CRON_SECRET.
+name: cleanup
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS --max-time 90 -H "Authorization: Bearer $CRON_SECRET" "$BOT_URL/api/cleanup"
+        env:
+          BOT_URL: ${{ secrets.BOT_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
