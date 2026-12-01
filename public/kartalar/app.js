@@ -540,17 +540,26 @@
       "  float tt = t * shape.w;",
       "  float flick = 0.55 * sin(tt * 3.1 + a * 9.0) + 0.3 * sin(tt * 5.7 + a * 17.0 + r * 22.0);",
       "  float sway = sin(tt * 2.3 + a * 6.0 + r * 16.0) + 0.4 * sin(tt * 4.1 - a * 11.0);",
-      // each strand in its own time and at its own pace (its shade in ph)
-      "  float k = texture2D(ph, uv).r * 6.2832;",
-      "  float pace = 0.75 + 0.6 * fract(k * 1.163);",
-      "  float flick2 = 0.6 * sin(tt * 3.0 * pace + k) + 0.25 * sin(tt * 5.3 * pace + k * 2.0 + r * 14.0);",
-      "  float sway2 = sin(tt * 2.1 * pace + k * 1.7) + 0.35 * sin(tt * 3.7 * pace + k * 3.0);",
-      "  flick = mix(flick, flick2, hasPh);",
-      "  sway = mix(sway, sway2, hasPh) * (1.0 + 0.5 * hasPh);",
       "  vec2 off = (dir * (0.009 * flick + 0.004) + across * 0.007 * sway * shape.z) * w * shape.y;",
       "  off.x /= aspect;",
       "  off.y -= 0.005 * w * shape.y * (0.6 + 0.4 * sin(tt * 4.3 + uv.x * 31.0));",
-      "  gl_FragColor = texture2D(tex, uv - off);",
+      "  vec2 from = uv - off;",
+      // with strands (ph: each one's root as R, G and its phase as B), each
+      // turns stiffly about its own root on the skull's edge, in its own
+      // time and pace, and stretches a little in the ki: the root keeps
+      // still and the tip swings most, as a spike of hair does
+      "  if (hasPh > 0.5) {",
+      "    vec3 st = texture2D(ph, uv).rgb;",
+      "    float k = st.b * 6.2832;",
+      "    float pace = 0.8 + 0.5 * fract(st.b * 7.31);",
+      "    float turn = shape.y * shape.z * (0.05 * sin(tt * 1.8 * pace + k) + 0.018 * sin(tt * 4.2 * pace + k * 2.0));",
+      "    vec2 q = (uv - st.rg) * vec2(aspect, 1.0);",
+      "    float c = cos(turn), s = sin(turn);",
+      "    q = vec2(c * q.x + s * q.y, -s * q.x + c * q.y);",
+      "    q *= 1.0 - 0.015 * shape.y * (0.5 + 0.5 * sin(tt * 2.7 * pace + k * 1.3));",
+      "    from = st.rg + q / vec2(aspect, 1.0);",
+      "  }",
+      "  gl_FragColor = texture2D(tex, from);",
       "}",
     ].join("\n"));
     if (!vs || !fs) return false;
