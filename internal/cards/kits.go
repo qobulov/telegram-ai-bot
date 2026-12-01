@@ -31,11 +31,14 @@ var kits = map[int64]arena.Kit{
 	149220: kit(ult("Sun Breathing", 0.9, arena.TargetAll), arena.Crit, 0.2),                                          // Yoriichi Tsugikuni
 	141918: kit(ult("Moon Breathing", 1.4, arena.TargetFront), arena.Vampire, 0.15),                                   // Kokushibo
 	141694: kit(ult("Compass Needle", 2.0, arena.TargetNormal), arena.Regen, 0.06),                                    // Akaza
-	246:    kit(ult("Kamehameha", 2.6, arena.TargetNormal), arena.Dodge, 0.2),                                         // Gokuu Son
+	246:    kit(ult("Kamehameha", 2.6, arena.TargetNormal), arena.Dodge, 0.16),                                        // Gokuu Son
 	913:    kit(ult("Final Flash", 2.4, arena.TargetNormal).pierce(), arena.Crit, 0.2),                                // Vegeta
-	4945:   kit(ult("Gigantic Roar", 0.7, arena.TargetAll).shield(arena.WhoSelf, 0.25), arena.Berserk, 0.3),           // Broly
+	4945:   kit(ult("Gigantic Roar", 0.7, arena.TargetAll).shield(arena.WhoSelf, 0.35), arena.Berserk, 0.35),          // Broly
 	// Dragon Ball's four of 2026-12-01, each after what the series gives it:
-	// Zeno erases what he points at, a whole side, and reigns over all (Aura);
+	// Zeno erases what he points at, a whole side, and reigns over all (Aura),
+	// a light touch of each as his numbers are the others' (2026-12-01); the
+	// tanks Broly and Orange Piccolo were raised then, and Vegeta
+	// Destroyer's Berserk, so that each of the six counts in a lineup;
 	// Goku in Ultra Instinct dodges by itself (Dodge, Berserk until
 	// 2026-12-01); Gojo's Hollow Purple erases through guards; Jotaro's is
 	// Star Platinum: The World (The World is DIO's);
@@ -44,10 +47,10 @@ var kits = map[int64]arena.Kit{
 	// and his unleashed potential (Crit); Orange Piccolo's Special Beam
 	// Cannon pierces the strongest as he draws every blow, and a Namekian
 	// regrows (Regen).
-	146259:  kit(ult("Erase", 0.8, arena.TargetAll).pierce(), arena.Aura, 0.08),                                         // Grand Zeno
-	9000913: kit(ult("Hakai", 2.4, arena.TargetStrongest).pierce().execute(1.0), arena.Berserk, 0.35),                   // Vegeta Destroyer
+	146259:  kit(ult("Erase", 0.4, arena.TargetAll).pierce(), arena.Aura, 0.03),                                         // Grand Zeno
+	9000913: kit(ult("Hakai", 2.4, arena.TargetStrongest).pierce().execute(1.0), arena.Berserk, 0.45),                   // Vegeta Destroyer
 	9002093: kit(ult("Father-Son Kamehameha", 2.6, arena.TargetNormal), arena.Crit, 0.25),                               // Beast Gohan
-	9000914: kit(ult("Special Beam Cannon", 1.8, arena.TargetStrongest).pierce().provoke(), arena.Regen, 0.06),          // Orange Piccolo
+	9000914: kit(ult("Special Beam Cannon", 2.0, arena.TargetStrongest).pierce().provoke(), arena.Regen, 0.08),          // Orange Piccolo
 	298761:  kit(ult("Firefly Light", 0, arena.TargetNormal).heal(arena.WhoAll, 0.25), arena.Regen, 0.04),               // Satoko Kirigaya
 	176754:  kit(ult("Zoltraak", 0.8, arena.TargetAll), arena.Executioner, 0.3),                                         // Frieren
 	11:      kit(ult("Alchemy Wall", 1.0, arena.TargetNormal).shield(arena.WhoAll, 0.15), arena.Armor, 0.1),             // Edward Elric
