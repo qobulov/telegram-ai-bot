@@ -295,3 +295,25 @@ func TestTheBlackCloverEvent(t *testing.T) {
 		t.Errorf("events 23 hours before = %v, want Demon Slayer's and the coming Black Clover's", got)
 	}
 }
+
+// An event's cards drop only in that event, as the owners asked on
+// 2026-12-01: each is event-only, so that no other draw or event gives it
+// (storage.CardEventOnly, which the draws leave out), and none is two
+// events'. A new event whose cards are not added there fails here.
+func TestEventCardsDropOnlyInTheirEvent(t *testing.T) {
+	owner := map[int64]string{}
+	for _, e := range Events {
+		if e.Once {
+			continue // a one-card gift, not a set of event-only cards
+		}
+		for _, id := range append(slices.Clone(e.Cards), e.Extra...) {
+			if !storage.CardEventOnly(id) {
+				t.Errorf("%s's card %d is not event-only: other draws can give it", e.Key, id)
+			}
+			if other, ok := owner[id]; ok && other != e.Key {
+				t.Errorf("card %d is both %s's and %s's", id, other, e.Key)
+			}
+			owner[id] = e.Key
+		}
+	}
+}
