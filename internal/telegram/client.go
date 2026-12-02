@@ -316,8 +316,17 @@ func (c *Client) SendAudio(ctx context.Context, track Track) (int64, error) {
 	return c.upload(ctx, "sendAudio", upload{
 		chatID: track.ChatID, replyTo: track.ReplyToMessageID,
 		fields: map[string]string{"title": track.Title, "performer": track.Performer},
-		field:  "audio", filename: strings.Trim(name, "- ") + ".mp3", data: track.Data,
+		field:  "audio", filename: strings.Trim(name, "- ") + audioExtension(track.Data), data: track.Data,
 	})
+}
+
+// audioExtension is .m4a for an MP4 container, which Apple's previews are,
+// and .mp3 otherwise: Telegram plays a file by its name's extension.
+func audioExtension(data []byte) string {
+	if len(data) >= 8 && string(data[4:8]) == "ftyp" {
+		return ".m4a"
+	}
+	return ".mp3"
 }
 
 // File is a document to upload, such as a report, with an optional

@@ -172,7 +172,7 @@ func (a *apis) songOutput(ctx context.Context, answer shazamAnswer) map[string]a
 	a.addCover(ctx, sink, firstNonEmpty(track.Images.CoverArtHQ, track.Images.CoverArt))
 	sink.SetButtons(songButtons(track.URL, preview.Link, artist, title))
 	if preview.Preview != "" {
-		if data, err := a.client.get(ctx, call{service: musicSource, url: preview.Preview, limit: previewLimit}); err == nil {
+		if data, err := a.client.get(ctx, call{service: "music preview", url: preview.Preview, limit: previewLimit}); err == nil {
 			sink.AddAudio(tools.Audio{Data: data, Title: preview.Title, Performer: preview.Artist.Name, AfterAnswer: true})
 		}
 	}
@@ -201,11 +201,15 @@ func songCaption(title, artist, album, released string) string {
 
 // songButtons links the song. Telegram refuses a whole message for one
 // button's bad link, so a link from outside goes only when it is https.
-func songButtons(shazam, deezer, artist, title string) [][]telegram.Button {
+func songButtons(shazam, listen, artist, title string) [][]telegram.Button {
 	query := artist + " " + title
+	listenOn := musicSource
+	if strings.HasPrefix(listen, "https://music.apple.com/") {
+		listenOn = iTunesSource
+	}
 	var buttons []telegram.Button
 	for _, link := range []telegram.Button{
-		{Text: "Deezer", URL: deezer},
+		{Text: listenOn, URL: listen},
 		{Text: "Spotify", URL: "https://open.spotify.com/search/" + url.PathEscape(query)},
 		{Text: "YouTube", URL: "https://www.youtube.com/results?search_query=" + url.QueryEscape(query)},
 		{Text: "Shazam", URL: shazam},
@@ -238,7 +242,7 @@ func (a *apis) deezerMatch(ctx context.Context, isrc, artist, title string) deez
 	if err != nil {
 		return deezerTrack{}
 	}
-	for _, track := range found {
+	for _, track := range found.Tracks {
 		if strings.EqualFold(baseTitle(track.Title), name) && strings.Contains(strings.ToLower(artist), strings.ToLower(track.Artist.Name)) {
 			return track
 		}

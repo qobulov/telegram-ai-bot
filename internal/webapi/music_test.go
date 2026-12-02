@@ -95,3 +95,32 @@ func TestMusicSearchNothingFoundOrRefused(t *testing.T) {
 	env, _ = musicRun(t, u, `{"query":"   "}`)
 	wantError(t, env, "invalid_arguments", "query")
 }
+
+// Deezer refuses some servers' addresses with 403: Apple's iTunes search
+// answers then, and its preview is sent.
+func TestMusicSearchFallsBackToITunes(t *testing.T) {
+	u := newUpstream(t, map[string]stub{"/deezer/search": status(403), "/preview/a.m4a": ok("M4A")})
+	u.routes["/itunes/search"] = ok(`{"resultCount":1,"results":[{"trackName":"Yurak","artistName":"Shohruhxon","collectionName":"Yurak","trackViewUrl":"https://music.apple.com/us/album/yurak/1?i=2","previewUrl":"` + u.server.URL + `/preview/a.m4a","trackTimeMillis":232961}]}`)
+
+	env, sink := musicRun(t, u, `{"query":"Shohruhxon Yurak"}`)
+
+	out := result[musicOutput](t, env)
+	if len(out.Tracks) != 1 || out.Tracks[0] != (musicTrack{Title: "Yurak", Artist: "Shohruhxon", Album: "Yurak", Duration: "3:52", Link: "https://music.apple.com/us/album/yurak/1?i=2"}) || out.Source != "Apple Music" || out.Note != previewNote {
+		t.Errorf("output = %+v", out)
+	}
+	if audios := sink.TakeAudios(); len(audios) != 1 || string(audios[0].Data) != "M4A" {
+		t.Errorf("audios = %+v", audios)
+	}
+	if q := u.requests("/itunes/search")[0].URL.Query(); q.Get("term") != "Shohruhxon Yurak" || q.Get("entity") != "song" || q.Get("limit") != "5" {
+		t.Errorf("query = %v", q)
+	}
+}
+
+// When both refuse, the model hears Deezer's refusal.
+func TestMusicSearchBothRefuse(t *testing.T) {
+	u := newUpstream(t, map[string]stub{"/deezer/search": status(403), "/itunes/search": status(503)})
+	env, _ := musicRun(t, u, `{"query":"Shohruhxon"}`)
+	if env.OK || !strings.Contains(env.raw, "Deezer answered with status 403") {
+		t.Errorf("output = %s", env.raw)
+	}
+}

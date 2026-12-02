@@ -17,6 +17,9 @@ const (
 	maxMusicQuery = 120
 	musicResults  = 5
 	musicSource   = "Deezer"
+	// iTunesSource answers when Deezer refuses: Deezer answers 403 to
+	// some servers' addresses, Render's among them.
+	iTunesSource = "Apple Music"
 	// previewLimit bounds a preview; one is about 0.5 MB.
 	previewLimit = 3 << 20
 	// previewNote and noPreviewNote tell the model what its answer is.
@@ -86,18 +89,18 @@ func (a *apis) music(ctx context.Context, raw json.RawMessage) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(found) == 0 {
-		return nil, argumentError("Deezer found no song for %q; try the artist's name or another spelling", query)
+	if len(found.Tracks) == 0 {
+		return nil, argumentError("%s found no song for %q; try the artist's name or another spelling", found.Source, query)
 	}
-	out := musicOutput{Source: musicSource}
-	for _, t := range found {
+	out := musicOutput{Source: found.Source}
+	for _, t := range found.Tracks {
 		out.Tracks = append(out.Tracks, musicTrack{
 			Title: t.Title, Artist: t.Artist.Name, Album: t.Album.Title,
 			Duration: fmt.Sprintf("%d:%02d", t.Duration/60, t.Duration%60), Link: t.Link,
 		})
 	}
-	if wanted := args.Preview == nil || *args.Preview; wanted && found[0].Preview != "" {
-		out.Note = a.sendPreview(ctx, found[0])
+	if wanted := args.Preview == nil || *args.Preview; wanted && found.Tracks[0].Preview != "" {
+		out.Note = a.sendPreview(ctx, found.Tracks[0])
 	}
 	return out, nil
 }
@@ -113,7 +116,7 @@ func (a *apis) sendPreview(ctx context.Context, track deezerTrack) string {
 	if !ok {
 		return ""
 	}
-	data, err := a.client.get(ctx, call{service: musicSource, url: track.Preview, limit: previewLimit})
+	data, err := a.client.get(ctx, call{service: "music preview", url: track.Preview, limit: previewLimit})
 	if err != nil {
 		return noPreviewNote
 	}
@@ -122,23 +125,69 @@ func (a *apis) sendPreview(ctx context.Context, track deezerTrack) string {
 	return previewNote
 }
 
-// searchMusic asks Deezer for the best matches. Deezer answers a refusal,
-// such as its rate limit, with 200 and an error in the body.
-func (a *apis) searchMusic(ctx context.Context, query string) ([]deezerTrack, error) {
-	return remember(a.cache, "music:"+strings.ToLower(query), musicTTL, func() ([]deezerTrack, error) {
-		var answer struct {
-			Data  []deezerTrack `json:"data"`
-			Error *struct {
-				Message string `json:"message"`
-			} `json:"error"`
+// musicFound is a search's tracks and the service that found them.
+type musicFound struct {
+	Tracks []deezerTrack
+	Source string
+}
+
+// searchMusic asks Deezer for the best matches, and Apple's iTunes search
+// when Deezer refuses.
+func (a *apis) searchMusic(ctx context.Context, query string) (musicFound, error) {
+	return remember(a.cache, "music:"+strings.ToLower(query), musicTTL, func() (musicFound, error) {
+		tracks, err := a.searchDeezer(ctx, query)
+		if err == nil {
+			return musicFound{Tracks: tracks, Source: musicSource}, nil
 		}
-		search := url.Values{"q": {query}, "limit": {fmt.Sprint(musicResults)}}
-		if err := a.client.getJSON(ctx, call{service: musicSource, url: a.urls.Deezer + "/search?" + search.Encode()}, &answer); err != nil {
-			return nil, err
+		tracks, iTunesErr := a.searchITunes(ctx, query)
+		if iTunesErr != nil {
+			return musicFound{}, err
 		}
-		if answer.Error != nil {
-			return nil, fmt.Errorf("%s refused: %s", musicSource, answer.Error.Message)
-		}
-		return answer.Data, nil
+		return musicFound{Tracks: tracks, Source: iTunesSource}, nil
 	})
+}
+
+// searchDeezer asks Deezer. Deezer answers a refusal, such as its rate
+// limit, with 200 and an error in the body.
+func (a *apis) searchDeezer(ctx context.Context, query string) ([]deezerTrack, error) {
+	var answer struct {
+		Data  []deezerTrack `json:"data"`
+		Error *struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	search := url.Values{"q": {query}, "limit": {fmt.Sprint(musicResults)}}
+	if err := a.client.getJSON(ctx, call{service: musicSource, url: a.urls.Deezer + "/search?" + search.Encode()}, &answer); err != nil {
+		return nil, err
+	}
+	if answer.Error != nil {
+		return nil, fmt.Errorf("%s refused: %s", musicSource, answer.Error.Message)
+	}
+	return answer.Data, nil
+}
+
+// searchITunes asks Apple's iTunes search, whose previews are 30 seconds
+// of M4A that Telegram plays as audio.
+func (a *apis) searchITunes(ctx context.Context, query string) ([]deezerTrack, error) {
+	var answer struct {
+		Results []struct {
+			TrackName      string `json:"trackName"`
+			ArtistName     string `json:"artistName"`
+			CollectionName string `json:"collectionName"`
+			TrackViewURL   string `json:"trackViewUrl"`
+			PreviewURL     string `json:"previewUrl"`
+			TrackTimeMs    int    `json:"trackTimeMillis"`
+		} `json:"results"`
+	}
+	search := url.Values{"term": {query}, "media": {"music"}, "entity": {"song"}, "limit": {fmt.Sprint(musicResults)}}
+	if err := a.client.getJSON(ctx, call{service: iTunesSource, url: a.urls.ITunes + "/search?" + search.Encode()}, &answer); err != nil {
+		return nil, err
+	}
+	tracks := make([]deezerTrack, 0, len(answer.Results))
+	for _, r := range answer.Results {
+		t := deezerTrack{Title: r.TrackName, Link: r.TrackViewURL, Duration: r.TrackTimeMs / 1000, Preview: r.PreviewURL}
+		t.Artist.Name, t.Album.Title = r.ArtistName, r.CollectionName
+		tracks = append(tracks, t)
+	}
+	return tracks, nil
 }

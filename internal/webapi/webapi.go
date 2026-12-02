@@ -90,6 +90,7 @@ type BaseURLs struct {
 	FootballData      string
 	CoinGecko         string
 	Deezer            string
+	ITunes            string
 	RoneArena         string
 	MLBBDex           string
 	MLBBWiki          string
@@ -152,6 +153,7 @@ func (b BaseURLs) withDefaults() BaseURLs {
 	b.FootballData = cmp.Or(b.FootballData, "https://api.football-data.org")
 	b.CoinGecko = cmp.Or(b.CoinGecko, "https://api.coingecko.com")
 	b.Deezer = cmp.Or(b.Deezer, "https://api.deezer.com")
+	b.ITunes = cmp.Or(b.ITunes, "https://itunes.apple.com")
 	b.RoneArena = cmp.Or(b.RoneArena, "https://arena.rone.dev")
 	b.MLBBDex = cmp.Or(b.MLBBDex, "https://mlbbdex.com")
 	b.MLBBWiki = cmp.Or(b.MLBBWiki, "https://mobile-legends.fandom.com")

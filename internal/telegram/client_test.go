@@ -1544,3 +1544,12 @@ func TestSilentSendsDisableTheNotification(t *testing.T) {
 		t.Errorf("photo %q, message %s", photo, message)
 	}
 }
+
+func TestAudioExtensionByContainer(t *testing.T) {
+	if got := audioExtension([]byte("\x00\x00\x00\x20ftypM4A ")); got != ".m4a" {
+		t.Errorf("m4a = %q", got)
+	}
+	if got := audioExtension([]byte("ID3\x04")); got != ".mp3" {
+		t.Errorf("mp3 = %q", got)
+	}
+}

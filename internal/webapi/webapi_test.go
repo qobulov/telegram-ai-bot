@@ -137,6 +137,7 @@ func (u *upstream) options() Options {
 			FootballData:      base + "/football",
 			CoinGecko:         base + "/coingecko",
 			Deezer:            base + "/deezer",
+			ITunes:            base + "/itunes",
 			RoneArena:         base + "/arena",
 			MLBBDex:           base + "/dex",
 			MLBBWiki:          base + "/mlwiki",
