@@ -65,3 +65,21 @@ func TestBareNameLanguage(t *testing.T) {
 		t.Errorf("sent %+v, want Uzbek", sent)
 	}
 }
+
+// A bare name in a private chat in Latin letters from a Russian app is
+// answered in Uzbek, as a member who called "Maria" was answered in Russian
+// and asked for Uzbek.
+func TestBareNameLanguageInPrivate(t *testing.T) {
+	uzbek := map[string]bool{}
+	for _, l := range nameCallLines {
+		uzbek[l.uz] = true
+	}
+	f := newFixture()
+	sent := f.run(privateWith(func(m *telegram.Message) {
+		m.Text = "Mira"
+		m.From.LanguageCode = "ru"
+	}))
+	if len(sent) != 1 || !uzbek[sent[0].text] {
+		t.Errorf("sent %+v, want Uzbek", sent)
+	}
+}

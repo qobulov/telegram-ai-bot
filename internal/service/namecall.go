@@ -48,15 +48,19 @@ func (s *Service) nameCallAnswer(ctx context.Context, in incoming) (outcome, boo
 
 // nameCallLanguage is the language a bare name call is answered in: a
 // name alone says too little, and the app's language misled (an Uzbek
-// group's "mari" was answered in English, 2026-11-25); in a group a name in
-// Cyrillic from a Russian app is answered in Russian, any other in Uzbek.
+// group's "mari" was answered in English, 2026-11-25, and a private "Maria"
+// from a Russian app in Russian, 2026-12-02, its sender then asking for
+// Uzbek). A name in Cyrillic from a Russian app is answered in Russian, in
+// a private chat a name in Latin letters from an English app in English,
+// any other in Uzbek.
 func nameCallLanguage(in incoming) string {
-	if !in.group {
-		return languageOf(in)
-	}
 	text, _ := in.msg.Content()
-	if strings.IndexFunc(text, func(r rune) bool { return unicode.Is(unicode.Cyrillic, r) }) >= 0 && appLanguage(in.msg.From) == "ru" {
+	cyrillic := strings.IndexFunc(text, func(r rune) bool { return unicode.Is(unicode.Cyrillic, r) }) >= 0
+	switch app := appLanguage(in.msg.From); {
+	case cyrillic && app == "ru":
 		return "ru"
+	case !cyrillic && app == "en" && !in.group:
+		return "en"
 	}
 	return "uz"
 }
