@@ -2709,7 +2709,7 @@
       ruleTickets: (m) => `🎫 Har hujum 1 tiket oladi: ${m} tagacha, har soatda 1 ta qaytadi`, ruleTokens: (n) => `🎟 G'alaba 1 karta tokeni beradi: kuniga ${n} tagacha`,
       ruleRating: "🏅 G'alaba reytingni oshiradi, mag'lubiyat tushiradi. Karta yo'qolmaydi", ruleWeek: "🏆 Har dushanba 00:00 da haftaning top 100 tasi token oladi, reyting 1000 ga qaytadi", toTable: "Reytingni ko'rish →",
       foeTeam: "Jamoasini ko'rish", noFoeTeam: "Jamoasi hali saqlanmagan", them: "Raqib",
-      synergyNone: "🔗 Bir animedan 2+2: +10%, 3: +12%, 3+2: +15%, 4: +17%, 5: +20% — butun jamoaga", synergyOn: (a, n, p) => `🔗 ${a}: +${p}% 👥`,
+      synergyTotal: (p) => `🔗 Jamoa bonusi: +${p}%`,
       rating: "Arena reytingi", record: (w, l) => `${w} g'alaba · ${l} mag'lubiyat`,
       tickets: (n, m) => `🎫 Arena tiketlari: ${n}/${m}`, nextTicket: (min) => (min >= 60 ? "· keyingisi 1 soatda" : `· keyingisi ${min} daqiqada`), tokens: (n, m) => `🎟 G'alaba tokenlari: ${n}/${m}`,
       histEmpty: "Hali jang bo'lmagan", histAttack: "⚔️ Hujum", histDefense: "🛡️ Himoya", histWon: "G'alaba", histLost: "Mag'lubiyat",
@@ -2765,7 +2765,7 @@
       ruleTickets: (m) => `🎫 Атака стоит 1 билет: до ${m}, каждый час возвращается 1`, ruleTokens: (n) => `🎟 Победа даёт токен на карту: до ${n} в день`,
       ruleRating: "🏅 Победа поднимает рейтинг, поражение снижает. Карты не теряются", ruleWeek: "🏆 Каждый понедельник в 00:00 топ 100 недели получают токены, рейтинг снова 1000", toTable: "Смотреть рейтинг →",
       foeTeam: "Посмотреть команду", noFoeTeam: "Команда ещё не сохранена", them: "Соперник",
-      synergyNone: "🔗 Одного аниме 2+2: +10%, 3: +12%, 3+2: +15%, 4: +17%, 5: +20% — всей команде", synergyOn: (a, n, p) => `🔗 ${a}: +${p}% 👥`,
+      synergyTotal: (p) => `🔗 Бонус команды: +${p}%`,
       rating: "Рейтинг арены", record: (w, l) => `${w} побед · ${l} поражений`,
       tickets: (n, m) => `🎫 Билеты арены: ${n}/${m}`, nextTicket: (min) => (min >= 60 ? "· следующий через 1 ч" : `· следующий через ${min} мин`), tokens: (n, m) => `🎟 Токенов за победы: ${n}/${m}`,
       histEmpty: "Боёв ещё не было", histAttack: "⚔️ Атака", histDefense: "🛡️ Защита", histWon: "Победа", histLost: "Поражение",
@@ -2821,7 +2821,7 @@
       ruleTickets: (m) => `🎫 Each attack takes 1 ticket: up to ${m}, one back every hour`, ruleTokens: (n) => `🎟 A win gives a card token: up to ${n} a day`,
       ruleRating: "🏅 A win raises your rating, a loss lowers it. No card is lost", ruleWeek: "🏆 Every Monday at 00:00 the week's top 100 get tokens and ratings go back to 1000", toTable: "See the ranking →",
       foeTeam: "View team", noFoeTeam: "No team saved yet", them: "Opponent",
-      synergyNone: "🔗 Of one anime 2+2: +10%, 3: +12%, 3+2: +15%, 4: +17%, 5: +20% — to the whole team", synergyOn: (a, n, p) => `🔗 ${a}: +${p}% 👥`,
+      synergyTotal: (p) => `🔗 Team bonus: +${p}%`,
       rating: "Arena rating", record: (w, l) => `${w} wins · ${l} losses`,
       tickets: (n, m) => `🎫 Arena tickets: ${n}/${m}`, nextTicket: (min) => (min >= 60 ? "· next in 1 hour" : `· next in ${min} min`), tokens: (n, m) => `🎟 Win tokens: ${n}/${m}`,
       histEmpty: "No battles yet", histAttack: "⚔️ Attack", histDefense: "🛡️ Defense", histWon: "Victory", histLost: "Defeat",
@@ -2994,7 +2994,6 @@
     else if (f.skill) tile.querySelector(".f-chips").insertAdjacentHTML("beforeend", `<span class="f-skill">${SKILL_ICON[f.skill]}</span>`);
     tile.querySelector(".f-name").textContent = f.name;
     if (f.stars > 1) tile.insertAdjacentHTML("beforeend", `<span class="f-stars">★${f.stars}</span>`);
-    if (f.synergy) tile.insertAdjacentHTML("beforeend", `<span class="f-syn">🔗+${f.synergy}%</span>`);
     if (f.theme) tile.insertAdjacentHTML("beforeend", `<span class="f-theme">🎌+${f.theme}%</span>`);
     return tile;
   }
@@ -3262,26 +3261,14 @@
     $("arenaTeamHint").textContent = !full ? at.pick : fallback ? at.teamFallback : changed ? at.unsaved : at.savedHint;
   }
 
-  // arenaSynergy says under the team which of its animes raise it and by
-  // how much, or how they would.
+  // arenaSynergy says under the team only how much its cards of one anime
+  // raise it in all, as the owners asked on 2026-12-02: the rule's
+  // percents are in the folded rules, not under the team.
   function arenaSynergy(team) {
     const box = $("arenaRules");
-    box.textContent = "";
-    const seen = {};
-    for (const f of team) {
-      if (!f || !f.synergy || !f.anime) continue;
-      seen[f.anime] = seen[f.anime] || { n: 0, p: f.synergy };
-      seen[f.anime].n += 1;
-    }
-    for (const a of Object.keys(seen)) if (seen[a].n < 2) delete seen[a];
-    const names = Object.keys(seen);
-    if (!names.length) { box.textContent = at.synergyNone; box.classList.remove("on"); return; }
-    box.classList.add("on");
-    // One chip for the team: its percent is the whole team's, not each anime's.
-    const chip = document.createElement("span");
-    names.sort((x, y) => seen[y].n - seen[x].n);
-    chip.textContent = at.synergyOn(names.map((x) => `${x} ×${seen[x].n}`).join(" + "), "", seen[names[0]].p);
-    box.append(chip);
+    const p = team.reduce((most, f) => Math.max(most, (f && f.synergy) || 0), 0);
+    box.textContent = at.synergyTotal(p);
+    box.classList.toggle("on", p > 0);
   }
 
   // arenaPick chooses the card for one slot from the cards held, the
