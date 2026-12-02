@@ -58,3 +58,20 @@ func TestWebSearchOnlyWithAKey(t *testing.T) {
 		t.Errorf("a bad query reached Tavily %d times", u.total())
 	}
 }
+
+// An unofficial search, for leaks and rumours, searches the whole web
+// deeper and more widely, and tells the model to give it as unconfirmed.
+func TestWebSearchUnofficialSearchesDeeper(t *testing.T) {
+	u := newUpstream(t, map[string]stub{"/tavily/search": ok(tavilyMLBB)})
+	out := result[searchOutput](t, run(t, searchOptions(u), "web_search", `{"query":"Zilong collector rerun leak","unofficial":true}`))
+	var sent tavilyRequest
+	if err := json.NewDecoder(u.requests("/tavily/search")[0].Body).Decode(&sent); err != nil {
+		t.Fatal(err)
+	}
+	if sent != (tavilyRequest{Query: "Zilong collector rerun leak", MaxResults: leakResults, IncludeAnswer: true, SearchDepth: "advanced"}) {
+		t.Errorf("sent = %+v", sent)
+	}
+	if out.Note != leakNote {
+		t.Errorf("note = %q", out.Note)
+	}
+}

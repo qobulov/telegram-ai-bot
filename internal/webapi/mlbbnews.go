@@ -34,7 +34,7 @@ const (
 		"Keep every line, arrow and number; never soften a nerf into \"changed\" or sum the skills up in a sentence."
 	eventsSource   = "MLBBDex (mlbbdex.com), from the Mobile Legends Wiki"
 	upcomingSource = "the Mobile Legends Wiki (mobile-legends.fandom.com)"
-	upcomingNote   = "Gathered by the wiki from leakers: none of it is confirmed, dates are unknown and it may change or be cancelled. Say so."
+	upcomingNote   = "Gathered by the wiki from leakers: none of it is confirmed, dates are unknown and it may change or be cancelled. Say so. For more, or what this lacks, use web_search with unofficial."
 )
 
 type mlbbNewsArgs struct {
@@ -501,7 +501,7 @@ func (a *apis) mlbbEvents(ctx context.Context) (any, error) {
 		list = append(list, map[string]string{"event": cleanText(e.Name, 120), "kind": e.Kind, "from": day(e.Start), "until": day(e.End)})
 	}
 	return map[string]any{"events": list, "source": eventsSource,
-		"note": "Only the monthly StarLight and Collector skins; for other events say you do not know them."}, nil
+		"note": "Only the monthly StarLight and Collector skins; for other events, and for leaks or rumours, use web_search (with unofficial for leaks)."}, nil
 }
 
 // day is a timestamp's date, "2026-11-30".
