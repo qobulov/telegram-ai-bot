@@ -1519,13 +1519,13 @@
   // narrowing them. A limited card is in neither list, nor is a card of the
   // player's raised above ★1, as its stars stay with them.
   function offerPanel() {
-    let give = null, want = null, timer = 0, wantRarity = 0;
+    let give = null, want = null, timer = 0, wantRarity = 0, mineRarity = -1;
     // the pages of the card wanted: asked counts the lists begun, so that a
     // page come late for an older list is dropped
     let asked = 0, offset = 0, more = false, loading = false;
     const panel = document.createElement("div");
     panel.className = "gift";
-    panel.innerHTML = '<b class="step"></b><input type="search" class="mine-q" autocomplete="off"><ul class="gift-list pick-mine"></ul><b class="step"></b><div class="sets want-rarity" role="group" hidden></div><input type="search" class="want-q" autocomplete="off" disabled><ul class="gift-list pick-want"></ul><button type="button" class="draw gift-send" disabled></button>';
+    panel.innerHTML = '<b class="step"></b><div class="sets mine-rarity" role="group"></div><input type="search" class="mine-q" autocomplete="off"><ul class="gift-list pick-mine"></ul><b class="step"></b><div class="sets want-rarity" role="group" hidden></div><input type="search" class="want-q" autocomplete="off" disabled><ul class="gift-list pick-want"></ul><button type="button" class="draw gift-send" disabled></button>';
     const steps = panel.querySelectorAll(".step");
     steps[0].textContent = t.step1;
     steps[1].textContent = t.step2;
@@ -1552,11 +1552,26 @@
       li.append(pick);
       list.insertBefore(li, before || null);
     }
+    // tradable are the player's cards an offer may give.
+    const tradable = () => cards.filter((c) => c.count > 0 && !c.limited && !(c.stars > 1));
+    // mineChips filter the cards given by rarity, as the cards wanted are,
+    // as the owners asked on 2026-12-02: all, then each rarity held.
+    const mineBox = panel.querySelector(".mine-rarity");
+    for (const r of [-1, 4, 3, 2, 1, 0]) {
+      if (r >= 0 && !tradable().some((c) => c.rarity === r)) continue;
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.dataset.r = r;
+      chip.textContent = r < 0 ? t.allSets : t.rarities[r];
+      chip.addEventListener("click", () => { if (r === mineRarity) return; mineRarity = r; mineList(); haptic("light"); });
+      mineBox.append(chip);
+    }
     function mineList() {
+      for (const chip of mineBox.children) chip.setAttribute("aria-pressed", String(Number(chip.dataset.r) === mineRarity));
       const list = panel.querySelector(".pick-mine");
       list.textContent = "";
       const q = mineQ.value.trim().toLowerCase();
-      const held = cards.filter((c) => c.count > 0 && !c.limited && !(c.stars > 1) && (!q || c.name.toLowerCase().includes(q))).sort((a, b) => b.rarity - a.rarity).slice(0, 30);
+      const held = tradable().filter((c) => (mineRarity < 0 || c.rarity === mineRarity) && (!q || c.name.toLowerCase().includes(q))).sort((a, b) => b.rarity - a.rarity).slice(0, 30);
       if (!held.length) list.innerHTML = `<li class="gift-empty">${t.none}</li>`;
       for (const card of held) pickRow(list, card, give, choose);
     }
