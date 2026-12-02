@@ -65,6 +65,7 @@ type fakeStore struct {
 	animes        map[string]bool // the anime rewards claimed
 	boxes         map[string]int
 	mail          []storage.CardMail
+	eventGifts    map[string]storage.CardMail // the event gifts mailed, by event
 	materials     int
 	spare         map[int]int // spare copies by rarity
 }
@@ -99,6 +100,16 @@ func (f *fakeStore) CardInbox(context.Context, int64) (int, int, error) {
 func (f *fakeStore) CardBoxes(context.Context, int64) (map[string]int, error) { return f.boxes, nil }
 func (f *fakeStore) CardMailbox(context.Context, int64, int) ([]storage.CardMail, error) {
 	return f.mail, nil
+}
+func (f *fakeStore) GiveEventGift(_ context.Context, key string, m storage.CardMail) (bool, error) {
+	if _, had := f.eventGifts[key]; had {
+		return false, nil
+	}
+	if f.eventGifts == nil {
+		f.eventGifts = map[string]storage.CardMail{}
+	}
+	f.eventGifts[key] = m
+	return true, nil
 }
 func (f *fakeStore) ClaimCardMail(_ context.Context, userID int64, _ string, id int64) (storage.CardMail, storage.CardOpening, bool, error) {
 	for i, m := range f.mail {

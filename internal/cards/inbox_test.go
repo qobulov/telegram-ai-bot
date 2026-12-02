@@ -56,3 +56,20 @@ func TestInboxMailAndBoxes(t *testing.T) {
 		t.Fatalf("a plain pack opened as a box: %v", bad)
 	}
 }
+
+// Opening the app while an event runs mails its gift, so a player who
+// begins during the event gets it too; an event over or with no gift
+// mails none.
+func TestStateGivesRunningEventsGifts(t *testing.T) {
+	now := time.Date(2026, 12, 3, 12, 0, 0, 0, Location) // Dragon Ball runs, Black Clover is over
+	store := &fakeStore{day: PeriodStart(now)}
+	h := NewHandler(Options{BotToken: testToken, Store: store, Now: func() time.Time { return now }})
+	postBody(t, h, map[string]any{"init_data": signedInit(7, now), "action": "state"})
+	if len(store.eventGifts) != 1 {
+		t.Fatalf("gifts mailed = %v", store.eventGifts)
+	}
+	gift := store.eventGifts["dragon-ball"]
+	if gift.UserID != 7 || gift.Box != "box" || gift.Boxes != 2 || gift.Note == "" {
+		t.Fatalf("Dragon Ball's gift = %+v", gift)
+	}
+}

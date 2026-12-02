@@ -35,6 +35,16 @@ type Event struct {
 	Price, Batch int
 	Starts, Ends time.Time
 	Shown        time.Time
+	Gift         EventGift
+}
+
+// EventGift is a letter of boxes each player gets once while its event
+// runs, the first time they open the app then: those who begin playing
+// during the event get it too, as the owners asked on 2026-12-02, when the
+// gift was a letter mailed once to the players there were.
+type EventGift struct {
+	Note  string
+	Boxes int // diamond boxes
 }
 
 // Events are the events, in the order the shop shows them.
@@ -82,10 +92,10 @@ var Events = []Event{
 		Starts: time.Date(2026, 11, 21, 19, 30, 0, 0, Location), Ends: time.Date(2026, 11, 28, 19, 30, 0, 0, Location)},
 	{Key: "black-clover", Cards: storage.BlackCloverCards, Extra: storage.BlackCloverClosed, Mythic: 11, Share: 6.0 / 11, Pity: 300, Price: 1, Batch: 10,
 		Starts: time.Date(2026, 11, 25, 19, 30, 0, 0, Location), Ends: time.Date(2026, 12, 2, 19, 30, 0, 0, Location),
-		Shown: time.Date(2026, 11, 22, 0, 0, 0, 0, Location)},
+		Shown: time.Date(2026, 11, 22, 0, 0, 0, 0, Location), Gift: EventGift{Note: "🎉 Black Clover eventi sovg'asi", Boxes: 1}},
 	{Key: "dragon-ball", Cards: storage.DragonBallCards, Mythic: 11, Share: 5.0 / 11, Pity: 300, Price: 1, Batch: 10,
 		Starts: time.Date(2026, 11, 30, 19, 30, 0, 0, Location), Ends: time.Date(2026, 12, 9, 13, 0, 0, 0, Location),
-		Shown: time.Date(2026, 11, 30, 0, 0, 0, 0, Location)},
+		Shown: time.Date(2026, 11, 30, 0, 0, 0, 0, Location), Gift: EventGift{Note: "🐉 Dragon Ball eventi sovg'asi", Boxes: 2}},
 }
 
 // sure are the cards the event's pity counts and gives.
@@ -296,4 +306,18 @@ func (h *handler) eventOpen(ctx context.Context, user miniapp.User, key string, 
 		"key": e.Key, "drawn": drawn, "points": opened.Points, "tokens": opened.Tokens, "shards": opened.Shards, "given": opened.Given,
 		"pity": opened.Pulls, "pity_max": e.Pity,
 	}, failure{}
+}
+
+// giveEventGifts mails the player the gift of each event running at now
+// they have not had yet; a gift that cannot be sent is logged, not shown.
+func (h *handler) giveEventGifts(ctx context.Context, user miniapp.User, now time.Time) {
+	for _, e := range Events {
+		if e.Gift.Boxes == 0 || !e.runs(now) {
+			continue
+		}
+		letter := storage.CardMail{UserID: user.ID, Note: e.Gift.Note, Box: "box", Boxes: e.Gift.Boxes}
+		if _, err := h.Store.GiveEventGift(ctx, e.Key, letter); err != nil {
+			h.Logger.Error("could not give an event gift", "user_id", user.ID, "event", e.Key, "error", err)
+		}
+	}
 }

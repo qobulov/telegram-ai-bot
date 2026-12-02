@@ -73,3 +73,25 @@ func TestCardMailAndBoxes(t *testing.T) {
 		t.Fatalf("inbox after = %d boxes, %d unclaimed", boxes, unclaimed)
 	}
 }
+
+// An event's gift is mailed to a player once, however often it is given.
+func TestGiveEventGiftOnce(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	letter := CardMail{UserID: 1, Note: "Event sovg'asi", Box: "box", Boxes: 2}
+	for i, want := range []bool{true, false} {
+		given, err := store.GiveEventGift(ctx, "dragon-ball", letter)
+		if err != nil || given != want {
+			t.Fatalf("gift %d: given = %v, %v", i+1, given, err)
+		}
+	}
+	if given, _ := store.GiveEventGift(ctx, "black-clover", letter); !given {
+		t.Fatal("another event's gift was not mailed")
+	}
+	if given, _ := store.GiveEventGift(ctx, "dragon-ball", CardMail{UserID: 2, Box: "box", Boxes: 2}); !given {
+		t.Fatal("another player's gift was not mailed")
+	}
+	if _, unclaimed, _ := store.CardInbox(ctx, 1); unclaimed != 2 {
+		t.Fatalf("unclaimed letters = %d", unclaimed)
+	}
+}

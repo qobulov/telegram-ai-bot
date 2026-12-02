@@ -175,3 +175,17 @@ func (s *Store) MemberByUsername(ctx context.Context, username string) (int64, e
 	}
 	return id, nil
 }
+
+// GiveEventGift mails m, the gift of the event key, to its player unless
+// they have had that event's gift already; given says whether it was sent.
+func (s *Store) GiveEventGift(ctx context.Context, key string, m CardMail) (given bool, err error) {
+	tag, err := s.pool.Exec(ctx, `
+		INSERT INTO card_mail (user_id, note, box, boxes, tokens, crystals, event)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		ON CONFLICT (user_id, event) WHERE event IS NOT NULL DO NOTHING`,
+		m.UserID, m.Note, m.Box, m.Boxes, m.Tokens, m.Crystals, key)
+	if err != nil {
+		return false, fmt.Errorf("storage: give an event gift: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}

@@ -80,6 +80,7 @@ type Store interface {
 	CardInbox(ctx context.Context, userID int64) (boxes, unclaimed int, err error)
 	CardBoxes(ctx context.Context, userID int64) (map[string]int, error)
 	CardMailbox(ctx context.Context, userID int64, limit int) ([]storage.CardMail, error)
+	GiveEventGift(ctx context.Context, key string, m storage.CardMail) (bool, error)
 	ClaimCardMail(ctx context.Context, userID int64, name string, id int64) (storage.CardMail, storage.CardOpening, bool, error)
 	OpenCardBox(ctx context.Context, userID int64, name, box string, crystals int) (shards, left int, err error)
 	ClaimAnimeReward(ctx context.Context, userID int64, name, anime string, tokens int) (after int, claimed bool, err error)
@@ -592,6 +593,7 @@ func (h *handler) state(ctx context.Context, user miniapp.User) (any, failure) {
 		h.Logger.Error("could not read card quests", "user_id", user.ID, "error", err)
 		return nil, errUnavailable
 	}
+	h.giveEventGifts(ctx, user, now)
 	boxes, unclaimed, err := h.Store.CardInbox(ctx, user.ID)
 	if err != nil {
 		h.Logger.Error("could not count a player's inbox", "user_id", user.ID, "error", err)
