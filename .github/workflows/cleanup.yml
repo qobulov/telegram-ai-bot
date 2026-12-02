@@ -10,7 +10,8 @@ jobs:
   cleanup:
     runs-on: ubuntu-latest
     steps:
-      - run: curl -fsS --max-time 90 -H "Authorization: Bearer $CRON_SECRET" "$BOT_URL/api/cleanup"
+      - run: |
+          curl -fsS --max-time 90 -H "Authorization: Bearer $CRON_SECRET" "$BOT_URL/api/cleanup"
         env:
           BOT_URL: ${{ secrets.BOT_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
