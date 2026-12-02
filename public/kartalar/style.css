@@ -1664,6 +1664,7 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
 .arena-rules { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
 .arena-rules { font-weight: 700; }
 .arena-rules.on { color: #9fd8ff; }
+.arena-rules[hidden] { display: none; }
 .arena-pick .pick-skill { display: block; max-width: 160px; margin-top: 2px; margin-left: auto; font-size: 11px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* the battle's replay, on the whole screen */

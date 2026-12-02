@@ -3262,13 +3262,15 @@
   }
 
   // arenaSynergy says under the team only how much its cards of one anime
-  // raise it in all, as the owners asked on 2026-12-02: the rule's
+  // raise it in all, and nothing with no bonus, as the owners asked on
+  // 2026-12-02: the rule's
   // percents are in the folded rules, not under the team.
   function arenaSynergy(team) {
     const box = $("arenaRules");
     const p = team.reduce((most, f) => Math.max(most, (f && f.synergy) || 0), 0);
-    box.textContent = at.synergyTotal(p);
+    box.textContent = p > 0 ? at.synergyTotal(p) : "";
     box.classList.toggle("on", p > 0);
+    box.hidden = p === 0;
   }
 
   // arenaPick chooses the card for one slot from the cards held, the
