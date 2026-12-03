@@ -23,7 +23,7 @@ func (p UserProfile) Empty() bool {
 // Profile returns the user's profile, empty when they have none.
 func (s *Store) Profile(ctx context.Context, userID int64) (UserProfile, error) {
 	p := UserProfile{UserID: userID}
-	err := s.pool.QueryRow(ctx, `SELECT call_name FROM user_profiles WHERE user_id = $1`, userID).Scan(&p.CallName)
+	err := s.pool.QueryRow(ctx, `SELECT call_name FROM users WHERE telegram_id = $1`, userID).Scan(&p.CallName)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, nil
 	}
@@ -39,8 +39,8 @@ func (s *Store) SetProfile(ctx context.Context, p UserProfile) error {
 		return s.ClearProfile(ctx, p.UserID)
 	}
 	_, err := s.pool.Exec(ctx, `
-		INSERT INTO user_profiles (user_id, call_name) VALUES ($1, $2)
-		ON CONFLICT (user_id) DO UPDATE SET call_name = EXCLUDED.call_name, updated_at = now()`,
+		INSERT INTO users (telegram_id, call_name, call_name_at) VALUES ($1, $2, now())
+		ON CONFLICT (telegram_id) DO UPDATE SET call_name = EXCLUDED.call_name, call_name_at = now()`,
 		p.UserID, p.CallName)
 	if err != nil {
 		return fmt.Errorf("storage: set profile: %w", err)
@@ -48,10 +48,11 @@ func (s *Store) SetProfile(ctx context.Context, p UserProfile) error {
 	return nil
 }
 
-// ClearProfile forgets the user's profile. Where they open the cards app
-// from is kept apart, in user_ips (user_locations).
+// ClearProfile forgets the name to call the user; the rest of their users
+// row stays. Where they open the cards app from is kept apart, in user_ips
+// (user_locations).
 func (s *Store) ClearProfile(ctx context.Context, userID int64) error {
-	if _, err := s.pool.Exec(ctx, `DELETE FROM user_profiles WHERE user_id = $1`, userID); err != nil {
+	if _, err := s.pool.Exec(ctx, `UPDATE users SET call_name = '', call_name_at = now() WHERE telegram_id = $1 AND call_name <> ''`, userID); err != nil {
 		return fmt.Errorf("storage: clear profile: %w", err)
 	}
 	return nil
