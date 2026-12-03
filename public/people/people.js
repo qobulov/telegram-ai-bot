@@ -11,7 +11,7 @@
 
   const texts = {
     uz: {
-      eyebrowList: "Foydalanuvchilar", all: "Hammasi", eyebrowPerson: "Foydalanuvchi",
+      eyebrowList: "Foydalanuvchilar", all: "Hammasi",
       search: "Ism, @username yoki ID", people: (n) => `${n} kishi`, capped: " (oxirgi 200 ta)",
       linked: (n) => `yana ${n} ta akkaunt (bir odam)`,
       profileTitle: "Telegram profili", linksTitle: "Boshqa akkauntlar (bir odam)",
@@ -25,7 +25,7 @@
         region: "Viloyat", country: "Davlat", continent: "Qit'a", coords: "Koordinata", asn: "ASN", provider: "Provayder" },
     },
     ru: {
-      eyebrowList: "Пользователи", all: "Все", eyebrowPerson: "Пользователь",
+      eyebrowList: "Пользователи", all: "Все",
       search: "Имя, @username или ID", people: (n) => `${n} чел.`, capped: " (последние 200)",
       linked: (n) => `ещё ${n} аккаунт (один человек)`,
       profileTitle: "Профиль Telegram", linksTitle: "Другие аккаунты (один человек)",
@@ -105,6 +105,7 @@
   function renderList(people) {
     $("title").textContent = t.all;
     $("eyebrow").textContent = t.eyebrowList;
+    document.querySelector(".head").hidden = false;
     tg.BackButton.hide();
     $("state").hidden = true;
     $("detail").hidden = true;
@@ -158,8 +159,8 @@
   function renderPerson(data) {
     const profile = data.profile || {};
     const name = [profile.first_name, profile.last_name].filter(Boolean).join(" ");
-    $("title").textContent = name || data.id;
-    $("eyebrow").textContent = t.eyebrowPerson;
+    // The profile card names the person already: no heading above it.
+    document.querySelector(".head").hidden = true;
     tg.BackButton.show();
     $("state").hidden = true;
     $("list").hidden = true;
