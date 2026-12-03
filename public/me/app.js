@@ -27,9 +27,18 @@
       outside: "Эта страница открывается в Telegram. Напишите боту /me.",
       expired: "Страница устарела. Откройте её заново.", failed: "Сейчас не открылось.", retry: "Повторить",
     },
+    en: {
+      title: "Profile", id: "ID", language: "Language", premium: "Premium", phone: "Phone", system: "System",
+      inTelegram: "On Telegram", since: (d) => `since ~${d}`, newbie: "New member",
+      years: (n) => `${n} ${n === 1 ? "year" : "years"}`, months: (n) => `${n} ${n === 1 ? "month" : "months"}`,
+      yes: "Yes", no: "No", tapCopy: "Tap to copy", copied: "Copied",
+      people: "Users",
+      outside: "This page opens inside Telegram. Send /me to the bot.",
+      expired: "This page has expired. Open it again.", failed: "Couldn't open right now.", retry: "Try again",
+    },
   };
   const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-  const lang = user && user.language_code === "ru" ? "ru" : "uz";
+  const lang = pickLanguage(user && user.language_code);
   const t = texts[lang];
   document.documentElement.lang = lang;
 
@@ -273,6 +282,15 @@
 
   start();
 })();
+
+// pickLanguage follows the viewer's Telegram language: Uzbek and Russian as
+// they are, English for any other language Telegram names, and Uzbek when it
+// names none. "ru-RU" and the like count by their first part.
+function pickLanguage(code) {
+  if (!code) return "uz";
+  const base = code.toLowerCase().split("-")[0];
+  return base === "uz" || base === "ru" ? base : "en";
+}
 
 // plural picks the Russian word form for n: 1 год, 2 года, 5 лет.
 function plural(n, one, few, many) {
