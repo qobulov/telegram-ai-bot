@@ -20,4 +20,10 @@ main {
 .row .text { min-width: 0; flex: 1; }
 .face { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--accent); color: var(--accent-text); font-weight: 600; }
 .face.big { width: 72px; height: 72px; font-size: 28px; margin: 0 auto 12px; }
-.people .sub.linked { color: var(--accent); font-weight: 600; }
+.people .top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.people .top .name { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; }
+.people .top .time { margin-left: auto; padding-left: 8px; flex: none; color: var(--hint); font-size: 13px; font-variant-numeric: tabular-nums; }
+.people .text > .sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; }
+.link-badge { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px 1px 4px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-size: 12px; font-weight: 700; }
+.link-badge svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }

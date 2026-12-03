@@ -13,7 +13,7 @@
     uz: {
       eyebrowList: "Foydalanuvchilar", all: "Hammasi", eyebrowPerson: "Foydalanuvchi",
       search: "Ism, @username yoki ID", people: (n) => `${n} kishi`, capped: " (oxirgi 200 ta)",
-      linked: (n) => `🔗 yana ${n} ta akkaunt`, last: "Oxirgi: ",
+      linked: (n) => `yana ${n} ta akkaunt (bir odam)`,
       profileTitle: "Telegram profili", linksTitle: "Boshqa akkauntlar (bir odam)",
       devicesTitle: "Qurilmalar", ipsTitle: "IP va tarmoq",
       noProfile: "Telegram profilini bermadi (botga yozmagan)", unknown: "Ma'lum emas",
@@ -27,7 +27,7 @@
     ru: {
       eyebrowList: "Пользователи", all: "Все", eyebrowPerson: "Пользователь",
       search: "Имя, @username или ID", people: (n) => `${n} чел.`, capped: " (последние 200)",
-      linked: (n) => `🔗 ещё ${n} аккаунт`, last: "Был(а): ",
+      linked: (n) => `ещё ${n} аккаунт (один человек)`,
       profileTitle: "Профиль Telegram", linksTitle: "Другие аккаунты (один человек)",
       devicesTitle: "Устройства", ipsTitle: "IP и сеть",
       noProfile: "Профиль Telegram недоступен (не писал боту)", unknown: "Неизвестно",
@@ -122,9 +122,13 @@
     button.type = "button";
     const text = document.createElement("div");
     text.className = "text";
-    text.append(line("name", [p.name || "—", p.username ? "@" + p.username : "", `· ${p.id}`].filter(Boolean).join(" ")));
-    if (p.linked) text.append(line("sub linked", t.linked(p.linked)));
-    text.append(line("sub", t.last + when(p.last_seen)));
+    const top = document.createElement("div");
+    top.className = "top";
+    top.append(line("name", p.name || (p.username ? "@" + p.username : p.id)));
+    if (p.linked) top.append(linkBadge(p.linked));
+    top.append(line("time", when(p.last_seen)));
+    text.append(top);
+    if (p.name && p.username) text.append(line("sub", "@" + p.username));
     const row = document.createElement("div");
     row.className = "row";
     row.append(face(p.id, p.name, false), text);
@@ -137,6 +141,18 @@
     const item = document.createElement("li");
     item.append(button);
     return item;
+  }
+
+  // linkBadge marks how many other accounts look like the same person: a
+  // chain and the count, the words read out to a screen reader.
+  function linkBadge(count) {
+    const badge = document.createElement("span");
+    badge.className = "link-badge";
+    badge.setAttribute("aria-label", t.linked(count));
+    badge.title = t.linked(count);
+    badge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>';
+    badge.append(document.createTextNode(String(count + 1)));
+    return badge;
   }
 
   function renderPerson(data) {
