@@ -66,6 +66,7 @@ type fakeStore struct {
 	boxes         map[string]int
 	mail          []storage.CardMail
 	eventGifts    map[string]storage.CardMail // the event gifts mailed, by event
+	pollVotes     map[int64]int               // the running poll's votes, by player
 	materials     int
 	spare         map[int]int // spare copies by rarity
 }
@@ -100,6 +101,23 @@ func (f *fakeStore) CardInbox(context.Context, int64) (int, int, error) {
 func (f *fakeStore) CardBoxes(context.Context, int64) (map[string]int, error) { return f.boxes, nil }
 func (f *fakeStore) CardMailbox(context.Context, int64, int) ([]storage.CardMail, error) {
 	return f.mail, nil
+}
+func (f *fakeStore) VoteCardPoll(_ context.Context, _ string, userID int64, choice int) error {
+	if f.pollVotes == nil {
+		f.pollVotes = map[int64]int{}
+	}
+	f.pollVotes[userID] = choice
+	return nil
+}
+func (f *fakeStore) CardPollTally(_ context.Context, _ string, userID int64, options int) ([]int, int, error) {
+	counts, mine := make([]int, options), -1
+	for id, c := range f.pollVotes {
+		counts[c]++
+		if id == userID {
+			mine = c
+		}
+	}
+	return counts, mine, nil
 }
 func (f *fakeStore) GiveEventGift(_ context.Context, key string, m storage.CardMail) (bool, error) {
 	if _, had := f.eventGifts[key]; had {

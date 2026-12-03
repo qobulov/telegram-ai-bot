@@ -21,6 +21,8 @@ import (
 // Store keeps Kartalar for the Mini App.
 type Store interface {
 	CatalogStore
+	VoteCardPoll(ctx context.Context, poll string, userID int64, choice int) error
+	CardPollTally(ctx context.Context, poll string, userID int64, options int) ([]int, int, error)
 	CardCatalog(ctx context.Context) ([]storage.Card, error)
 	CardCatalogStamp(ctx context.Context) (string, error)
 	OwnedCards(ctx context.Context, userID int64, rarity int) ([]storage.OwnedCard, error)
@@ -333,7 +335,8 @@ type request struct {
 	Rarity *int `json:"rarity"`
 	Offset int  `json:"offset"`
 	// Count is how many cards "open" opens: 1, Batch or BigBatch, or "event_open" of
-	// the event Event names, by its key.
+	// the event Event names, by its key; for "poll_vote" it is the choice in
+	// the poll Event names.
 	Count int    `json:"count"`
 	Event string `json:"event"`
 	// Shown is the opponents the arena shows now, for "arena": a refresh
@@ -428,6 +431,8 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 		return h.animeClaim(ctx, opened.User, req.Query)
 	case "inbox":
 		return h.inbox(ctx, opened.User)
+	case "poll_vote":
+		return h.pollVote(ctx, opened.User, req.Event, req.Count)
 	case "mail_claim":
 		return h.mailClaim(ctx, opened.User, req.Offer)
 	case "box_open":
@@ -599,7 +604,12 @@ func (h *handler) state(ctx context.Context, user miniapp.User) (any, failure) {
 		h.Logger.Error("could not count a player's inbox", "user_id", user.ID, "error", err)
 		return nil, errUnavailable
 	}
+	poll, err := h.pollView(ctx, user.ID, now)
+	if err != nil {
+		h.Logger.Error("could not tally a poll", "user_id", user.ID, "error", err)
+	}
 	return map[string]any{
+		"poll":  poll,
 		"cards": views, "points": player.Points, "held": len(owned),
 		"tokens": Tokens(player, now), "given": given, "per_day": PerDay, "card_cost": CardCost, "batch": Batch, "big_batch": BigBatch,
 		"next_token_in": Today(now).Next().Sub(now).Milliseconds(),

@@ -191,6 +191,17 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
 .welcome p { margin: 0 0 16px; color: var(--muted); font-size: 15px; }
 .welcome .draw { width: 100%; }
 
+.poll { margin: 10px 16px 6px; padding: 16px; border-radius: 18px; background: linear-gradient(160deg, #1d2440, var(--lacquer)); border: 1px solid var(--line); }
+.poll[hidden] { display: none; }
+.poll-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: var(--gold); font-weight: 700; font-size: 13px; }
+.poll-head small { color: var(--muted); font-weight: 600; }
+.poll > b { display: block; font: 700 16px Unbounded, sans-serif; line-height: 1.35; }
+.poll > p { margin: 4px 0 12px; color: var(--muted); font-size: 14px; }
+.poll-option { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 8px; padding: 0 14px; overflow: hidden; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(90deg, rgba(232, 200, 120, 0.18) var(--share, 0%), var(--panel) var(--share, 0%)); color: var(--text); font: 600 15px Manrope, sans-serif; text-align: left; cursor: pointer; }
+.poll-option.mine { border-color: var(--gold); }
+.poll-option em { font-style: normal; font-weight: 800; color: var(--gold); }
+.poll-count { display: block; margin-top: 10px; color: var(--muted); font-size: 13px; text-align: right; }
+
 .link { margin-top: 6px; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--gold); font: 700 15px Manrope, sans-serif; cursor: pointer; }
 
 .nav button { position: relative; }

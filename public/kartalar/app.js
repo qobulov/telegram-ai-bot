@@ -189,6 +189,7 @@
     if (data.given) toast(t.given(data.given));
     if (data.quests) questShow(data.quests);
     if (data.inbox) bagBadge(data.inbox);
+    pollShow(data.poll);
     shardsPanel();
     notice(null);
     header();
@@ -1988,6 +1989,87 @@
   // ---------- bag: boxes and mail ----------
 
   // bagBadge counts on the 🎒 what waits: boxes held and letters to claim.
+  // ---------- poll ----------
+
+  // A poll asks the players one question on the collection's page; the
+  // votes show once the player has voted, who may then change the vote.
+  const pollTexts = {
+    uz: {
+      tag: "📊 So'rovnoma", votes: (n) => `${n} ta ovoz`, left: (d) => d > 0 ? `${d} kun qoldi` : "bugun tugaydi",
+      polls: { "seasonal-limited": { q: "Vaqtli kartalar sezonli bo'lsinmi?", note: "Ya'ni har sezon oxirida vaqtli kartalar reset qilinadi.", options: ["✅ Ha, sezonli bo'lsin", "❌ Yo'q, hozirgidek qolsin", "🤷 Farqi yo'q"] } },
+    },
+    ru: {
+      tag: "📊 Опрос", votes: (n) => `голосов: ${n}`, left: (d) => d > 0 ? `осталось дней: ${d}` : "заканчивается сегодня",
+      polls: { "seasonal-limited": { q: "Сделать временные карты сезонными?", note: "То есть в конце каждого сезона временные карты сбрасываются.", options: ["✅ Да, пусть будут сезонными", "❌ Нет, оставить как есть", "🤷 Без разницы"] } },
+    },
+    en: {
+      tag: "📊 Poll", votes: (n) => `${n} votes`, left: (d) => d > 0 ? `${d} days left` : "ends today",
+      polls: { "seasonal-limited": { q: "Should time-limited cards become seasonal?", note: "That is, time-limited cards reset at the end of each season.", options: ["✅ Yes, make them seasonal", "❌ No, keep them as they are", "🤷 I don't mind"] } },
+    },
+  };
+  const pt = pollTexts[language] || pollTexts.uz;
+  let pollVoting = false;
+
+  function pollShow(poll) {
+    const box = $("poll");
+    const words = poll && pt.polls[poll.key];
+    box.hidden = !words;
+    if (!words) return;
+    const total = poll.counts.reduce((a, b) => a + b, 0);
+    const voted = poll.mine >= 0;
+    box.replaceChildren();
+    const head = document.createElement("div");
+    head.className = "poll-head";
+    const tag = document.createElement("span");
+    tag.textContent = pt.tag;
+    const left = document.createElement("small");
+    left.textContent = pt.left(Math.floor(poll.ends_in / 86400000));
+    head.append(tag, left);
+    const q = document.createElement("b");
+    q.textContent = words.q;
+    const note = document.createElement("p");
+    note.textContent = words.note;
+    box.append(head, q, note);
+    words.options.forEach((label, i) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "poll-option" + (poll.mine === i ? " mine" : "");
+      button.setAttribute("aria-pressed", String(poll.mine === i));
+      const share = total ? Math.round((poll.counts[i] / total) * 100) : 0;
+      if (voted) button.style.setProperty("--share", share + "%");
+      const text = document.createElement("span");
+      text.textContent = label;
+      button.append(text);
+      if (voted) {
+        const pct = document.createElement("em");
+        pct.textContent = share + "%";
+        button.append(pct);
+      }
+      button.addEventListener("click", () => pollVote(poll.key, i));
+      box.append(button);
+    });
+    if (voted) {
+      const count = document.createElement("small");
+      count.className = "poll-count";
+      count.textContent = pt.votes(total);
+      box.append(count);
+    }
+  }
+
+  async function pollVote(key, choice) {
+    if (pollVoting) return;
+    pollVoting = true;
+    haptic("light");
+    try {
+      const data = await api("poll_vote", { event: key, count: choice });
+      pollShow(data.poll);
+    } catch (error) {
+      notice(error);
+    } finally {
+      pollVoting = false;
+    }
+  }
+
   function bagBadge(inbox) {
     const n = (inbox.boxes || 0) + (inbox.mail || 0);
     const badge = $("bagBadge");
