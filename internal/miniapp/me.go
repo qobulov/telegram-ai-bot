@@ -13,6 +13,7 @@ import (
 
 	"telegram-ai-bot/internal/devicename"
 	"telegram-ai-bot/internal/storage"
+	"telegram-ai-bot/internal/tgage"
 	"telegram-ai-bot/internal/visits"
 )
 
@@ -104,6 +105,10 @@ type self struct {
 	// known; the page shows it in place of the model code.
 	ModelName string `json:"model_name,omitempty"`
 	OS        string `json:"os,omitempty"`
+	// AccountYear is the approximate year the account was registered, guessed
+	// from the user ID; 0 when it cannot be guessed. The page marks it as an
+	// estimate — Telegram gives no real registration date.
+	AccountYear int `json:"account_year,omitempty"`
 	// Owner, for one of the bot's owners alone, lets their page offer the
 	// people page.
 	Owner bool `json:"owner,omitempty"`
@@ -257,6 +262,9 @@ func (h *meHandler) self(r *http.Request, user User) self {
 	}
 	me.Model, me.OS = device.Model, device.OS
 	me.ModelName = devicename.Name(device.Model)
+	if at, ok := tgage.Estimate(user.ID); ok {
+		me.AccountYear = at.Year()
+	}
 	return me
 }
 
