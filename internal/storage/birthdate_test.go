@@ -16,6 +16,10 @@ func TestBirthdate(t *testing.T) {
 	if err := store.SetBirthdate(ctx, 1, Birthdate{Day: 14, Month: 3}); err != nil {
 		t.Fatal(err)
 	}
+	var public bool
+	if err := store.pool.QueryRow(ctx, `SELECT birth_public FROM users WHERE telegram_id = 1`).Scan(&public); err != nil || !public {
+		t.Errorf("a birthday Telegram showed is public: %v, %v", public, err)
+	}
 	if b, ok, err := store.Birthdate(ctx, 1); !ok || err != nil || b != (Birthdate{Day: 14, Month: 3}) {
 		t.Fatalf("birthday = %+v, %v, %v", b, ok, err)
 	}

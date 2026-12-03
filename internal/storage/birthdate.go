@@ -19,19 +19,20 @@ func (b Birthdate) Known() bool {
 	return b.Day >= 1 && b.Day <= 31 && b.Month >= 1 && b.Month <= 12
 }
 
-// SetBirthdate keeps userID's birthday on their users row, writing only
-// when it changed. An unknown one is not written.
+// SetBirthdate keeps userID's birthday, which Telegram just showed the bot,
+// on their users row, as public, writing only when it changed. An unknown
+// one is not written.
 func (s *Store) SetBirthdate(ctx context.Context, userID int64, b Birthdate) error {
 	if !b.Known() {
 		return nil
 	}
 	_, err := s.pool.Exec(ctx, `
-		INSERT INTO users (telegram_id, birth_day, birth_month, birth_year, birthdate_at)
-		VALUES ($1, $2::smallint, $3::smallint, NULLIF($4::smallint, 0), now())
+		INSERT INTO users (telegram_id, birth_day, birth_month, birth_year, birth_public, birthdate_at)
+		VALUES ($1, $2::smallint, $3::smallint, NULLIF($4::smallint, 0), true, now())
 		ON CONFLICT (telegram_id) DO UPDATE SET birth_day = EXCLUDED.birth_day,
-			birth_month = EXCLUDED.birth_month, birth_year = EXCLUDED.birth_year, birthdate_at = now()
-		WHERE (users.birth_day, users.birth_month, users.birth_year)
-			IS DISTINCT FROM (EXCLUDED.birth_day, EXCLUDED.birth_month, EXCLUDED.birth_year)`,
+			birth_month = EXCLUDED.birth_month, birth_year = EXCLUDED.birth_year, birth_public = true, birthdate_at = now()
+		WHERE (users.birth_day, users.birth_month, users.birth_year, users.birth_public)
+			IS DISTINCT FROM (EXCLUDED.birth_day, EXCLUDED.birth_month, EXCLUDED.birth_year, true)`,
 		userID, b.Day, b.Month, b.Year)
 	if err != nil {
 		return fmt.Errorf("storage: set birthdate: %w", err)
