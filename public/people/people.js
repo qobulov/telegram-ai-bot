@@ -20,9 +20,9 @@
       openMap: "🗺 Xaritada ochish", retry: "Qayta urinish",
       expired: "Sahifa eskirdi. Uni qaytadan oching.", failed: "Hozir ochib bo'lmadi.",
       yesterday: "Kecha",
-      f: { id: "ID", name: "Ism", username: "Username", bio: "Bio", birthday: "Tug'ilgan kun", phone: "Telefon", model: "Model", system: "Tizim",
+      f: { id: "ID", name: "Ism", username: "Username", bio: "Bio", more: "Ko'proq", less: "Yig'ish", birthday: "Tug'ilgan kun", phone: "Telefon", model: "Model", system: "Tizim",
         platform: "Platforma", first: "Birinchi", lastSeen: "Oxirgi", ip: "IP", city: "Shahar",
-        region: "Viloyat", country: "Davlat", continent: "Qit'a", coords: "Koordinata", asn: "ASN", provider: "Provayder", isp: "ISP (kompaniya)" },
+        region: "Viloyat", country: "Davlat", continent: "Qit'a", coords: "Koordinata", asn: "ASN", provider: "Provayder" },
     },
     ru: {
       eyebrowList: "Пользователи", all: "Все", eyebrowPerson: "Пользователь",
@@ -34,9 +34,9 @@
       openMap: "🗺 Открыть на карте", retry: "Повторить",
       expired: "Страница устарела. Откройте её заново.", failed: "Сейчас не удалось открыть.",
       yesterday: "Вчера",
-      f: { id: "ID", name: "Имя", username: "Username", bio: "Био", birthday: "День рождения", phone: "Телефон", model: "Модель", system: "Система",
+      f: { id: "ID", name: "Имя", username: "Username", bio: "Био", more: "Ещё", less: "Свернуть", birthday: "День рождения", phone: "Телефон", model: "Модель", system: "Система",
         platform: "Платформа", first: "Первый", lastSeen: "Последний", ip: "IP", city: "Город",
-        region: "Регион", country: "Страна", continent: "Континент", coords: "Координаты", asn: "ASN", provider: "Провайдер", isp: "ISP (компания)" },
+        region: "Регион", country: "Страна", continent: "Континент", coords: "Координаты", asn: "ASN", provider: "Провайдер" },
     },
   };
 
@@ -172,7 +172,7 @@
     addFact(facts, t.f.id, data.id);
     addFact(facts, t.f.name, name);
     addFact(facts, t.f.username, profile.username ? "@" + profile.username : "");
-    addFact(facts, t.f.bio, profile.bio);
+    addLongFact(facts, t.f.bio, profile.bio);
     addFact(facts, t.f.birthday, birthday(profile.birthday));
     if (!name) addFact(facts, "", t.noProfile);
 
@@ -212,8 +212,7 @@
       addFact(dl, t.f.continent, v.continent);
       addFact(dl, t.f.coords, v.map ? `${v.latitude.toFixed(4)}, ${v.longitude.toFixed(4)}` : "");
       addFact(dl, t.f.asn, v.asn ? "AS" + v.asn : "");
-      addFact(dl, t.f.provider, v.provider);
-      addFact(dl, t.f.isp, v.isp);
+      addFact(dl, t.f.provider, v.provider || v.isp);
       addFact(dl, t.f.first, when(v.first_seen));
       addFact(dl, t.f.lastSeen, when(v.last_seen));
       item.append(dl);
@@ -276,6 +275,37 @@
     const dd = document.createElement("dd");
     dd.textContent = value;
     list.append(dt, dd);
+  }
+
+  // addLongFact puts a long text, such as a bio, on its own full-width
+  // row, cut to three lines with a button to open and close it when it
+  // does not fit.
+  function addLongFact(list, label, value) {
+    if (!value) return;
+    const dt = document.createElement("dt");
+    dt.textContent = label;
+    const dd = document.createElement("dd");
+    dd.className = "long";
+    const body = document.createElement("div");
+    body.className = "long-text";
+    body.textContent = value;
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "more";
+    toggle.hidden = true;
+    toggle.textContent = t.f.more;
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.addEventListener("click", () => {
+      const open = dd.classList.toggle("open");
+      toggle.textContent = open ? t.f.less : t.f.more;
+      toggle.setAttribute("aria-expanded", String(open));
+    });
+    dd.append(body, toggle);
+    list.append(dt, dd);
+    // Measured whenever it is laid out: the view may still be hidden now.
+    const fits = () => { if (!dd.classList.contains("open")) toggle.hidden = body.scrollHeight <= body.clientHeight + 1; };
+    if (window.ResizeObserver) new ResizeObserver(fits).observe(body);
+    else requestAnimationFrame(fits);
   }
 
   function line(className, text) {
