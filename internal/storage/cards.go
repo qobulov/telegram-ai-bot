@@ -170,14 +170,22 @@ func welcomeTokens() int {
 // that two draws at once are two draws, the second waiting its turn.
 func lockCardPlayer(ctx context.Context, tx pgx.Tx, userID int64, name string) (cardPlayerRow, error) {
 	var p cardPlayerRow
+	read := func() error {
+		return tx.QueryRow(ctx, `SELECT last_draw_at, since_legendary, since_mythic, shards, tokens, free_day, free_used FROM card_players WHERE user_id = $1 FOR UPDATE`, userID).
+			Scan(&p.last, &p.sinceLegendary, &p.sinceMythic, &p.shards, &p.tokens, &p.freeDay, &p.freeUsed)
+	}
+	err := read()
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return p, err
+	}
+	// Made only when missing: inserting on every draw was 37 000 writes for
+	// 63 players made (2026-12-03).
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO card_players (user_id, name, tokens) VALUES ($1, $2, $3)
 		ON CONFLICT (user_id) DO NOTHING`, userID, name, welcomeTokens()); err != nil {
 		return p, err
 	}
-	err := tx.QueryRow(ctx, `SELECT last_draw_at, since_legendary, since_mythic, shards, tokens, free_day, free_used FROM card_players WHERE user_id = $1 FOR UPDATE`, userID).
-		Scan(&p.last, &p.sinceLegendary, &p.sinceMythic, &p.shards, &p.tokens, &p.freeDay, &p.freeUsed)
-	return p, err
+	return p, read()
 }
 
 // giveCard gives the player a card of the rarity roll picks, at random, of

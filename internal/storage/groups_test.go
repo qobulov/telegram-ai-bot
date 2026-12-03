@@ -197,3 +197,45 @@ func TestSetBotRightsForAGroupNotSeenYet(t *testing.T) {
 		t.Errorf("rights = %v, known = %v, err = %v; want known and none", rights, known, err)
 	}
 }
+
+// A group's row is written again when its name changes or it was last seen
+// minutes ago, not on every message.
+func TestGroupRowIsWrittenOnlyWhenItMatters(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	send := func(title string) {
+		t.Helper()
+		if err := store.AppendGroupMessage(ctx, GroupMessage{ChatID: group, ChatTitle: title, ChatUsername: "devs_uz", AuthorName: "Ann", Text: "hi"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seen := func() (title string, at time.Time) {
+		t.Helper()
+		if err := store.pool.QueryRow(ctx, `SELECT title, last_seen_at FROM groups WHERE chat_id = $1`, group).Scan(&title, &at); err != nil {
+			t.Fatal(err)
+		}
+		return title, at
+	}
+	send("Devs")
+	if _, err := store.pool.Exec(ctx, `UPDATE groups SET last_seen_at = now() - interval '1 minute'`); err != nil {
+		t.Fatal(err)
+	}
+	_, before := seen()
+	send("Devs")
+	send("") // the bot's own line
+	if _, at := seen(); !at.Equal(before) {
+		t.Errorf("last seen moved within minutes: %v -> %v", before, at)
+	}
+	send("Devs team")
+	if title, at := seen(); title != "Devs team" || !at.After(before) {
+		t.Errorf("after a rename: %q, %v", title, at)
+	}
+	if _, err := store.pool.Exec(ctx, `UPDATE groups SET last_seen_at = now() - interval '10 minutes'`); err != nil {
+		t.Fatal(err)
+	}
+	_, before = seen()
+	send("Devs team")
+	if _, at := seen(); !at.After(before) {
+		t.Errorf("last seen did not move after ten minutes: %v", at)
+	}
+}

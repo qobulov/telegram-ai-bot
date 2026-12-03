@@ -40,6 +40,12 @@ func (s *Store) AppendGroupMessage(ctx context.Context, m GroupMessage) error {
 			SET title = coalesce(nullif(EXCLUDED.title, ''), groups.title),
 			    username = CASE WHEN EXCLUDED.title = '' THEN groups.username ELSE EXCLUDED.username END,
 			    last_seen_at = now()
+			-- The group's row is written when its name changed or it was
+			-- last seen minutes ago, not on every message (27 000 writes
+			-- for 58 groups, 2026-12-03).
+			WHERE groups.last_seen_at < now() - interval '5 minutes'
+			   OR (nullif(EXCLUDED.title, '') IS NOT NULL
+			       AND (groups.title, groups.username) IS DISTINCT FROM (EXCLUDED.title, EXCLUDED.username))
 		)
 		INSERT INTO group_messages (chat_id, message_id, author_id, author_name, text)
 		SELECT $1, $2, $3, $4, $5
