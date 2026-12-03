@@ -216,6 +216,10 @@ func (h *meHandler) serve(r *http.Request) (any, failure) {
 	h.opts.Visits.See(r.Context(), opened.User.ID, r)
 	me := h.self(r, opened.User)
 	me.Owner = owner
+	if !owner {
+		// An ordinary user is shown their phone's name alone, not its system.
+		me.OS = ""
+	}
 	if !owner || (!req.People && req.User == "") {
 		// Whoever asks for more than themselves gets only themselves, so
 		// that no answer tells anyone there is more.
