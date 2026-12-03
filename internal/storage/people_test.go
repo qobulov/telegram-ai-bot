@@ -27,10 +27,10 @@ func TestPeople(t *testing.T) {
 		t.Fatalf("people = %+v, %v", people, err)
 	}
 	found, err := store.People(ctx, "@bek", 10)
-	if err != nil || len(found) != 1 || found[0].UserID != 501 || found[0].City != "Tashkent" || found[0].Model != "Samsung SM-A546E" || found[0].Name != "Bek" {
+	if err != nil || len(found) != 1 || found[0].UserID != 501 || found[0].Name != "Bek" {
 		t.Errorf("by username = %+v, %v", found, err)
 	}
-	if byID, _ := store.People(ctx, "502", 10); len(byID) != 1 || byID[0].Model != "iPhone" {
+	if byID, _ := store.People(ctx, "502", 10); len(byID) != 1 || byID[0].UserID != 502 {
 		t.Errorf("by ID = %+v", byID)
 	}
 	ips, err := store.PersonIPs(ctx, 501)

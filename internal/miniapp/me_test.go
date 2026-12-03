@@ -23,11 +23,11 @@ func (fakePeople) UserDevice(_ context.Context, userID int64) (storage.UserDevic
 }
 
 func (fakePeople) People(_ context.Context, query string, limit int) ([]storage.Person, error) {
-	return []storage.Person{{UserID: member, Name: "Bek", Username: "bek", LastSeen: testNow, City: "Tashkent", Country: "Uzbekistan", Model: "Samsung SM-A546E", OS: "Android 14", Linked: 1}}, nil
+	return []storage.Person{{UserID: member, Name: "Bek", Username: "bek", LastSeen: testNow, Linked: 1}}, nil
 }
 
 func (fakePeople) PersonLinks(context.Context, int64) ([]storage.Person, error) {
-	return []storage.Person{{UserID: 70, Name: "Bek (2)", Username: "bek2", LastSeen: testNow, City: "Tashkent", Country: "Uzbekistan", Model: "Samsung SM-A546E", OS: "Android 14"}}, nil
+	return []storage.Person{{UserID: 70, Name: "Bek (2)", Username: "bek2", LastSeen: testNow}}, nil
 }
 
 func (fakePeople) PersonIPs(context.Context, int64) ([]storage.IPVisit, error) {
@@ -87,8 +87,12 @@ func TestMeShowsOthersOnlyThemselves(t *testing.T) {
 func TestMeShowsOwnersEveryone(t *testing.T) {
 	_, body, got := postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), People: true})
 	people, _ := got["people"].([]any)
-	if got["owner"] != true || len(people) != 1 || !strings.Contains(body, `"place":"Tashkent, Uzbekistan"`) || !strings.Contains(body, `"linked":1`) {
+	if got["owner"] != true || len(people) != 1 || !strings.Contains(body, `"name":"Bek"`) || !strings.Contains(body, `"linked":1`) {
 		t.Fatalf("list = %s", body)
+	}
+	// The list stays light: a person's place and device are not in it.
+	if strings.Contains(body, `"place"`) || strings.Contains(body, `"device"`) {
+		t.Errorf("the list carries place or device: %s", body)
 	}
 	_, body, got = postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), User: "9"})
 	for _, want := range []string{`"ip":"213.230.64.1"`, `"isp":"Uzbektelekom"`, `"asn":8193`, `"map":"https://www.google.com/maps?q=41.26000,69.21000"`,

@@ -105,17 +105,15 @@ type self struct {
 	Owner bool `json:"owner,omitempty"`
 }
 
+// personRow is one account as the list (and the linked-accounts list) shows
+// it: name and when last seen, kept light. A user's place, devices and
+// addresses are not here; they come only when one user is opened by ID.
 type personRow struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
 	Username string `json:"username,omitempty"`
-	CallName string `json:"call_name,omitempty"`
 	LastSeen string `json:"last_seen"`
-	Place    string `json:"place,omitempty"`
-	Device   string `json:"device,omitempty"`
-	Platform string `json:"platform,omitempty"`
-	// Linked, in the list, is how many other accounts look like the same
-	// person; on the detail page its links carry the people themselves.
+	// Linked is how many other accounts look like the same person.
 	Linked int `json:"linked,omitempty"`
 }
 
@@ -271,9 +269,8 @@ func (h *meHandler) people(ctx context.Context, me self, query string) (any, fai
 // personRowOf is one person as a list row.
 func personRowOf(p storage.Person) personRow {
 	return personRow{
-		ID: strconv.FormatInt(p.UserID, 10), Name: p.Name, Username: p.Username, CallName: p.CallName,
-		LastSeen: stamp(p.LastSeen), Place: joined(p.City, p.Country), Device: joined(p.Model, p.OS),
-		Platform: p.Platform, Linked: p.Linked,
+		ID: strconv.FormatInt(p.UserID, 10), Name: p.Name, Username: p.Username,
+		LastSeen: stamp(p.LastSeen), Linked: p.Linked,
 	}
 }
 
@@ -331,14 +328,4 @@ func stamp(t time.Time) string {
 		return ""
 	}
 	return t.UTC().Format(time.RFC3339)
-}
-
-func joined(a, b string) string {
-	switch {
-	case a == "":
-		return b
-	case b == "":
-		return a
-	}
-	return a + ", " + b
 }

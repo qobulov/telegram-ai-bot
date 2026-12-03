@@ -78,7 +78,6 @@
     const text = document.createElement("div");
     text.className = "text";
     text.append(line("name", [p.name || "—", p.username ? "@" + p.username : "", `· ${p.id}`].filter(Boolean).join(" ")));
-    text.append(line("sub", [p.device, p.place].filter(Boolean).join(" · ") || "—"));
     if (p.linked) text.append(line("sub linked", `🔗 yana ${p.linked} ta akkaunt`));
     text.append(line("sub", "Oxirgi: " + when(p.last_seen)));
     const row = document.createElement("div");

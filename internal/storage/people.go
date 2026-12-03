@@ -12,19 +12,14 @@ import (
 
 // Person is one user who opened the bot's apps or games, as the owners'
 // people page lists them: their name, as the groups or the card game know
-// it, where and on what they were last, and how many other accounts look
-// to be the same person (Linked).
+// it, when they were last seen, and how many other accounts look to be the
+// same person (Linked). The list stays light; a user's full record — place,
+// devices, addresses — comes from PersonIPs, PersonDevices and the profile.
 type Person struct {
 	UserID   int64
 	Name     string
 	Username string
-	CallName string
 	LastSeen time.Time
-	City     string
-	Country  string
-	Model    string
-	OS       string
-	Platform string
 	Linked   int
 }
 
@@ -54,25 +49,20 @@ const linkedPairs = `
 
 // peopleColumns and peopleJoins build a Person row from a `seen` CTE of
 // (user_id, last_seen): the name from the latest group row or the card game,
-// the latest place and device, and how many other accounts link to it. The
-// column order matches scanPerson.
+// and how many other accounts link to it. The list carries no more than
+// that; the column order matches scanPerson.
 const peopleColumns = `s.user_id, coalesce(nullif(n.first_name, ''), cp.name, ''), coalesce(n.username, ''),
-		coalesce(u.call_name, ''), s.last_seen, coalesce(ip.city, ''), coalesce(ip.country, ''),
-		coalesce(d.model, ''), coalesce(d.os, ''), coalesce(d.platform, ''), coalesce(lk.n, 0)`
+		s.last_seen, coalesce(lk.n, 0)`
 
 const peopleJoins = `
 	FROM seen s
-	LEFT JOIN users u ON u.telegram_id = s.user_id
 	LEFT JOIN card_players cp ON cp.user_id = s.user_id
 	LEFT JOIN LATERAL (SELECT first_name, username FROM group_members WHERE user_id = s.user_id ORDER BY last_seen_at DESC LIMIT 1) n ON true
-	LEFT JOIN LATERAL (SELECT city, country FROM user_ips WHERE user_id = s.user_id AND country <> '' ORDER BY last_seen DESC LIMIT 1) ip ON true
-	LEFT JOIN LATERAL (SELECT model, os, platform FROM user_devices WHERE user_id = s.user_id ORDER BY last_seen DESC LIMIT 1) d ON true
 	LEFT JOIN (SELECT a, count(*) AS n FROM links GROUP BY a) lk ON lk.a = s.user_id`
 
 func scanPerson(row pgx.CollectableRow) (Person, error) {
 	var p Person
-	err := row.Scan(&p.UserID, &p.Name, &p.Username, &p.CallName, &p.LastSeen, &p.City, &p.Country,
-		&p.Model, &p.OS, &p.Platform, &p.Linked)
+	err := row.Scan(&p.UserID, &p.Name, &p.Username, &p.LastSeen, &p.Linked)
 	return p, err
 }
 
