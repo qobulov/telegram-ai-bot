@@ -92,3 +92,37 @@ func (s *Store) ShowcaseMembers(ctx context.Context, chatID int64, limit int) ([
 	}
 	return members, nil
 }
+
+// UserGroup is a group someone is in, with its title.
+type UserGroup struct {
+	ChatID int64
+	Title  string
+}
+
+// UserGroups are up to limit of the groups userID is in that the bot is in
+// too, the one they were last seen in first.
+func (s *Store) UserGroups(ctx context.Context, userID int64, limit int) ([]UserGroup, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT gm.chat_id, coalesce(g.title, '')
+		FROM group_members gm JOIN groups g ON g.chat_id = gm.chat_id
+		WHERE gm.user_id = $1 AND gm.status NOT IN ('left', 'kicked')
+			AND coalesce(g.bot_status, 'member') NOT IN ('left', 'kicked')
+		ORDER BY gm.last_seen_at DESC, gm.chat_id
+		LIMIT $2`, userID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("storage: user groups: %w", err)
+	}
+	defer rows.Close()
+	var groups []UserGroup
+	for rows.Next() {
+		var g UserGroup
+		if err := rows.Scan(&g.ChatID, &g.Title); err != nil {
+			return nil, fmt.Errorf("storage: user groups: %w", err)
+		}
+		groups = append(groups, g)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("storage: user groups: %w", err)
+	}
+	return groups, nil
+}

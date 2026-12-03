@@ -881,8 +881,6 @@ func (s *Service) respond(ctx context.Context, in incoming, rules []storage.Grou
 		return s.myInvites(ctx, in)
 	case s.opts.Invites != nil && invitePeriods[commandName(in.text)]:
 		return s.inviteTable(ctx, in)
-	case s.opts.Showcase != nil && showcaseCommands[commandName(in.text)]:
-		return s.showcaseCommand(ctx, in)
 	case s.opts.Words != nil && commandName(in.text) == "/words":
 		return s.wordTable(ctx, in)
 	case in.group && s.opts.Extras != nil && commandName(in.text) == "/toprep":

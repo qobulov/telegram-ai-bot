@@ -48,3 +48,21 @@ func TestShowcase(t *testing.T) {
 		t.Errorf("the owners lost the birthday: %+v", b)
 	}
 }
+
+// A person's groups are those they are in that the bot is in too.
+func TestUserGroups(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	if _, err := store.pool.Exec(ctx, `INSERT INTO groups (chat_id, title, bot_status) VALUES (-8, 'Kino', 'member'), (-9, 'Eski', 'left')`); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range []GroupMember{{ChatID: -8, UserID: 611, FirstName: "Aziz"}, {ChatID: -9, UserID: 611, FirstName: "Aziz"}} {
+		if err := store.SeeMember(ctx, m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	groups, err := store.UserGroups(ctx, 611, 10)
+	if err != nil || len(groups) != 1 || groups[0] != (UserGroup{ChatID: -8, Title: "Kino"}) {
+		t.Errorf("groups = %+v, %v", groups, err)
+	}
+}

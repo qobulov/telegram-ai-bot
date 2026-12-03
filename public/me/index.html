@@ -7,7 +7,7 @@
   <title>Profil</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="/stats/style.css">
-  <link rel="stylesheet" href="me.css?v=11">
+  <link rel="stylesheet" href="me.css?v=12">
 </head>
 <body>
   <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -46,10 +46,18 @@
       </section>
 
       <section class="tiles" id="tiles"></section>
+
+      <section id="ratings" class="clay ratings" hidden aria-live="polite">
+        <p class="label" id="ratingsLabel"></p>
+        <div class="chips" id="groupPick" role="tablist"></div>
+        <div class="seg" id="ratingTabs" role="tablist"></div>
+        <div class="r-body" id="ratingBody"></div>
+        <p class="r-note" id="ratingNote" hidden></p>
+      </section>
     </div>
 
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

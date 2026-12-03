@@ -22,6 +22,17 @@
       yes: "Bor", no: "Yo'q", tapCopy: "Nusxalash uchun bosing", copied: "Nusxalandi",
       people: "Foydalanuvchilar",
       outside: "Bu sahifa Telegram ichida ochiladi. Botga /me yozing.",
+      ratings: "Guruh reytingi", noGroups: "Bot bor guruhda yozsangiz, shu guruh reytingi shu yerda chiqadi.",
+      tabs: { elders: "Oqsoqollar", signs: "Burjlar", gifts: "Sovg'alar" },
+      eldersHint: "Guruhdagi eng eski Telegram akkauntlar. Sana ID'dan taxminan hisoblanadi.",
+      newest: "Eng yangi akkaunt", signsPeople: (n) => `${n} kishi tug'ilgan kunini ochiq qo'ygan`,
+      signsNone: "Hali hech kimning tug'ilgan kuni ochiq emas. Telegram profilida tug'ilgan kunni hammaga ko'rinadigan qilsangiz, shu yerda chiqasiz.",
+      giftsHint: "Telegram profilida ko'rsatilgan sovg'alar.", giftsNone: "Hali hech kim profilida sovg'a ko'rsatmagan.",
+      gifts: (n) => `${n} sovg'a`, unique: (n) => `${n} noyob`, rarest: "Eng noyob",
+      nextBirthday: "Eng yaqin tug'ilgan kun", pending: (n) => `Yana ${n} kishining profili tekshirilmoqda — keyinroq ochsangiz to'liqroq bo'ladi.`,
+      ratingsFailed: "Reyting hozir yuklanmadi.", you: "siz",
+      signNames: ["Echki", "Qovg'a", "Baliq", "Qo'y", "Buzoq", "Egizaklar", "Qisqichbaqa", "Arslon", "Parizod", "Tarozi", "Chayon", "O'qotar"],
+      seasonNames: ["Qish", "Bahor", "Yoz", "Kuz"],
       expired: "Sahifa eskirdi. Uni qaytadan oching.", failed: "Hozir ochib bo'lmadi.", retry: "Qayta urinish",
     },
     ru: {
@@ -40,6 +51,17 @@
       yes: "Есть", no: "Нет", tapCopy: "Нажмите, чтобы скопировать", copied: "Скопировано",
       people: "Пользователи",
       outside: "Эта страница открывается в Telegram. Напишите боту /me.",
+      ratings: "Рейтинг группы", noGroups: "Напишите в группе, где есть бот, и здесь появится её рейтинг.",
+      tabs: { elders: "Старейшины", signs: "Знаки", gifts: "Подарки" },
+      eldersHint: "Самые старые аккаунты Telegram в группе. Дата примерно вычислена по ID.",
+      newest: "Самый новый аккаунт", signsPeople: (n) => `${n} ${plural(n, "человек открыл", "человека открыли", "человек открыли")} день рождения`,
+      signsNone: "Пока ни у кого день рождения не открыт. Откройте его в профиле Telegram для всех — и появитесь здесь.",
+      giftsHint: "Подарки на странице профиля Telegram.", giftsNone: "Пока никто не показывает подарки в профиле.",
+      gifts: (n) => `${n} ${plural(n, "подарок", "подарка", "подарков")}`, unique: (n) => `${n} уник.`, rarest: "Самый редкий",
+      nextBirthday: "Ближайший день рождения", pending: (n) => `Профили ещё ${n} чел. проверяются — откройте позже, станет полнее.`,
+      ratingsFailed: "Рейтинг сейчас не загрузился.", you: "вы",
+      signNames: ["Козерог", "Водолей", "Рыбы", "Овен", "Телец", "Близнецы", "Рак", "Лев", "Дева", "Весы", "Скорпион", "Стрелец"],
+      seasonNames: ["Зима", "Весна", "Лето", "Осень"],
       expired: "Страница устарела. Откройте её заново.", failed: "Сейчас не открылось.", retry: "Повторить",
     },
     en: {
@@ -56,6 +78,17 @@
       yes: "Yes", no: "No", tapCopy: "Tap to copy", copied: "Copied",
       people: "Users",
       outside: "This page opens inside Telegram. Send /me to the bot.",
+      ratings: "Group ratings", noGroups: "Write in a group the bot is in, and its ratings will show here.",
+      tabs: { elders: "Elders", signs: "Signs", gifts: "Gifts" },
+      eldersHint: "The group's oldest Telegram accounts. Dates are estimated from IDs.",
+      newest: "Newest account", signsPeople: (n) => `${n} ${n === 1 ? "person shows" : "people show"} their birthday`,
+      signsNone: "No one's birthday is public yet. Make yours visible to everyone in your Telegram profile and you will show up here.",
+      giftsHint: "Gifts shown on Telegram profile pages.", giftsNone: "No one shows gifts on their profile yet.",
+      gifts: (n) => `${n} ${n === 1 ? "gift" : "gifts"}`, unique: (n) => `${n} unique`, rarest: "Rarest",
+      nextBirthday: "Next birthday", pending: (n) => `${n} more profiles are being checked; open again later for a fuller list.`,
+      ratingsFailed: "The ratings didn't load right now.", you: "you",
+      signNames: ["Capricorn", "Aquarius", "Pisces", "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius"],
+      seasonNames: ["Winter", "Spring", "Summer", "Autumn"],
       expired: "This page has expired. Open it again.", failed: "Couldn't open right now.", retry: "Try again",
     },
   };
@@ -137,6 +170,230 @@
     }
     $("skeleton").hidden = true;
     $("profile").hidden = false;
+    loadRatings("");
+  }
+
+  // The group ratings: one of the viewer's groups, ranked by what its
+  // members show on their Telegram profiles. The server reads profiles it
+  // has not read today, so the answer can take a few seconds.
+  const signGlyphs = ["♑", "♒", "♓", "♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐"];
+  let ratingTab = "elders";
+  let ratingData = null;
+
+  async function loadRatings(group) {
+    const box = $("ratings");
+    box.setAttribute("aria-busy", "true");
+    $("ratingsLabel").textContent = t.ratings;
+    if (ratingData) $("ratingBody").classList.add("loading");
+    else renderRatingSkeleton();
+    box.hidden = false;
+    try {
+      const response = await fetch("/api/me", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...deviceHeaders() },
+        body: JSON.stringify({ init_data: tg.initData, ratings: true, group }),
+      });
+      const data = await response.json().catch(() => ({ error: "failed" }));
+      if (!response.ok || data.error) throw new Error(data.error || "failed");
+      ratingData = data;
+      renderRatings();
+    } catch (error) {
+      $("ratingBody").replaceChildren(note(t.ratingsFailed));
+    } finally {
+      box.removeAttribute("aria-busy");
+      $("ratingBody").classList.remove("loading");
+    }
+  }
+
+  function renderRatingSkeleton() {
+    const body = $("ratingBody");
+    body.replaceChildren();
+    for (let i = 0; i < 4; i++) {
+      const row = document.createElement("div");
+      row.className = "r-sk";
+      body.append(row);
+    }
+  }
+
+  function renderRatings() {
+    const data = ratingData;
+    const box = $("ratings");
+    if (!data.groups.length) {
+      $("groupPick").hidden = true;
+      $("ratingTabs").hidden = true;
+      $("ratingBody").replaceChildren(note(t.noGroups));
+      $("ratingNote").hidden = true;
+      return;
+    }
+    const pick = $("groupPick");
+    pick.hidden = data.groups.length < 2;
+    pick.replaceChildren(...data.groups.map((g) => chip(g.title || g.id, g.id === data.group, () => loadRatings(g.id))));
+    const tabs = $("ratingTabs");
+    tabs.hidden = false;
+    tabs.replaceChildren(...["elders", "signs", "gifts"].map((key) => chip(t.tabs[key], key === ratingTab, () => {
+      ratingTab = key;
+      renderRatings();
+    }, "seg-btn")));
+    const body = $("ratingBody");
+    body.replaceChildren(...(ratingTab === "elders" ? elderRows(data) : ratingTab === "signs" ? signRows(data.signs) : giftRows(data)));
+    const pending = $("ratingNote");
+    pending.hidden = !data.pending || ratingTab === "elders";
+    pending.textContent = data.pending ? t.pending(data.pending) : "";
+    if (!box.classList.contains("rise")) box.classList.add("rise");
+  }
+
+  function chip(text, on, onTap, cls) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = cls || "chip";
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", on ? "true" : "false");
+    b.textContent = text;
+    b.addEventListener("click", () => { if (!on) onTap(); });
+    return b;
+  }
+
+  function note(text) {
+    const p = document.createElement("p");
+    p.className = "r-empty";
+    p.textContent = text;
+    return p;
+  }
+
+  // rankRow is a place, a name and what it is ranked by; the viewer's own
+  // row stands out, and the first three wear gold, silver and bronze.
+  function rankRow(place, name, value, me, sub) {
+    const row = document.createElement("div");
+    row.className = "r-row" + (me ? " me" : "");
+    const p = document.createElement("span");
+    p.className = "place" + (place <= 3 ? " p" + place : "");
+    p.textContent = place;
+    const who = document.createElement("div");
+    who.className = "who";
+    const n = document.createElement("p");
+    n.className = "n";
+    n.textContent = name + (me ? ` (${t.you})` : "");
+    who.append(n);
+    if (sub) {
+      const s = document.createElement("p");
+      s.className = "s";
+      s.textContent = sub;
+      who.append(s);
+    }
+    const v = document.createElement("span");
+    v.className = "val";
+    v.textContent = value;
+    row.append(p, who, v);
+    return row;
+  }
+
+  function hint(text) {
+    const p = document.createElement("p");
+    p.className = "r-hint";
+    p.textContent = text;
+    return p;
+  }
+
+  function elderRows(data) {
+    if (!data.elders.length) return [note(t.noGroups)];
+    const rows = [hint(t.eldersHint)];
+    let last = 0;
+    for (const e of data.elders) {
+      if (e.place > last + 1) rows.push(gap());
+      rows.push(rankRow(e.place, e.name, "~" + monthYear(e.since), e.me));
+      last = e.place;
+    }
+    if (data.newest && !data.elders.some((e) => e.place === data.newest.place)) {
+      rows.push(gap(), rankRow(data.newest.place, data.newest.name, "~" + monthYear(data.newest.since), data.newest.me, t.newest));
+    }
+    return rows;
+  }
+
+  function gap() {
+    const d = document.createElement("div");
+    d.className = "r-gap";
+    d.setAttribute("aria-hidden", "true");
+    d.textContent = "···";
+    return d;
+  }
+
+  function monthYear(since) {
+    const [y, m] = since.split("-").map(Number);
+    if (lang === "uz") return `${y} ${t.monthNames[m - 1]}`;
+    return new Date(y, m - 1, 1).toLocaleDateString(lang === "ru" ? "ru-RU" : "en-US", { month: "short", year: "numeric" });
+  }
+
+  function signRows(signs) {
+    if (!signs.people) return [note(t.signsNone)];
+    const rows = [hint(t.signsPeople(signs.people))];
+    const top = Math.max(...signs.signs.map((s) => s.count));
+    for (const s of signs.signs) {
+      const row = document.createElement("div");
+      row.className = "r-sign";
+      const glyph = document.createElement("span");
+      glyph.className = "glyph";
+      glyph.setAttribute("aria-hidden", "true");
+      glyph.textContent = signGlyphs[s.sign];
+      const who = document.createElement("div");
+      who.className = "who";
+      const n = document.createElement("p");
+      n.className = "n";
+      n.textContent = t.signNames[s.sign];
+      const names = document.createElement("p");
+      names.className = "s";
+      names.textContent = s.names.join(", ") + (s.count > s.names.length ? ` +${s.count - s.names.length}` : "");
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      bar.style.setProperty("--w", `${Math.round((s.count / top) * 100)}%`);
+      who.append(n, names, bar);
+      const v = document.createElement("span");
+      v.className = "val";
+      v.textContent = s.count;
+      row.append(glyph, who, v);
+      rows.push(row);
+    }
+    const seasons = document.createElement("div");
+    seasons.className = "seasons";
+    signs.seasons.forEach((n, i) => {
+      const s = document.createElement("div");
+      s.className = "season";
+      const k = document.createElement("p");
+      k.className = "k";
+      k.textContent = t.seasonNames[i];
+      const v = document.createElement("p");
+      v.className = "v";
+      v.textContent = n;
+      s.append(k, v);
+      seasons.append(s);
+    });
+    rows.push(seasons);
+    if (signs.next) {
+      const days = daysUntil(signs.next.day, signs.next.month);
+      const when = days === 0 ? t.birthdayToday.split("!")[0] + "!" : t.daysLeft(days);
+      const next = rankRow("🎂", signs.next.name, when, false, `${t.nextBirthday} · ${t.date(signs.next.day, t.monthNames[signs.next.month - 1])}`);
+      next.classList.add("next");
+      rows.push(next);
+    }
+    return rows;
+  }
+
+  function giftRows(data) {
+    if (!data.gifts.length) return [note(t.giftsNone)];
+    const rows = [hint(t.giftsHint)];
+    let last = 0;
+    for (const g of data.gifts) {
+      if (g.place > last + 1) rows.push(gap());
+      const parts = [t.gifts(g.count)];
+      if (g.unique) parts.push(t.unique(g.unique));
+      rows.push(rankRow(g.place, g.name, g.stars ? `~${g.stars.toLocaleString("ru-RU")} ⭐` : "", g.me, parts.join(" · ")));
+      last = g.place;
+    }
+    if (data.rarest) {
+      const r = rankRow("💎", data.rarest.name, `${(data.rarest.per_mille / 10).toFixed(1)}%`, false, `${t.rarest} · ${data.rarest.gift}`);
+      r.classList.add("next");
+      rows.push(r);
+    }
+    return rows;
   }
 
   // renderAge tells how long the account has been on Telegram, counting up,

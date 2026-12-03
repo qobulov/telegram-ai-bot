@@ -190,11 +190,6 @@ type Options struct {
 	// Invites keeps who brought whom into each group, for /invites; nil
 	// keeps none.
 	Invites InviteBook
-	// Showcase keeps what members show on their Telegram profiles, read
-	// with ProfileReader, for /oqsoqollar, /burjlar and /sovgalar; a nil
-	// Showcase turns them off, a nil ProfileReader shows only what is kept.
-	Showcase      ShowcaseBook
-	ProfileReader ProfileReader
 	// Words counts the words members write, for /words; nil turns it off.
 	Words WordBook
 	// Teams keeps the groups' MLBB team lobbies, for /teams; nil turns it

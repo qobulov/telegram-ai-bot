@@ -15,6 +15,7 @@ import (
 	"telegram-ai-bot/internal/devicename"
 	"telegram-ai-bot/internal/geoip"
 	"telegram-ai-bot/internal/places"
+	"telegram-ai-bot/internal/showcase"
 	"telegram-ai-bot/internal/storage"
 	"telegram-ai-bot/internal/telegram"
 	"telegram-ai-bot/internal/tgage"
@@ -53,10 +54,15 @@ type MeOptions struct {
 	Avatars Avatars
 	// Emojis downloads custom emoji, for emoji statuses; nil shows none.
 	Emojis CustomEmojis
-	Owners map[int64]bool
-	Visits *visits.Recorder
-	Now    func() time.Time
-	Logger *slog.Logger
+	// Ratings keeps the groups' members and what their profiles showed,
+	// read with Profiles, for the page's group ratings; a nil Ratings shows
+	// none, a nil Profiles only what is kept.
+	Ratings  RatingStore
+	Profiles showcase.Reader
+	Owners   map[int64]bool
+	Visits   *visits.Recorder
+	Now      func() time.Time
+	Logger   *slog.Logger
 }
 
 // Avatars downloads a user's profile photo, small; ok is false when they
@@ -110,6 +116,10 @@ type meRequest struct {
 	// Location is where the viewer's phone says they are, sent when they
 	// chose to share it and Telegram let them.
 	Location *sharedPoint `json:"location"`
+	// Ratings asks for the ratings of one of the viewer's groups: Group, or
+	// the one they were last seen in when empty.
+	Ratings bool   `json:"ratings"`
+	Group   string `json:"group"`
 }
 
 // sharedPoint is a point a phone gave, with how sure it is in metres.
@@ -307,6 +317,9 @@ func (h *meHandler) serve(r *http.Request) (any, failure) {
 	}
 	h.opts.Visits.See(r.Context(), opened.User.ID, r)
 	h.opts.Visits.SeeName(r.Context(), opened.User.ID, opened.User.Name())
+	if req.Ratings {
+		return h.ratings(r.Context(), opened.User.ID, req.Group)
+	}
 	if req.Location != nil {
 		if !req.Location.valid() {
 			return nil, errBadRequest
