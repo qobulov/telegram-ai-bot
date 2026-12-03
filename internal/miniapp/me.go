@@ -35,6 +35,7 @@ type PeopleStore interface {
 	Birthdate(ctx context.Context, userID int64) (storage.Birthdate, bool, error)
 	SetUserLocation(ctx context.Context, userID int64, l storage.UserLocation) error
 	UserLocation(ctx context.Context, userID int64) (storage.UserLocation, bool, error)
+	SeeUserName(ctx context.Context, userID int64, n storage.UserName) error
 }
 
 // MeOptions configures the handler of two Mini Apps: public/me shows
@@ -456,10 +457,44 @@ func (h *meHandler) people(ctx context.Context, me self, query string) (any, fai
 		return nil, errUnavailable
 	}
 	view := ownerView{Self: me, Owner: true, People: []personRow{}}
+	asked := 0
 	for _, p := range people {
+		if p.Name == "" && asked < namesAsked {
+			asked++
+			p = h.named(ctx, p)
+		}
 		view.People = append(view.People, personRowOf(p))
 	}
 	return view, failure{}
+}
+
+// namesAsked bounds how many unnamed people one list asks Telegram about.
+const namesAsked = 10
+
+// named fills in the name of someone the bot kept none of, asking Telegram
+// and keeping what it says; someone Telegram does not tell of stays unnamed.
+func (h *meHandler) named(ctx context.Context, p storage.Person) storage.Person {
+	if h.opts.Telegram == nil {
+		return p
+	}
+	chat, err := h.opts.Telegram.GetChat(ctx, p.UserID)
+	if err != nil {
+		return p
+	}
+	h.keepName(ctx, p.UserID, chat)
+	p.Name = strings.TrimSpace(chat.FirstName + " " + chat.LastName)
+	if p.Username == "" {
+		p.Username = chat.Username
+	}
+	return p
+}
+
+// keepName keeps the name Telegram gave of userID on their users row.
+func (h *meHandler) keepName(ctx context.Context, userID int64, chat telegram.Chat) {
+	n := storage.UserName{FirstName: chat.FirstName, LastName: chat.LastName, Username: chat.Username}
+	if err := h.opts.Store.SeeUserName(ctx, userID, n); err != nil {
+		h.opts.Logger.Warn("profile page could not keep a name", "user_id", userID, "error", err)
+	}
 }
 
 // personRowOf is one person as a list row.
@@ -502,6 +537,7 @@ func (h *meHandler) person(ctx context.Context, userID int64) (any, failure) {
 		// leaves the profile empty.
 		if chat, err := h.opts.Telegram.GetChat(ctx, userID); err == nil {
 			view.Profile = profile{FirstName: chat.FirstName, LastName: chat.LastName, Username: chat.Username, Bio: chat.Bio}
+			h.keepName(ctx, userID, chat)
 			if b := birthdateOf(chat); b.Known() {
 				view.Profile.Birthday = birthdayOf(b)
 				if err := h.opts.Store.SetBirthdate(ctx, userID, b); err != nil {

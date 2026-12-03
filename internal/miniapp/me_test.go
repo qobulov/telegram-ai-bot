@@ -24,7 +24,16 @@ func (fakePeople) UserDevice(_ context.Context, userID int64) (storage.UserDevic
 }
 
 func (fakePeople) People(_ context.Context, query string, limit int) ([]storage.Person, error) {
-	return []storage.Person{{UserID: member, Name: "Bek", Username: "bek", LastSeen: testNow, Linked: 1}}, nil
+	return []storage.Person{{UserID: member, Name: "Bek", Username: "bek", LastSeen: testNow, Linked: 1},
+		{UserID: 71, LastSeen: testNow}}, nil
+}
+
+// fakePeople keeps the names Telegram tells of.
+var keptNames = map[int64]storage.UserName{}
+
+func (fakePeople) SeeUserName(_ context.Context, userID int64, n storage.UserName) error {
+	keptNames[userID] = n
+	return nil
 }
 
 func (fakePeople) PersonLinks(context.Context, int64) ([]storage.Person, error) {
@@ -121,8 +130,12 @@ func TestMeShowsOthersOnlyThemselves(t *testing.T) {
 func TestMeShowsOwnersEveryone(t *testing.T) {
 	_, body, got := postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), People: true})
 	people, _ := got["people"].([]any)
-	if got["owner"] != true || len(people) != 1 || !strings.Contains(body, `"name":"Bek"`) || !strings.Contains(body, `"linked":1`) {
+	if got["owner"] != true || len(people) != 2 || !strings.Contains(body, `"name":"Bek"`) || !strings.Contains(body, `"linked":1`) {
 		t.Fatalf("list = %s", body)
+	}
+	// Someone the bot kept no name of is named by Telegram, and the name kept.
+	if !strings.Contains(body, `"id":"71","name":"Bek Karimov"`) || keptNames[71].LastName != "Karimov" {
+		t.Errorf("an unnamed person = %s, kept %+v", body, keptNames[71])
 	}
 	// The list stays light: a person's place and device are not in it.
 	if strings.Contains(body, `"place"`) || strings.Contains(body, `"device"`) {
