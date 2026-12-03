@@ -48,9 +48,10 @@ func (s *Store) SetProfile(ctx context.Context, p UserProfile) error {
 	return nil
 }
 
-// ClearProfile forgets the user's profile.
+// ClearProfile forgets the name to call the user. The row stays, for where
+// they last opened the cards app from (SeeCardPlayerIP).
 func (s *Store) ClearProfile(ctx context.Context, userID int64) error {
-	if _, err := s.pool.Exec(ctx, `DELETE FROM user_profiles WHERE user_id = $1`, userID); err != nil {
+	if _, err := s.pool.Exec(ctx, `UPDATE user_profiles SET call_name = '', updated_at = now() WHERE user_id = $1`, userID); err != nil {
 		return fmt.Errorf("storage: clear profile: %w", err)
 	}
 	return nil

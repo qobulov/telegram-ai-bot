@@ -20,7 +20,7 @@ type PlayerIP struct {
 
 // SeeCardPlayerIP records that userID opened the app from p.IP now, with
 // where it is when p.Located; an address not located keeps what was found
-// of it before.
+// of it before. The user's profile takes the address and where it is.
 func (s *Store) SeeCardPlayerIP(ctx context.Context, userID int64, p PlayerIP) error {
 	query := `
 		INSERT INTO card_player_ips (user_id, ip) VALUES ($1, $2)
@@ -36,7 +36,26 @@ func (s *Store) SeeCardPlayerIP(ctx context.Context, userID int64, p PlayerIP) e
 			latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude, asn = EXCLUDED.asn, isp = EXCLUDED.isp`
 		args = append(args, p.City, p.Region, p.Country, p.CountryCode, p.Continent, p.Latitude, p.Longitude, p.ASN, p.ISP)
 	}
-	if _, err := s.pool.Exec(ctx, query, args...); err != nil {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("storage: record a card player's address: %w", err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, query, args...); err != nil {
+		return fmt.Errorf("storage: record a card player's address: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO user_profiles (user_id, last_ip, city, region, country, country_code, continent, latitude, longitude, asn, isp, ip_seen_at)
+		SELECT user_id, ip, city, region, country, country_code, continent, latitude, longitude, asn, isp, last_seen
+		FROM card_player_ips WHERE user_id = $1 AND ip = $2
+		ON CONFLICT (user_id) DO UPDATE SET
+			last_ip = EXCLUDED.last_ip, city = EXCLUDED.city, region = EXCLUDED.region, country = EXCLUDED.country,
+			country_code = EXCLUDED.country_code, continent = EXCLUDED.continent, latitude = EXCLUDED.latitude,
+			longitude = EXCLUDED.longitude, asn = EXCLUDED.asn, isp = EXCLUDED.isp, ip_seen_at = EXCLUDED.ip_seen_at`,
+		userID, p.IP); err != nil {
+		return fmt.Errorf("storage: copy a card player's address to the profile: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("storage: record a card player's address: %w", err)
 	}
 	return nil
