@@ -1,4 +1,4 @@
-// Package showcase ranks a group's members by what they show on their
+// Package showcase ranks everyone the bot knows by what they show on their
 // Telegram profiles alone: how old their accounts are, as guessed from
 // their IDs, their public birthdays by zodiac sign, and the gifts on their
 // profile pages. Nothing kept of where or on what people open the bot's
@@ -20,7 +20,7 @@ import (
 
 // Store keeps what the members' profiles showed.
 type Store interface {
-	ShowcaseMembers(ctx context.Context, chatID int64, limit int) ([]storage.ShowcaseMember, error)
+	ShowcaseEveryone(ctx context.Context, limit int) ([]storage.ShowcaseMember, error)
 	KeepShowcase(ctx context.Context, userID int64, sc storage.Showcase) error
 }
 
@@ -32,17 +32,16 @@ type Reader interface {
 }
 
 const (
-	// MaxMembers is the most members a table looks at, the most recently
-	// seen first.
-	MaxMembers = 500
+	// MaxPeople is the most people the tables look at.
+	MaxPeople = 20000
 	// fresh is how long what a profile showed is used before Telegram is
 	// asked again.
 	fresh = 24 * time.Hour
-	// asked bounds how many profiles one refresh asks Telegram about, and
-	// workers how many at once; the rest are asked by the next one.
-	asked   = 30
-	workers = 4
-	timeout = 12 * time.Second
+	// perRound bounds how many profiles a round asks Telegram about, and
+	// workers how many at once; the rest are asked by the next round.
+	perRound   = 50
+	workers    = 4
+	roundLimit = 2 * time.Minute
 	// giftPages bounds the pages of 100 gifts read of one person.
 	giftPages = 3
 )
@@ -55,9 +54,36 @@ type Refresher struct {
 	Logger *slog.Logger
 }
 
-// Refresh asks Telegram about the members whose profiles were not read
-// within a day, those never read first, up to 30, and keeps and fills in
-// what it says. It returns how many are left to ask. A nil Reader asks
+// Keep reads, every interval until ctx ends, the profiles not read within
+// a day, a round at a time.
+func (r Refresher) Keep(ctx context.Context, every time.Duration) {
+	for {
+		r.round(ctx)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(every):
+		}
+	}
+}
+
+// round reads up to perRound of the profiles read longest ago.
+func (r Refresher) round(ctx context.Context) {
+	ctx, cancel := context.WithTimeout(ctx, roundLimit)
+	defer cancel()
+	people, err := r.Store.ShowcaseEveryone(ctx, perRound)
+	if err != nil {
+		r.Logger.Warn("could not list the profiles to read", "error", err)
+		return
+	}
+	if left := r.Refresh(ctx, people); left > 0 {
+		r.Logger.Info("profiles left to read this round", "left", left)
+	}
+}
+
+// Refresh asks Telegram about the people whose profiles were not read
+// within a day, those never read first, up to perRound, and keeps and
+// fills in what it says. It returns how many are left to ask. A nil Reader asks
 // nothing.
 func (r Refresher) Refresh(ctx context.Context, members []storage.ShowcaseMember) int {
 	if r.Reader == nil {
@@ -73,9 +99,7 @@ func (r Refresher) Refresh(ctx context.Context, members []storage.ShowcaseMember
 	sort.SliceStable(stale, func(a, b int) bool {
 		return members[stale[a]].CheckedAt.Before(members[stale[b]].CheckedAt)
 	})
-	chosen := stale[:min(len(stale), asked)]
-	ctx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
+	chosen := stale[:min(len(stale), perRound)]
 	work := make(chan int)
 	var wg sync.WaitGroup
 	var mu sync.Mutex

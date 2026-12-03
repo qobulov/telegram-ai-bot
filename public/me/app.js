@@ -22,14 +22,14 @@
       yes: "Bor", no: "Yo'q", tapCopy: "Nusxalash uchun bosing", copied: "Nusxalandi",
       people: "Foydalanuvchilar",
       outside: "Bu sahifa Telegram ichida ochiladi. Botga /me yozing.",
-      ratings: "Guruh reytingi", noGroups: "Bot bor guruhda yozsangiz, shu guruh reytingi shu yerda chiqadi.",
+      ratings: "Umumiy reyting", ratingsOf: (n) => `Bot taniydigan ${n} kishi orasida`, empty: "Hali ma'lumot yo'q.",
       tabs: { elders: "Oqsoqollar", signs: "Burjlar", gifts: "Sovg'alar" },
-      eldersHint: "Guruhdagi eng eski Telegram akkauntlar. Sana ID'dan taxminan hisoblanadi.",
+      eldersHint: "Eng eski Telegram akkauntlar. Sana ID'dan taxminan hisoblanadi.",
       newest: "Eng yangi akkaunt", signsPeople: (n) => `${n} kishi tug'ilgan kunini ochiq qo'ygan`,
       signsNone: "Hali hech kimning tug'ilgan kuni ochiq emas. Telegram profilida tug'ilgan kunni hammaga ko'rinadigan qilsangiz, shu yerda chiqasiz.",
       giftsHint: "Telegram profilida ko'rsatilgan sovg'alar.", giftsNone: "Hali hech kim profilida sovg'a ko'rsatmagan.",
       gifts: (n) => `${n} sovg'a`, unique: (n) => `${n} noyob`, rarest: "Eng noyob",
-      nextBirthday: "Eng yaqin tug'ilgan kun", pending: (n) => `Yana ${n} kishining profili tekshirilmoqda — keyinroq ochsangiz to'liqroq bo'ladi.`,
+      nextBirthday: "Yaqin tug'ilgan kunlar", yourSign: "sizning burjingiz", pending: (n) => `Yana ${n} kishining profili tekshirilmoqda — reyting asta-sekin to'ladi.`,
       ratingsFailed: "Reyting hozir yuklanmadi.", you: "siz",
       signNames: ["Echki", "Qovg'a", "Baliq", "Qo'y", "Buzoq", "Egizaklar", "Qisqichbaqa", "Arslon", "Parizod", "Tarozi", "Chayon", "O'qotar"],
       seasonNames: ["Qish", "Bahor", "Yoz", "Kuz"],
@@ -51,14 +51,14 @@
       yes: "Есть", no: "Нет", tapCopy: "Нажмите, чтобы скопировать", copied: "Скопировано",
       people: "Пользователи",
       outside: "Эта страница открывается в Telegram. Напишите боту /me.",
-      ratings: "Рейтинг группы", noGroups: "Напишите в группе, где есть бот, и здесь появится её рейтинг.",
+      ratings: "Общий рейтинг", ratingsOf: (n) => `Среди ${n} человек, которых знает бот`, empty: "Пока нет данных.",
       tabs: { elders: "Старейшины", signs: "Знаки", gifts: "Подарки" },
-      eldersHint: "Самые старые аккаунты Telegram в группе. Дата примерно вычислена по ID.",
+      eldersHint: "Самые старые аккаунты Telegram. Дата примерно вычислена по ID.",
       newest: "Самый новый аккаунт", signsPeople: (n) => `${n} ${plural(n, "человек открыл", "человека открыли", "человек открыли")} день рождения`,
       signsNone: "Пока ни у кого день рождения не открыт. Откройте его в профиле Telegram для всех — и появитесь здесь.",
       giftsHint: "Подарки на странице профиля Telegram.", giftsNone: "Пока никто не показывает подарки в профиле.",
       gifts: (n) => `${n} ${plural(n, "подарок", "подарка", "подарков")}`, unique: (n) => `${n} уник.`, rarest: "Самый редкий",
-      nextBirthday: "Ближайший день рождения", pending: (n) => `Профили ещё ${n} чел. проверяются — откройте позже, станет полнее.`,
+      nextBirthday: "Ближайшие дни рождения", yourSign: "ваш знак", pending: (n) => `Профили ещё ${n} чел. проверяются — рейтинг понемногу наполняется.`,
       ratingsFailed: "Рейтинг сейчас не загрузился.", you: "вы",
       signNames: ["Козерог", "Водолей", "Рыбы", "Овен", "Телец", "Близнецы", "Рак", "Лев", "Дева", "Весы", "Скорпион", "Стрелец"],
       seasonNames: ["Зима", "Весна", "Лето", "Осень"],
@@ -78,14 +78,14 @@
       yes: "Yes", no: "No", tapCopy: "Tap to copy", copied: "Copied",
       people: "Users",
       outside: "This page opens inside Telegram. Send /me to the bot.",
-      ratings: "Group ratings", noGroups: "Write in a group the bot is in, and its ratings will show here.",
+      ratings: "Overall ratings", ratingsOf: (n) => `Among the ${n} people the bot knows`, empty: "No data yet.",
       tabs: { elders: "Elders", signs: "Signs", gifts: "Gifts" },
-      eldersHint: "The group's oldest Telegram accounts. Dates are estimated from IDs.",
+      eldersHint: "The oldest Telegram accounts. Dates are estimated from IDs.",
       newest: "Newest account", signsPeople: (n) => `${n} ${n === 1 ? "person shows" : "people show"} their birthday`,
       signsNone: "No one's birthday is public yet. Make yours visible to everyone in your Telegram profile and you will show up here.",
       giftsHint: "Gifts shown on Telegram profile pages.", giftsNone: "No one shows gifts on their profile yet.",
       gifts: (n) => `${n} ${n === 1 ? "gift" : "gifts"}`, unique: (n) => `${n} unique`, rarest: "Rarest",
-      nextBirthday: "Next birthday", pending: (n) => `${n} more profiles are being checked; open again later for a fuller list.`,
+      nextBirthday: "Coming birthdays", yourSign: "your sign", pending: (n) => `${n} more profiles are being checked; the ratings fill in gradually.`,
       ratingsFailed: "The ratings didn't load right now.", you: "you",
       signNames: ["Capricorn", "Aquarius", "Pisces", "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius"],
       seasonNames: ["Winter", "Spring", "Summer", "Autumn"],
@@ -170,7 +170,7 @@
     }
     $("skeleton").hidden = true;
     $("profile").hidden = false;
-    loadRatings("");
+    loadRatings();
   }
 
   // The group ratings: one of the viewer's groups, ranked by what its
@@ -180,7 +180,7 @@
   let ratingTab = "elders";
   let ratingData = null;
 
-  async function loadRatings(group) {
+  async function loadRatings() {
     const box = $("ratings");
     box.setAttribute("aria-busy", "true");
     $("ratingsLabel").textContent = t.ratings;
@@ -191,7 +191,7 @@
       const response = await fetch("/api/me", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...deviceHeaders() },
-        body: JSON.stringify({ init_data: tg.initData, ratings: true, group }),
+        body: JSON.stringify({ init_data: tg.initData, ratings: true }),
       });
       const data = await response.json().catch(() => ({ error: "failed" }));
       if (!response.ok || data.error) throw new Error(data.error || "failed");
@@ -218,16 +218,7 @@
   function renderRatings() {
     const data = ratingData;
     const box = $("ratings");
-    if (!data.groups.length) {
-      $("groupPick").hidden = true;
-      $("ratingTabs").hidden = true;
-      $("ratingBody").replaceChildren(note(t.noGroups));
-      $("ratingNote").hidden = true;
-      return;
-    }
-    const pick = $("groupPick");
-    pick.hidden = data.groups.length < 2;
-    pick.replaceChildren(...data.groups.map((g) => chip(g.title || g.id, g.id === data.group, () => loadRatings(g.id))));
+    $("ratingsOf").textContent = data.people ? t.ratingsOf(data.people) : "";
     const tabs = $("ratingTabs");
     tabs.hidden = false;
     tabs.replaceChildren(...["elders", "signs", "gifts"].map((key) => chip(t.tabs[key], key === ratingTab, () => {
@@ -295,7 +286,7 @@
   }
 
   function elderRows(data) {
-    if (!data.elders.length) return [note(t.noGroups)];
+    if (!data.elders.length) return [note(t.empty)];
     const rows = [hint(t.eldersHint)];
     let last = 0;
     for (const e of data.elders) {
@@ -329,7 +320,7 @@
     const top = Math.max(...signs.signs.map((s) => s.count));
     for (const s of signs.signs) {
       const row = document.createElement("div");
-      row.className = "r-sign";
+      row.className = "r-sign" + (s.me ? " me" : "");
       const glyph = document.createElement("span");
       glyph.className = "glyph";
       glyph.setAttribute("aria-hidden", "true");
@@ -338,17 +329,14 @@
       who.className = "who";
       const n = document.createElement("p");
       n.className = "n";
-      n.textContent = t.signNames[s.sign];
-      const names = document.createElement("p");
-      names.className = "s";
-      names.textContent = s.names.join(", ") + (s.count > s.names.length ? ` +${s.count - s.names.length}` : "");
+      n.textContent = t.signNames[s.sign] + (s.me ? ` · ${t.yourSign}` : "");
       const bar = document.createElement("div");
       bar.className = "bar";
       bar.style.setProperty("--w", `${Math.round((s.count / top) * 100)}%`);
-      who.append(n, names, bar);
+      who.append(n, bar);
       const v = document.createElement("span");
       v.className = "val";
-      v.textContent = s.count;
+      v.textContent = `${s.count} · ${Math.round((s.count / signs.people) * 100)}%`;
       row.append(glyph, who, v);
       rows.push(row);
     }
@@ -367,12 +355,15 @@
       seasons.append(s);
     });
     rows.push(seasons);
-    if (signs.next) {
-      const days = daysUntil(signs.next.day, signs.next.month);
-      const when = days === 0 ? t.birthdayToday.split("!")[0] + "!" : t.daysLeft(days);
-      const next = rankRow("🎂", signs.next.name, when, false, `${t.nextBirthday} · ${t.date(signs.next.day, t.monthNames[signs.next.month - 1])}`);
-      next.classList.add("next");
-      rows.push(next);
+    if (signs.next.length) {
+      rows.push(hint(t.nextBirthday));
+      for (const b of signs.next) {
+        const days = daysUntil(b.day, b.month);
+        const when = days === 0 ? t.birthdayToday.split("!")[0] + "!" : t.daysLeft(days);
+        const row = rankRow("🎂", b.name, when, false, t.date(b.day, t.monthNames[b.month - 1]));
+        row.classList.add("next");
+        rows.push(row);
+      }
     }
     return rows;
   }

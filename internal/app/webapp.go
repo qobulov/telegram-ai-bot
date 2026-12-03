@@ -19,6 +19,7 @@ import (
 	"telegram-ai-bot/internal/mafia"
 	"telegram-ai-bot/internal/miniapp"
 	"telegram-ai-bot/internal/raid"
+	"telegram-ai-bot/internal/showcase"
 	"telegram-ai-bot/internal/storage"
 	"telegram-ai-bot/internal/telegram"
 	"telegram-ai-bot/internal/visits"
@@ -255,6 +256,10 @@ func newMe(ctx context.Context, cfg config.Config, store *storage.Store, logger 
 	if err != nil {
 		return nil, err
 	}
+	showcaseOnce.Do(func() {
+		refresher := showcase.Refresher{Store: store, Reader: bot.Client, Now: time.Now, Logger: logger}
+		go refresher.Keep(context.Background(), showcaseEvery)
+	})
 	return miniapp.NewMeHandler(miniapp.MeOptions{
 		BotToken: cfg.TelegramToken,
 		Store:    store,
@@ -262,7 +267,6 @@ func newMe(ctx context.Context, cfg config.Config, store *storage.Store, logger 
 		Avatars:  bot.Client,
 		Emojis:   bot.Client,
 		Ratings:  store,
-		Profiles: bot.Client,
 		Owners:   cfg.OwnerIDs,
 		Visits:   newVisits(store, logger),
 		Logger:   logger,
@@ -348,6 +352,14 @@ func newVisits(store *storage.Store, logger *slog.Logger) *visits.Recorder {
 }
 
 var backfillOnce sync.Once
+
+// showcaseOnce starts reading everyone's profiles for the ratings, a round
+// every showcaseEvery, once a process serves the profile page: 50 a round
+// reads some 1 300 people in a little over two hours, and each again a day
+// later.
+var showcaseOnce sync.Once
+
+const showcaseEvery = 5 * time.Minute
 
 // backfill locates, once the IP databases are in, the addresses recorded
 // before they were: a restart downloads them again, and visits in the

@@ -2,48 +2,34 @@ package miniapp
 
 import (
 	"context"
-	"strconv"
+	"sort"
 	"time"
 
 	"telegram-ai-bot/internal/showcase"
 	"telegram-ai-bot/internal/storage"
 )
 
-// RatingStore keeps the groups a person is in, their members, and what the
-// members' profiles showed.
-type RatingStore interface {
-	showcase.Store
-	UserGroups(ctx context.Context, userID int64, limit int) ([]storage.UserGroup, error)
-}
-
 const (
-	// ratingGroups is the most groups the page offers.
-	ratingGroups = 20
-	// ratingTable is the most members a table lists.
+	// ratingTable is the most people a table lists.
 	ratingTable = 10
-	// ratingNames is the most names shown under one sign.
-	ratingNames = 6
+	// ratingBirthdays is how many coming birthdays are named.
+	ratingBirthdays = 3
 )
 
-// ratingsView is the ratings of one of the viewer's groups, from what its
-// members show on their Telegram profiles alone. Rows name members, never
-// their IDs; Me marks the viewer's own.
+// ratingsView is the ratings of everyone the bot knows, from what they show
+// on their Telegram profiles alone. Rows name people, never their IDs; Me
+// marks the viewer's own.
 type ratingsView struct {
-	Groups []ratingGroup `json:"groups"`
-	Group  string        `json:"group,omitempty"`
-	Elders []elderRow    `json:"elders"`
-	Newest *elderRow     `json:"newest,omitempty"`
-	Signs  signsView     `json:"signs"`
-	Gifts  []giftRow     `json:"gifts"`
-	Rarest *rarestRow    `json:"rarest,omitempty"`
-	// Pending is how many members' profiles are still to be read: the
-	// tables fill in as the page is opened again.
+	// People is how many the bot knows.
+	People int        `json:"people"`
+	Elders []elderRow `json:"elders"`
+	Newest *elderRow  `json:"newest,omitempty"`
+	Signs  signsView  `json:"signs"`
+	Gifts  []giftRow  `json:"gifts"`
+	Rarest *rarestRow `json:"rarest,omitempty"`
+	// Pending is how many profiles are still to be read, in the
+	// background: the tables fill in as they are.
 	Pending int `json:"pending,omitempty"`
-}
-
-type ratingGroup struct {
-	ID    string `json:"id"`
-	Title string `json:"title"`
 }
 
 type elderRow struct {
@@ -55,20 +41,21 @@ type elderRow struct {
 }
 
 type signsView struct {
-	// People is how many members show their birthday.
+	// People is how many show their birthday.
 	People int       `json:"people"`
 	Signs  []signRow `json:"signs"`
 	// Seasons counts the birthdays in winter, spring, summer and autumn.
 	Seasons [4]int `json:"seasons"`
-	// Next is whose birthday comes next: a day and month, never a year.
-	Next *nextBirthday `json:"next,omitempty"`
+	// Next are the coming birthdays, today's first: a day and month, never
+	// a year.
+	Next []nextBirthday `json:"next"`
 }
 
 type signRow struct {
 	// Sign is 0 (Capricorn) to 11 (Sagittarius).
-	Sign  int      `json:"sign"`
-	Count int      `json:"count"`
-	Names []string `json:"names"`
+	Sign  int  `json:"sign"`
+	Count int  `json:"count"`
+	Me    bool `json:"me,omitempty"`
 }
 
 type nextBirthday struct {
@@ -92,39 +79,27 @@ type rarestRow struct {
 	PerMille int    `json:"per_mille"`
 }
 
-// ratings answers the page's ratings of one of the viewer's groups: asked
-// for a group they are not in, it shows the one they were last seen in.
-func (h *meHandler) ratings(ctx context.Context, viewer int64, asked string) (any, failure) {
-	view := ratingsView{Groups: []ratingGroup{}, Elders: []elderRow{}, Gifts: []giftRow{}, Signs: signsView{Signs: []signRow{}}}
+// ratings answers the page's ratings of everyone the bot knows. The
+// profiles are read in the background; this only ranks what is kept.
+func (h *meHandler) ratings(ctx context.Context, viewer int64) (any, failure) {
+	view := ratingsView{Elders: []elderRow{}, Gifts: []giftRow{}, Signs: signsView{Signs: []signRow{}, Next: []nextBirthday{}}}
 	if h.opts.Ratings == nil {
 		return view, failure{}
 	}
-	groups, err := h.opts.Ratings.UserGroups(ctx, viewer, ratingGroups)
+	people, err := h.opts.Ratings.ShowcaseEveryone(ctx, showcase.MaxPeople)
 	if err != nil {
-		h.opts.Logger.Error("profile page could not list a viewer's groups", "user_id", viewer, "error", err)
+		h.opts.Logger.Error("profile page could not read the ratings", "error", err)
 		return nil, errUnavailable
 	}
-	var chatID int64
-	for i, g := range groups {
-		id := strconv.FormatInt(g.ChatID, 10)
-		view.Groups = append(view.Groups, ratingGroup{ID: id, Title: g.Title})
-		if i == 0 || id == asked {
-			chatID, view.Group = g.ChatID, id
+	view.People = len(people)
+	for _, p := range people {
+		if p.CheckedAt.IsZero() {
+			view.Pending++
 		}
 	}
-	if chatID == 0 {
-		return view, failure{}
-	}
-	members, err := h.opts.Ratings.ShowcaseMembers(ctx, chatID, showcase.MaxMembers)
-	if err != nil {
-		h.opts.Logger.Error("profile page could not read a group's members", "chat_id", chatID, "error", err)
-		return nil, errUnavailable
-	}
-	view.Pending = showcase.Refresher{Store: h.opts.Ratings, Reader: h.opts.Profiles, Now: h.opts.Now, Logger: h.opts.Logger}.
-		Refresh(ctx, members)
-	view.Elders, view.Newest = elderRows(showcase.Elders(members), viewer)
-	view.Signs = signsOf(showcase.Born(members), h.opts.Now())
-	view.Gifts, view.Rarest = giftRows(showcase.Collectors(members), viewer)
+	view.Elders, view.Newest = elderRows(showcase.Elders(people), viewer)
+	view.Signs = signsOf(showcase.Born(people), viewer, h.opts.Now())
+	view.Gifts, view.Rarest = giftRows(showcase.Collectors(people), viewer)
 	return view, failure{}
 }
 
@@ -148,17 +123,18 @@ func elderRows(elders []showcase.Elder, viewer int64) ([]elderRow, *elderRow) {
 	return rows, &newest
 }
 
-// signsOf counts the public birthdays by sign, the most first, and by
-// season, and finds whose comes next from today.
-func signsOf(born []storage.ShowcaseMember, today time.Time) signsView {
-	view := signsView{People: len(born), Signs: []signRow{}}
+// signsOf counts the public birthdays by sign, the commonest first, and by
+// season, marks the viewer's sign, and names the coming birthdays.
+func signsOf(born []storage.ShowcaseMember, viewer int64, today time.Time) signsView {
+	view := signsView{People: len(born), Signs: []signRow{}, Next: []nextBirthday{}}
 	bySign := make([]signRow, 12)
+	for i := range bySign {
+		bySign[i].Sign = i
+	}
 	for _, m := range born {
 		i := showcase.SignOf(m.Birthdate)
-		bySign[i].Sign, bySign[i].Count = i, bySign[i].Count+1
-		if len(bySign[i].Names) < ratingNames {
-			bySign[i].Names = append(bySign[i].Names, m.Name)
-		}
+		bySign[i].Count++
+		bySign[i].Me = bySign[i].Me || m.UserID == viewer
 		view.Seasons[showcase.SeasonOf(m.Birthdate.Month)]++
 	}
 	for _, s := range bySign {
@@ -166,28 +142,13 @@ func signsOf(born []storage.ShowcaseMember, today time.Time) signsView {
 			view.Signs = append(view.Signs, s)
 		}
 	}
-	sortSigns(view.Signs)
-	if len(born) > 0 {
-		next := born[0]
-		best := 400
-		for _, m := range born {
-			if d := daysTo(m.Birthdate, today); d < best {
-				next, best = m, d
-			}
-		}
-		view.Next = &nextBirthday{Name: next.Name, Day: next.Birthdate.Day, Month: next.Birthdate.Month}
+	sort.SliceStable(view.Signs, func(a, b int) bool { return view.Signs[a].Count > view.Signs[b].Count })
+	coming := append([]storage.ShowcaseMember(nil), born...)
+	sort.SliceStable(coming, func(a, b int) bool { return daysTo(coming[a].Birthdate, today) < daysTo(coming[b].Birthdate, today) })
+	for _, m := range coming[:min(len(coming), ratingBirthdays)] {
+		view.Next = append(view.Next, nextBirthday{Name: m.Name, Day: m.Birthdate.Day, Month: m.Birthdate.Month})
 	}
 	return view
-}
-
-// sortSigns puts the commonest signs first, in the order of the year among
-// equals.
-func sortSigns(signs []signRow) {
-	for i := 1; i < len(signs); i++ {
-		for j := i; j > 0 && signs[j].Count > signs[j-1].Count; j-- {
-			signs[j], signs[j-1] = signs[j-1], signs[j]
-		}
-	}
 }
 
 // daysTo is how many days from today, today counted as 0, to the next b.

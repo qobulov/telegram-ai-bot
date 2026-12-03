@@ -135,17 +135,9 @@ button.tile:disabled { opacity: .7; cursor: progress; }
 
 /* Group ratings */
 .ratings { margin-top: 14px; padding: 16px 14px 14px; }
-.ratings > .label { margin: 0 4px 10px; color: var(--hint); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-.chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -14px 10px; padding: 0 14px 2px; scrollbar-width: none; }
-.chips::-webkit-scrollbar { display: none; }
-.chip {
-  flex: none; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer;
-  background: var(--track); color: var(--text); font: inherit; font-size: 14px; font-weight: 600;
-  max-width: 70vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  transition: background .2s var(--ease-out), transform .2s var(--ease-out);
-}
-.chip[aria-selected="true"] { background: var(--accent); color: var(--accent-text); }
-.chip:active, .seg-btn:active { transform: scale(.96); }
+.ratings > .label { margin: 0 4px 2px; color: var(--hint); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.seg-btn:active { transform: scale(.96); }
+.r-of { margin: 0 4px 12px; color: var(--hint); font-size: 13px; }
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--track); margin-bottom: 12px; }
 .seg-btn {
   min-height: 40px; border: 0; border-radius: 10px; cursor: pointer; background: transparent;
@@ -158,8 +150,8 @@ button.tile:disabled { opacity: .7; cursor: progress; }
 .r-empty { margin: 8px 4px; color: var(--hint); font-size: 14px; line-height: 1.5; }
 .r-note { margin: 10px 4px 0; color: var(--hint); font-size: 12px; line-height: 1.4; }
 .r-row, .r-sign { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 14px; }
-.r-row.me { background: var(--soft); }
-.r-row.next { background: color-mix(in srgb, var(--gold) 12%, var(--card)); margin-top: 6px; }
+.r-row.me, .r-sign.me { background: var(--soft); }
+.r-row.next { background: color-mix(in srgb, var(--gold) 12%, var(--card)); }
 .place {
   flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
   background: var(--track); color: var(--hint); font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums;

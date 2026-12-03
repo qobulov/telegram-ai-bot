@@ -17,7 +17,7 @@ type fakeStore struct {
 	kept map[int64]storage.Showcase
 }
 
-func (f *fakeStore) ShowcaseMembers(context.Context, int64, int) ([]storage.ShowcaseMember, error) {
+func (f *fakeStore) ShowcaseEveryone(context.Context, int) ([]storage.ShowcaseMember, error) {
 	return nil, nil
 }
 
