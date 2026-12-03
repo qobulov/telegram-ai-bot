@@ -162,7 +162,6 @@ type self struct {
 	// ModelName is the phone's recognisable name (e.g. "Galaxy A54 5G") when
 	// known; the page shows it in place of the model code.
 	ModelName string `json:"model_name,omitempty"`
-	OS        string `json:"os,omitempty"`
 	// AccountDate is the approximate day the account was registered
 	// (YYYY-MM-DD), guessed from the user ID; empty when it cannot be guessed.
 	// The page marks it as an estimate — Telegram gives no real registration date.
@@ -173,10 +172,8 @@ type self struct {
 	// Place is the town and region of the location the viewer shared, when
 	// they did.
 	Place *place `json:"place,omitempty"`
-	// Color is the colour of the viewer's name in Telegram, for the page's
-	// accent; EmojiStatus the custom emoji beside it, which the page asks
-	// for as an image.
-	Color       string `json:"color,omitempty"`
+	// EmojiStatus is the custom emoji beside the viewer's name, which the
+	// page asks for as an image.
 	EmojiStatus string `json:"emoji_status,omitempty"`
 	// Owner, for one of the bot's owners alone, lets their page offer the
 	// people page.
@@ -324,10 +321,6 @@ func (h *meHandler) serve(r *http.Request) (any, failure) {
 	}
 	me := h.self(r, opened.User)
 	me.Owner = owner
-	if !owner {
-		// An ordinary user is shown their phone's name alone, not its system.
-		me.OS = ""
-	}
 	if !owner || (!req.People && req.User == "") {
 		// Whoever asks for more than themselves gets only themselves, so
 		// that no answer tells anyone there is more.
@@ -388,14 +381,13 @@ func (h *meHandler) self(r *http.Request, user User) self {
 	if !ok {
 		device = visits.Device(r)
 	}
-	me.Model, me.OS = device.Model, device.OS
+	me.Model = device.Model
 	me.ModelName = devicename.Name(device.Model)
 	if at, ok := tgage.Estimate(user.ID); ok {
 		me.AccountDate = at.Format("2006-01-02")
 	}
 	if chat, ok := h.chat(r.Context(), user.ID); ok {
 		me.Birthday = birthdayOf(h.keepBirthdate(r.Context(), user.ID, chat))
-		me.Color = nameColor(chat.AccentColorID)
 		me.EmojiStatus = emojiStatus(chat, h.opts.Now())
 	}
 	if l, ok, err := h.opts.Store.UserLocation(r.Context(), user.ID); err != nil {
@@ -425,18 +417,6 @@ func (h *meHandler) chat(ctx context.Context, userID int64) (telegram.Chat, bool
 	}
 	chat, err := h.opts.Telegram.GetChat(ctx, userID)
 	return chat, err == nil
-}
-
-// nameColors are Telegram's name colours 0 to 6; 7 to 20 are two- and
-// three-colour versions of them, shown here by their first colour.
-var nameColors = [7]string{"#e17076", "#faa774", "#a695e7", "#7bc862", "#6ec9cb", "#65aadd", "#ee7aae"}
-
-// nameColor is the colour of a name with accent colour id; "" without one.
-func nameColor(id *int) string {
-	if id == nil || *id < 0 || *id > 20 {
-		return ""
-	}
-	return nameColors[*id%7]
 }
 
 // emojiStatus is the custom emoji beside chat's name now; "" when there is

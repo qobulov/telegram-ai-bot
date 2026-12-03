@@ -9,7 +9,7 @@
   const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const texts = {
     uz: {
-      title: "Profil", id: "ID", language: "Til", premium: "Premium", phone: "Telefon", system: "Tizim",
+      title: "Profil", id: "ID", language: "Til", premium: "Premium", phone: "Telefon",
       location: "Joylashuv", locate: "Shahrimni aniqlash", locateHint: "Bosing, Telegram ruxsat so'raydi",
       locating: "Aniqlanmoqda…", relocate: "Yangilash uchun bosing", locateDenied: "Ruxsat berilmadi. Bosing va sozlamalarda yoqing",
       locateFailed: "Aniqlab bo'lmadi. Qayta urinib ko'ring",
@@ -36,7 +36,7 @@
       expired: "Sahifa eskirdi. Uni qaytadan oching.", failed: "Hozir ochib bo'lmadi.", retry: "Qayta urinish",
     },
     ru: {
-      title: "Профиль", id: "ID", language: "Язык", premium: "Premium", phone: "Телефон", system: "Система",
+      title: "Профиль", id: "ID", language: "Язык", premium: "Premium", phone: "Телефон",
       location: "Местоположение", locate: "Определить мой город", locateHint: "Нажмите, Telegram спросит разрешение",
       locating: "Определяем…", relocate: "Нажмите, чтобы обновить", locateDenied: "Доступ не дан. Нажмите и включите в настройках",
       locateFailed: "Не удалось определить. Попробуйте ещё раз",
@@ -65,7 +65,7 @@
       expired: "Страница устарела. Откройте её заново.", failed: "Сейчас не открылось.", retry: "Повторить",
     },
     en: {
-      title: "Profile", id: "ID", language: "Language", premium: "Premium", phone: "Phone", system: "System",
+      title: "Profile", id: "ID", language: "Language", premium: "Premium", phone: "Phone",
       location: "Location", locate: "Find my city", locateHint: "Tap, Telegram will ask for permission",
       locating: "Locating…", relocate: "Tap to update", locateDenied: "Access denied. Tap to allow it in settings",
       locateFailed: "Couldn't find it. Try again",
@@ -105,7 +105,6 @@
     birthday: '<path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1M2 21h20M7 8v3M12 8v3M17 8v3M7 4h.01M12 4h.01M17 4h.01"/>',
     phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
     premium: '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/>',
-    system: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/>',
     people: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   };
 
@@ -144,8 +143,6 @@
   function render(me) {
     const name = [me.first_name, me.last_name].filter(Boolean).join(" ");
     $("title").textContent = name || String(me.id);
-    // The page takes the colour of the viewer's name in Telegram.
-    if (/^#[0-9a-f]{6}$/i.test(me.color || "")) document.documentElement.style.setProperty("--accent", me.color);
     if (me.emoji_status) loadEmoji(me.emoji_status);
     $("initial").textContent = (name || "?").charAt(0).toUpperCase();
     if (me.photo_url) showPhoto(me.photo_url); else loadPhoto(me.id);
@@ -454,7 +451,6 @@
     if (me.birthday) tiles.append(birthdayTile(me.birthday));
     const phone = me.model_name || me.model;
     if (phone) tiles.append(tile({ icon: "phone", key: t.phone, value: phone, wide: true }));
-    if (me.os) tiles.append(tile({ icon: "system", key: t.system, value: me.os, wide: true }));
     if (me.owner) {
       const button = document.createElement("button");
       button.type = "button";

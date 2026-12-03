@@ -247,12 +247,12 @@ func (fakeEmojis) CustomEmoji(_ context.Context, id string, _ int64) ([]byte, bo
 	return []byte("RIFF\x00\x00\x00\x00WEBPVP8 "), id == "5368324170671202286", nil
 }
 
-// The viewer's name colour and live emoji status come with their profile,
+// The viewer's live emoji status comes with their profile,
 // an expired status does not, and the status's picture is served.
 func TestMeColorAndEmojiStatus(t *testing.T) {
 	_, _, got := postMe(t, meRequest{InitData: openedBy(member, testNow, "")})
-	if got["color"] != "#7bc862" || got["emoji_status"] != "5368324170671202286" {
-		t.Errorf("color = %v, emoji status = %v", got["color"], got["emoji_status"])
+	if got["emoji_status"] != "5368324170671202286" || got["color"] != nil || got["os"] != nil {
+		t.Errorf("emoji status = %v, color = %v, os = %v", got["emoji_status"], got["color"], got["os"])
 	}
 	if _, body, _ := postMe(t, meRequest{InitData: openedBy(owner, testNow, "")}); strings.Contains(body, "emoji_status") {
 		t.Errorf("an expired status is shown: %s", body)
