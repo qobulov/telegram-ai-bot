@@ -1,7 +1,8 @@
-// Package visits records where users open the bot's Mini Apps and games
-// from: the address and, when the IP databases know it, its town, region,
-// country and provider. Every app calls Recorder.See once it knows who is
-// asking, so that one user's place is known whichever app they open.
+// Package visits records where and on what users open the bot's Mini Apps
+// and games: the address and, when the IP databases know it, its town,
+// region, country and provider; and the device, only its platform, system,
+// model, Telegram version and time zone. Every app calls Recorder.See once
+// it knows who is asking, so that it is known whichever app they open.
 package visits
 
 import (
@@ -17,26 +18,28 @@ import (
 	"telegram-ai-bot/internal/storage"
 )
 
-// Store keeps the addresses users came from.
+// Store keeps the addresses and devices users came from.
 type Store interface {
 	SeeUserIP(ctx context.Context, userID int64, p storage.UserIP) error
+	SeeUserDevice(ctx context.Context, userID int64, d storage.UserDevice) error
 }
 
 // Locate tells where an address is.
 type Locate func(ip net.IP) (geoip.Location, bool)
 
-// recordEvery is how often one user's same address is written: the
+// recordEvery is how often one user's same address or device is written: the
 // database moves last_seen at most once an hour too, and a game sends a
 // request a tap.
 const recordEvery = time.Hour
 
-// keepSeen is how many user and address pairs are remembered before the
+// keepSeen is how many user and address or device pairs are remembered before the
 // old ones are let go.
 const keepSeen = 10_000
 
 type seenKey struct {
 	userID int64
-	ip     string
+	// what is the address, or "device " and the platform and model.
+	what string
 }
 
 // Recorder records visits. A nil Recorder records nothing.
@@ -59,12 +62,18 @@ func New(store Store, locate Locate, logger *slog.Logger) *Recorder {
 	return &Recorder{store: store, locate: locate, logger: logger, now: time.Now, seen: map[seenKey]time.Time{}}
 }
 
-// See records that userID made req. Private and local addresses are not
-// theirs on the internet and are skipped; a failure costs a log line only.
+// See records that userID made req. A failure costs a log line only.
 func (r *Recorder) See(ctx context.Context, userID int64, req *http.Request) {
 	if r == nil || userID <= 0 {
 		return
 	}
+	r.seeAddress(ctx, userID, req)
+	r.seeDevice(ctx, userID, req)
+}
+
+// seeAddress records where req came from. Private and local addresses are
+// not the user's on the internet and are skipped.
+func (r *Recorder) seeAddress(ctx context.Context, userID int64, req *http.Request) {
 	ip := ClientIP(req)
 	if ip == nil || ip.IsPrivate() || ip.IsLoopback() || ip.IsUnspecified() || ip.IsLinkLocalUnicast() {
 		return
@@ -80,6 +89,17 @@ func (r *Recorder) See(ctx context.Context, userID int64, req *http.Request) {
 	}
 	if err := r.store.SeeUserIP(ctx, userID, seen); err != nil {
 		r.logger.Error("could not record a user's address", "user_id", userID, "error", err)
+	}
+}
+
+// seeDevice records what req came from, when it tells anything.
+func (r *Recorder) seeDevice(ctx context.Context, userID int64, req *http.Request) {
+	d := device(req)
+	if d.Empty() || !r.due(seenKey{userID, "device " + d.Platform + " " + d.Model}) {
+		return
+	}
+	if err := r.store.SeeUserDevice(ctx, userID, d); err != nil {
+		r.logger.Error("could not record a user's device", "user_id", userID, "error", err)
 	}
 }
 

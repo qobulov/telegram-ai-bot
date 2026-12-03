@@ -107,6 +107,7 @@ func (f *fakeStore) SeeUserIP(_ context.Context, _ int64, p storage.UserIP) erro
 	f.addresses = append(f.addresses, p)
 	return nil
 }
+func (f *fakeStore) SeeUserDevice(context.Context, int64, storage.UserDevice) error { return nil }
 func (f *fakeStore) VoteCardPoll(_ context.Context, _ string, userID int64, choice int) error {
 	if f.pollVotes == nil {
 		f.pollVotes = map[int64]int{}

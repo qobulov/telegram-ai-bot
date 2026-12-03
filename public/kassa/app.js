@@ -83,7 +83,7 @@
   async function call(action, extra) {
     let res;
     try {
-      res = await fetch("/api/kassa", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...auth, action, ...extra }) });
+      res = await fetch("/api/kassa", { method: "POST", headers: { "Content-Type": "application/json", ...deviceHeaders() }, body: JSON.stringify({ ...auth, action, ...extra }) });
     } catch (_) { throw new Error("net"); }
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.error || "net");
@@ -445,3 +445,12 @@
   }
   start();
 })();
+
+// Only what tells the device apart: Telegram's platform and version and the
+// time zone; the server reads the rest from the User-Agent.
+function deviceHeaders() {
+  const app = (window.Telegram && window.Telegram.WebApp) || {};
+  let zone = "";
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) {}
+  return { "X-TG-Platform": app.platform || "", "X-TG-Version": app.version || "", "X-Time-Zone": zone };
+}

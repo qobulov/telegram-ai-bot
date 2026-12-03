@@ -18,7 +18,7 @@
   async function api(action, extra) {
     const res = await fetch("/api/farosat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...deviceHeaders() },
       body: JSON.stringify({ init_data: (tg && tg.initData) || "", group, action, ...extra }),
     });
     const body = await res.json().catch(() => ({}));
@@ -912,3 +912,12 @@
   }
   load(false);
 })();
+
+// Only what tells the device apart: Telegram's platform and version and the
+// time zone; the server reads the rest from the User-Agent.
+function deviceHeaders() {
+  const app = (window.Telegram && window.Telegram.WebApp) || {};
+  let zone = "";
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) {}
+  return { "X-TG-Platform": app.platform || "", "X-TG-Version": app.version || "", "X-Time-Zone": zone };
+}

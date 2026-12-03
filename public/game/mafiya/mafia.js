@@ -65,7 +65,7 @@
   async function api(action, extra) {
     const response = await fetch("/api/mafia", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...deviceHeaders() },
       body: JSON.stringify({ session, action, ...extra }),
     });
     const data = await response.json().catch(() => ({ error: "unavailable" }));
@@ -572,3 +572,12 @@
   if (!session) { fatal = "O'yinni Telegram'da oching: guruhga /mafia yozing va «Play» ni bosing."; render(); }
   else { render(); poll(); }
 })();
+
+// Only what tells the device apart: Telegram's platform and version and the
+// time zone; the server reads the rest from the User-Agent.
+function deviceHeaders() {
+  const app = (window.Telegram && window.Telegram.WebApp) || {};
+  let zone = "";
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) {}
+  return { "X-TG-Platform": app.platform || "", "X-TG-Version": app.version || "", "X-Time-Zone": zone };
+}

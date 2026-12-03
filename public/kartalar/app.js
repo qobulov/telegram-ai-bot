@@ -136,7 +136,7 @@
   async function api(action, extra) {
     const response = await fetch("/api/cards", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...deviceHeaders() },
       body: JSON.stringify({ init_data: tg.initData, action, ...extra }),
     });
     const data = await response.json().catch(() => ({ error: "unavailable" }));
@@ -4351,3 +4351,12 @@
   try { tg.setHeaderColor("#0b0a14"); tg.setBackgroundColor("#0b0a14"); } catch (_) { /* older clients */ }
   load();
 })();
+
+// Only what tells the device apart: Telegram's platform and version and the
+// time zone; the server reads the rest from the User-Agent.
+function deviceHeaders() {
+  const app = (window.Telegram && window.Telegram.WebApp) || {};
+  let zone = "";
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) {}
+  return { "X-TG-Platform": app.platform || "", "X-TG-Version": app.version || "", "X-Time-Zone": zone };
+}

@@ -86,7 +86,7 @@
   async function api(body) {
     const response = await fetch("/api/raid", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...deviceHeaders() },
       body: JSON.stringify({ session, solo, ...body }),
     });
     const data = await response.json().catch(() => ({ error: "unavailable" }));
@@ -911,3 +911,12 @@
     setInterval(() => { if (performance.now() - polled > 5000) poll(); }, 1000);
   }
 })();
+
+// Only what tells the device apart: Telegram's platform and version and the
+// time zone; the server reads the rest from the User-Agent.
+function deviceHeaders() {
+  const app = (window.Telegram && window.Telegram.WebApp) || {};
+  let zone = "";
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) {}
+  return { "X-TG-Platform": app.platform || "", "X-TG-Version": app.version || "", "X-Time-Zone": zone };
+}
