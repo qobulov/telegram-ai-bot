@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"slices"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"telegram-ai-bot/internal/geoip"
 	"telegram-ai-bot/internal/miniapp"
 	"telegram-ai-bot/internal/storage"
 	"telegram-ai-bot/internal/telegram"
@@ -21,6 +23,7 @@ import (
 // Store keeps Kartalar for the Mini App.
 type Store interface {
 	CatalogStore
+	SeeCardPlayerIP(ctx context.Context, userID int64, p storage.PlayerIP) error
 	VoteCardPoll(ctx context.Context, poll string, userID int64, choice int) error
 	CardPollTally(ctx context.Context, poll string, userID int64, options int) ([]int, int, error)
 	CardCatalog(ctx context.Context) ([]storage.Card, error)
@@ -119,6 +122,9 @@ type Options struct {
 	// Unlimited reports a player the game's daily limits do not bind, the
 	// bot's owners, as they asked on 2026-11-24; nil binds everyone.
 	Unlimited func(userID int64) bool
+	// Locate tells where an address is, for the player's profile; nil
+	// records the address alone.
+	Locate func(ip net.IP) (geoip.Location, bool)
 }
 
 // unlimited reports whether userID plays without the daily limits.
@@ -401,6 +407,7 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 	ctx := r.Context()
 	switch req.Action {
 	case "state":
+		h.seeAddress(ctx, opened.User.ID, r)
 		return h.state(ctx, opened.User)
 	case "events":
 		return h.events(ctx, opened.User)

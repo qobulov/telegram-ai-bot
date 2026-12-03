@@ -5,11 +5,15 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"os"
+	"path/filepath"
+	"time"
 
 	"telegram-ai-bot/internal/cards"
 	"telegram-ai-bot/internal/config"
 	"telegram-ai-bot/internal/farosat"
 	"telegram-ai-bot/internal/game"
+	"telegram-ai-bot/internal/geoip"
 	"telegram-ai-bot/internal/kassa"
 	"telegram-ai-bot/internal/mafia"
 	"telegram-ai-bot/internal/miniapp"
@@ -111,7 +115,7 @@ func NewCards(ctx context.Context, cfg config.Config, logger *slog.Logger) (*End
 		return err
 	}
 	handler := cards.NewHandler(cards.Options{BotToken: cfg.TelegramToken, Store: store, Logger: logger, Notify: notify, Invoices: client,
-		Unlimited: func(userID int64) bool { return cfg.OwnerIDs[userID] }})
+		Unlimited: func(userID int64) bool { return cfg.OwnerIDs[userID] }, Locate: loadLocator(logger).Lookup})
 	return &Endpoint{Handler: handler, Close: store.Close}, nil
 }
 
@@ -265,4 +269,16 @@ func NewMafia(ctx context.Context, cfg config.Config, logger *slog.Logger) (*End
 	client := telegram.NewClient(telegram.Options{Token: cfg.TelegramToken, BaseURL: cfg.TelegramAPIURL, Logger: logger})
 	handler := mafia.NewHandler(mafia.Options{Sessions: sessions, Store: store, Telegram: client, Logger: logger})
 	return &Endpoint{Handler: handler, Close: store.Close}, nil
+}
+
+// loadLocator fetches the IP databases into the temporary directory in the
+// background: about 70 MB that the image does not carry. Until they are in,
+// or if they never come, players' addresses are recorded without where
+// they are.
+func loadLocator(logger *slog.Logger) *geoip.Locator {
+	dir := filepath.Join(os.TempDir(), "geoip")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		logger.Error("could not make the IP databases' directory", "error", err)
+	}
+	return geoip.Load(context.Background(), &http.Client{Timeout: 5 * time.Minute}, dir, time.Now(), logger)
 }

@@ -5,6 +5,7 @@ go 1.27.0
 require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/ledongthuc/pdf v0.0.0-20261020125853-5e46805f718e
+	github.com/oschwald/maxminddb-golang v1.13.1
 	github.com/richardlehane/mscfb v1.0.9
 	golang.org/x/image v0.48.0
 	golang.org/x/text v0.44.0
