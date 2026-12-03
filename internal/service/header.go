@@ -130,7 +130,39 @@ func (s *Service) profileLine(ctx context.Context, in incoming, rules []storage.
 	if name := s.callName(ctx, in); name != "" && s.addressFor(rules, in) == "" {
 		lines = append(lines, `[In every chat, the person writing is to be called "`+inQuotes(name)+`".]`)
 	}
+	if place := s.placeOf(ctx, in); place != "" {
+		lines = append(lines, `[The person writing is roughly in "`+inQuotes(place)+`", judged from where they last opened the cards app. When they ask about the weather, the time or anything local without naming a place, answer for this place, passing its town to get_weather. Do not bring it up otherwise. You do not know their IP address or any address of theirs: never give or guess one.]`)
+	}
 	return strings.Join(lines, "\n")
+}
+
+// PlaceBook tells roughly where a person is: a town, region and country,
+// never an address.
+type PlaceBook interface {
+	UserPlace(ctx context.Context, userID int64) (storage.UserPlace, bool, error)
+}
+
+// placeOf is where the person writing is, as "town, region, country" with
+// the parts known, or "" when it is not known or cannot be read.
+func (s *Service) placeOf(ctx context.Context, in incoming) string {
+	if s.opts.Places == nil {
+		return ""
+	}
+	p, ok, err := s.opts.Places.UserPlace(ctx, in.userID)
+	if err != nil {
+		s.opts.Logger.Warn("could not read where a person is", "user_id", in.userID, "error", err)
+		return ""
+	}
+	if !ok {
+		return ""
+	}
+	var parts []string
+	for _, part := range []string{p.City, p.Region, p.Country} {
+		if part != "" && !slices.Contains(parts, part) {
+			parts = append(parts, oneLine(part))
+		}
+	}
+	return strings.Join(parts, ", ")
 }
 
 // callName is the name the person writing asked to be called, "" when they

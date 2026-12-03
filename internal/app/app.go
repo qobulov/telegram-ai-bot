@@ -363,6 +363,7 @@ func NewService(cfg config.Config, store *storage.Store, bot Bot, mode Mode, log
 		WarnList:        store,
 		LinkMaker:       bot.Client,
 		Profiles:        store,
+		Places:          store,
 		Exchanges:       store,
 		MemberCount:     bot.Client,
 		Bots:            store,

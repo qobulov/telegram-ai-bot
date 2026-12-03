@@ -94,3 +94,26 @@ func TestUserIPWritesAreThrottled(t *testing.T) {
 		t.Errorf("later: city %q, last_seen unmoved %v", city, fresh)
 	}
 }
+
+// Where a user is comes from their latest located address, a month at most,
+// and never carries the address.
+func TestUserPlace(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	if _, ok, err := store.UserPlace(ctx, 1); err != nil || ok {
+		t.Fatalf("unknown user: ok %v, %v", ok, err)
+	}
+	if err := store.SeeCardPlayerIP(ctx, 1, tashkentIP); err != nil {
+		t.Fatal(err)
+	}
+	p, ok, err := store.UserPlace(ctx, 1)
+	if err != nil || !ok || p != (UserPlace{City: "Tashkent", Region: "Tashkent", Country: "Uzbekistan"}) {
+		t.Errorf("place = %+v, %v, %v", p, ok, err)
+	}
+	if _, err := store.pool.Exec(ctx, `UPDATE user_ips SET last_seen = now() - interval '40 days'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, _ := store.UserPlace(ctx, 1); ok {
+		t.Error("a place last seen 40 days ago is still given")
+	}
+}

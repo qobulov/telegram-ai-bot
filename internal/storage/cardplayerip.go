@@ -2,8 +2,11 @@ package storage
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // PlayerIP is an address a user opened the cards app from and where it is;
@@ -82,4 +85,33 @@ func (s *Store) CardPlayerIPs(ctx context.Context, userID int64) ([]PlayerIP, er
 		out = append(out, p)
 	}
 	return out, rows.Err()
+}
+
+// UserPlace is roughly where a user is: the town, region and country of the
+// address they last opened the cards app from. The address itself is never
+// part of it, so that nothing reading it can tell anyone their IP.
+type UserPlace struct {
+	City, Region, Country string
+}
+
+// placeFresh is how long where a user last opened the cards app from is
+// taken as where they are.
+const placeFresh = 30 * 24 * time.Hour
+
+// UserPlace gives where userID is, from the address they last opened the
+// cards app from within placeFresh; false when it is not known.
+func (s *Store) UserPlace(ctx context.Context, userID int64) (UserPlace, bool, error) {
+	var p UserPlace
+	err := s.pool.QueryRow(ctx, `
+		SELECT coalesce(city, ''), coalesce(region, ''), coalesce(country, '')
+		FROM user_locations
+		WHERE user_id = $1 AND last_seen > $2 AND located_at IS NOT NULL`,
+		userID, time.Now().Add(-placeFresh)).Scan(&p.City, &p.Region, &p.Country)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return UserPlace{}, false, nil
+	}
+	if err != nil {
+		return UserPlace{}, false, fmt.Errorf("storage: read where a user is: %w", err)
+	}
+	return p, p.City != "" || p.Country != "", nil
 }

@@ -646,3 +646,32 @@ func TestNewMembersAreWelcomed(t *testing.T) {
 		t.Errorf("a group without a welcome sent %+v", sent)
 	}
 }
+
+type fakePlaces map[int64]storage.UserPlace
+
+func (f fakePlaces) UserPlace(_ context.Context, userID int64) (storage.UserPlace, bool, error) {
+	p, ok := f[userID]
+	return p, ok, nil
+}
+
+// Where a person is reaches their own turns, for the weather, as a town and
+// country only; no one else's turn carries it.
+func TestPlaceReachesThePersonsTurns(t *testing.T) {
+	f := newFixture()
+	f.opts.Places = fakePlaces{userID: {City: "Samarkand", Region: "Samarkand", Country: "Uzbekistan"}}
+	other := groupMessage("Mira, havo qanday")
+	other.From = &telegram.User{ID: 4242, FirstName: "Ann"}
+
+	f.run(inGroup(groupMessage("Mira, havo qanday")), inGroup(other))
+
+	calls := f.replier.recorded()
+	if len(calls) != 2 {
+		t.Fatalf("model calls = %d", len(calls))
+	}
+	if !strings.Contains(calls[0].req.Context, `roughly in "Samarkand, Uzbekistan"`) || !strings.Contains(calls[0].req.Context, "get_weather") {
+		t.Errorf("context = %q", calls[0].req.Context)
+	}
+	if strings.Contains(calls[1].req.Context, "Samarkand") {
+		t.Errorf("another member's turn carries the place: %q", calls[1].req.Context)
+	}
+}
