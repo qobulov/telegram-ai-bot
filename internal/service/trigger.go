@@ -145,6 +145,7 @@ var ownCommands = map[string]bool{
 	"/toprep": true, "/cleanservice": true, "/antispam": true, "/weekawards": true,
 	"/ignore": true, "/unignore": true,
 	"/ship": true, "/shipme": true,
+	"/oqsoqollar": true, "/burjlar": true, "/sovgalar": true,
 	"/farosat": true, "/topfarosat": true, "/elita": true,
 }
 

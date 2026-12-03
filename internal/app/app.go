@@ -352,6 +352,8 @@ func NewService(cfg config.Config, store *storage.Store, bot Bot, mode Mode, log
 		Roster:          store,
 		Invites:         store,
 		Words:           store,
+		Showcase:        store,
+		ProfileReader:   bot.Client,
 		Teams:           store,
 		Ranks:           store,
 		BanList:         store,
