@@ -133,6 +133,9 @@ func (s *Service) profileLine(ctx context.Context, in incoming, rules []storage.
 	if place := s.placeOf(ctx, in); place != "" {
 		lines = append(lines, `[The person writing is roughly in "`+inQuotes(place)+`", judged from where they last opened one of the bot's apps or games. When they ask about the weather, the time or anything local without naming a place, answer for this place, passing its town to get_weather. Do not bring it up otherwise. You do not know their IP address or any address of theirs: never give or guess one.]`)
 	}
+	if device := s.deviceOf(ctx, in); device != "" {
+		lines = append(lines, `[The person writing last opened one of the bot's apps or games on "`+inQuotes(device)+`". Use it when they ask about their phone or device, or for advice that depends on it; do not bring it up otherwise.]`)
+	}
 	return strings.Join(lines, "\n")
 }
 
@@ -159,6 +162,34 @@ func (s *Service) placeOf(ctx context.Context, in incoming) string {
 	var parts []string
 	for _, part := range []string{p.City, p.Region, p.Country} {
 		if part != "" && !slices.Contains(parts, part) {
+			parts = append(parts, oneLine(part))
+		}
+	}
+	return strings.Join(parts, ", ")
+}
+
+// DeviceBook tells what device a person last opened the bot's apps on.
+type DeviceBook interface {
+	UserDevice(ctx context.Context, userID int64) (storage.UserDevice, bool, error)
+}
+
+// deviceOf is the device of the person writing, as "model, system", or ""
+// when it is not known or cannot be read.
+func (s *Service) deviceOf(ctx context.Context, in incoming) string {
+	if s.opts.Devices == nil {
+		return ""
+	}
+	d, ok, err := s.opts.Devices.UserDevice(ctx, in.userID)
+	if err != nil {
+		s.opts.Logger.Warn("could not read a person's device", "user_id", in.userID, "error", err)
+		return ""
+	}
+	if !ok {
+		return ""
+	}
+	var parts []string
+	for _, part := range []string{d.Model, d.OS} {
+		if part != "" {
 			parts = append(parts, oneLine(part))
 		}
 	}

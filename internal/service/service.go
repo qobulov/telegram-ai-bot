@@ -166,6 +166,9 @@ type Options struct {
 	// opened one of the bot's apps or games, for the weather and local
 	// questions; nil tells nothing. It never holds their address.
 	Places PlaceBook
+	// Devices tells what device each person last opened one of the bot's
+	// apps or games on: its model and system; nil tells nothing.
+	Devices DeviceBook
 	// Exchanges reads a person's talks with the bot in other chats, and
 	// MemberCount how many members a group has: together they let a chat
 	// that only the person and the bot can read recall those talks.

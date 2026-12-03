@@ -29,3 +29,25 @@ func TestSeeUserDevice(t *testing.T) {
 		t.Errorf("rows = %d, android os = %q", rows, os)
 	}
 }
+
+// The device last used is the one told, and no device is none.
+func TestUserDevice(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	if _, ok, err := store.UserDevice(ctx, 9107); err != nil || ok {
+		t.Fatalf("no device: ok=%v err=%v", ok, err)
+	}
+	if err := store.SeeUserDevice(ctx, 9107, UserDevice{Platform: "tdesktop", OS: "Windows"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.pool.Exec(ctx, `UPDATE user_devices SET last_seen = now() - interval '1 day' WHERE user_id = 9107`); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SeeUserDevice(ctx, 9107, UserDevice{Platform: "android", Model: "Samsung SM-A546E", OS: "Android 14"}); err != nil {
+		t.Fatal(err)
+	}
+	d, ok, err := store.UserDevice(ctx, 9107)
+	if err != nil || !ok || d.Model != "Samsung SM-A546E" {
+		t.Errorf("device = %+v, %v, %v", d, ok, err)
+	}
+}

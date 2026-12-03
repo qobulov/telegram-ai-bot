@@ -675,3 +675,31 @@ func TestPlaceReachesThePersonsTurns(t *testing.T) {
 		t.Errorf("another member's turn carries the place: %q", calls[1].req.Context)
 	}
 }
+
+type fakeDevices map[int64]storage.UserDevice
+
+func (f fakeDevices) UserDevice(_ context.Context, userID int64) (storage.UserDevice, bool, error) {
+	d, ok := f[userID]
+	return d, ok, nil
+}
+
+// A person's device reaches their own turns as its model and system only.
+func TestDeviceReachesThePersonsTurns(t *testing.T) {
+	f := newFixture()
+	f.opts.Devices = fakeDevices{userID: {Platform: "android", Model: "Samsung SM-A546E", OS: "Android 14", AppVersion: "8.0", TimeZone: "Europe/Berlin"}}
+	other := groupMessage("Mira, telefonim qanaqa")
+	other.From = &telegram.User{ID: 4242, FirstName: "Ann"}
+
+	f.run(inGroup(groupMessage("Mira, telefonim qanaqa")), inGroup(other))
+
+	calls := f.replier.recorded()
+	if len(calls) != 2 {
+		t.Fatalf("model calls = %d", len(calls))
+	}
+	if !strings.Contains(calls[0].req.Context, `on "Samsung SM-A546E, Android 14"`) || strings.Contains(calls[0].req.Context, "Europe/Berlin") {
+		t.Errorf("context = %q", calls[0].req.Context)
+	}
+	if strings.Contains(calls[1].req.Context, "Samsung") {
+		t.Errorf("another member's turn carries the device: %q", calls[1].req.Context)
+	}
+}

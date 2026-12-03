@@ -2,7 +2,11 @@ package storage
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // UserDevice is a device a user opened one of the bot's apps on: only what
@@ -41,4 +45,24 @@ func (s *Store) SeeUserDevice(ctx context.Context, userID int64, d UserDevice) e
 		return fmt.Errorf("storage: record a user's device: %w", err)
 	}
 	return nil
+}
+
+// UserDevice is the device userID last opened one of the bot's apps on
+// within 30 days, false when none is known.
+func (s *Store) UserDevice(ctx context.Context, userID int64) (UserDevice, bool, error) {
+	var d UserDevice
+	err := s.pool.QueryRow(ctx, `
+		SELECT platform, model, os, app_version, time_zone
+		FROM user_devices
+		WHERE user_id = $1 AND last_seen > $2
+		ORDER BY last_seen DESC
+		LIMIT 1`,
+		userID, time.Now().Add(-placeFresh)).Scan(&d.Platform, &d.Model, &d.OS, &d.AppVersion, &d.TimeZone)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return UserDevice{}, false, nil
+	}
+	if err != nil {
+		return UserDevice{}, false, fmt.Errorf("storage: read a user's device: %w", err)
+	}
+	return d, d.Model != "" || d.OS != "", nil
 }
