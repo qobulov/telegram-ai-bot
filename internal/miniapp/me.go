@@ -38,6 +38,7 @@ type PeopleStore interface {
 	SetUserLocation(ctx context.Context, userID int64, l storage.UserLocation) error
 	UserLocation(ctx context.Context, userID int64) (storage.UserLocation, bool, error)
 	SeeUserName(ctx context.Context, userID int64, n storage.UserName) error
+	KeptUserName(ctx context.Context, userID int64) (storage.UserName, bool, error)
 }
 
 // MeOptions configures the handler of two Mini Apps: public/me shows
@@ -232,6 +233,9 @@ type profile struct {
 	Username  string    `json:"username,omitempty"`
 	Bio       string    `json:"bio,omitempty"`
 	Birthday  *birthday `json:"birthday,omitempty"`
+	// Kept marks a profile Telegram did not give, of the name the bot kept
+	// when the person opened an app: no bio or birthday comes with it.
+	Kept bool `json:"kept,omitempty"`
 }
 
 // birthday is a birthday as the pages show it; Year is 0 when not given.
@@ -586,6 +590,13 @@ func (h *meHandler) person(ctx context.Context, userID int64) (any, failure) {
 					h.opts.Logger.Warn("profile page could not keep a birthday", "user_id", userID, "error", err)
 				}
 			}
+		}
+	}
+	if view.Profile.FirstName == "" && view.Profile.Username == "" {
+		if n, ok, err := h.opts.Store.KeptUserName(ctx, userID); err != nil {
+			h.opts.Logger.Warn("profile page could not read a kept name", "user_id", userID, "error", err)
+		} else if ok {
+			view.Profile = profile{FirstName: n.FirstName, LastName: n.LastName, Username: n.Username, Kept: true}
 		}
 	}
 	if view.Profile.Birthday == nil {

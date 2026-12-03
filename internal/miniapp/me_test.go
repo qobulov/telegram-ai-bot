@@ -3,6 +3,7 @@ package miniapp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -36,6 +37,11 @@ func (fakePeople) People(_ context.Context, q storage.PeopleQuery) ([]storage.Pe
 
 // fakePeople keeps the names Telegram tells of.
 var keptNames = map[int64]storage.UserName{}
+
+// fakePeople kept the name of user 72 alone, from an app they opened.
+func (fakePeople) KeptUserName(_ context.Context, userID int64) (storage.UserName, bool, error) {
+	return storage.UserName{FirstName: "Asadbek"}, userID == 72, nil
+}
 
 func (fakePeople) SeeUserName(_ context.Context, userID int64, n storage.UserName) error {
 	keptNames[userID] = n
@@ -82,6 +88,9 @@ type profileTelegram struct{}
 
 // GetChat shows the member's birthday alone: everyone else hides theirs.
 func (profileTelegram) GetChat(_ context.Context, chatID int64) (telegram.Chat, error) {
+	if chatID == 72 {
+		return telegram.Chat{}, errors.New("Bad Request: chat not found")
+	}
 	chat := telegram.Chat{ID: chatID, FirstName: "Bek", LastName: "Karimov", Username: "bek", Bio: "salom"}
 	if chatID == member {
 		chat.Birthdate = &telegram.Birthdate{Day: 14, Month: 3}
@@ -311,5 +320,19 @@ func TestColorOf(t *testing.T) {
 		if got := colorOf(telegram.Chat{AccentColorID: c.name, ProfileAccentColorID: c.profile}); got != c.want {
 			t.Errorf("colorOf(%v, %v) = %q, want %q", c.name, c.profile, got, c.want)
 		}
+	}
+}
+
+// Someone Telegram tells nothing of, who never wrote to the bot, is shown by
+// the name kept when they opened an app, marked as such.
+func TestMePersonKeptName(t *testing.T) {
+	_, _, got := postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), People: true, User: "72"})
+	p, _ := got["profile"].(map[string]any)
+	if p["first_name"] != "Asadbek" || p["kept"] != true || p["bio"] != nil {
+		t.Errorf("profile = %v", got["profile"])
+	}
+	_, _, got = postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), People: true, User: "70"})
+	if p, _ := got["profile"].(map[string]any); p["first_name"] != "Bek" || p["kept"] != nil {
+		t.Errorf("a profile Telegram gave = %v", got["profile"])
 	}
 }

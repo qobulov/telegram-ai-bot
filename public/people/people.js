@@ -20,7 +20,7 @@
       linked: (n) => `yana ${n} ta akkaunt (bir odam)`,
       profileTitle: "Telegram profili", linksTitle: "Boshqa akkauntlar (bir odam)",
       devicesTitle: "Qurilmalar", ipsTitle: "IP va tarmoq", locationTitle: "Joylashuv (o'zi ulashgan)",
-      noProfile: "Telegram profilini bermadi (botga yozmagan)", unknown: "Ma'lum emas",
+      noProfile: "Telegram profilini bermadi (botga yozmagan)", kept: "Ilovani ochgandagi ism; Telegram profilini bermadi (botga yozmagan)", unknown: "Ma'lum emas",
       openMap: "🗺 Xaritada ochish", retry: "Qayta urinish",
       expired: "Sahifa eskirdi. Uni qaytadan oching.", failed: "Hozir ochib bo'lmadi.",
       yesterday: "Kecha",
@@ -34,7 +34,7 @@
       linked: (n) => `ещё ${n} аккаунт (один человек)`,
       profileTitle: "Профиль Telegram", linksTitle: "Другие аккаунты (один человек)",
       devicesTitle: "Устройства", ipsTitle: "IP и сеть", locationTitle: "Местоположение (поделился сам)",
-      noProfile: "Профиль Telegram недоступен (не писал боту)", unknown: "Неизвестно",
+      noProfile: "Профиль Telegram недоступен (не писал боту)", kept: "Имя из приложения; профиль Telegram недоступен (не писал боту)", unknown: "Неизвестно",
       openMap: "🗺 Открыть на карте", retry: "Повторить",
       expired: "Страница устарела. Откройте её заново.", failed: "Сейчас не удалось открыть.",
       yesterday: "Вчера",
@@ -225,6 +225,7 @@
     addLongFact(facts, t.f.bio, profile.bio);
     addFact(facts, t.f.birthday, birthday(profile.birthday));
     if (!name) addFact(facts, "", t.noProfile);
+    else if (profile.kept) addFact(facts, "", t.kept);
 
     const links = data.links || [];
     const linkList = $("links");

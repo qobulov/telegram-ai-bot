@@ -2,7 +2,10 @@ package storage
 
 import (
 	"context"
+	"errors"
 	"fmt"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // UserName is a person's name and username as Telegram gives them.
@@ -27,4 +30,21 @@ func (s *Store) SeeUserName(ctx context.Context, userID int64, n UserName) error
 		return fmt.Errorf("storage: see user name: %w", err)
 	}
 	return nil
+}
+
+// KeptUserName is the name last kept of userID, from a Mini App or Telegram;
+// ok is false when none was.
+func (s *Store) KeptUserName(ctx context.Context, userID int64) (UserName, bool, error) {
+	var n UserName
+	err := s.pool.QueryRow(ctx, `
+		SELECT coalesce(first_name, ''), coalesce(last_name, ''), coalesce(username, '')
+		FROM users WHERE telegram_id = $1 AND (coalesce(first_name, '') <> '' OR coalesce(username, '') <> '')`,
+		userID).Scan(&n.FirstName, &n.LastName, &n.Username)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return UserName{}, false, nil
+	}
+	if err != nil {
+		return UserName{}, false, fmt.Errorf("storage: read a kept user name: %w", err)
+	}
+	return n, true, nil
 }

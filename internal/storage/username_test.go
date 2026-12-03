@@ -29,4 +29,10 @@ func TestUserNameNamesPeople(t *testing.T) {
 	if found, _ := store.People(ctx, PeopleQuery{Text: "503", Limit: 10}); len(found) != 1 || found[0].Name != "Ali" || found[0].Username != "" {
 		t.Errorf("after a change = %+v", found)
 	}
+	if n, ok, err := store.KeptUserName(ctx, 503); err != nil || !ok || n.FirstName != "Ali" {
+		t.Errorf("kept name = %+v, %v, %v", n, ok, err)
+	}
+	if _, ok, err := store.KeptUserName(ctx, 504); err != nil || ok {
+		t.Errorf("a name no one kept = %v, %v", ok, err)
+	}
 }
