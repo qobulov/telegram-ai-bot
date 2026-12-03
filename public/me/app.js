@@ -291,11 +291,11 @@
     let last = 0;
     for (const e of data.elders) {
       if (e.place > last + 1) rows.push(gap());
-      rows.push(rankRow(e.place, e.name, "~" + monthYear(e.since), e.me));
+      rows.push(rankRow(e.place, e.name, accountAge(e.since), e.me, "~" + monthYear(e.since)));
       last = e.place;
     }
     if (data.newest && !data.elders.some((e) => e.place === data.newest.place)) {
-      rows.push(gap(), rankRow(data.newest.place, data.newest.name, "~" + monthYear(data.newest.since), data.newest.me, t.newest));
+      rows.push(gap(), rankRow(data.newest.place, data.newest.name, accountAge(data.newest.since), data.newest.me, `${t.newest} · ~${monthYear(data.newest.since)}`));
     }
     return rows;
   }
@@ -306,6 +306,14 @@
     d.setAttribute("aria-hidden", "true");
     d.textContent = "···";
     return d;
+  }
+
+  // accountAge is how long an account made in the month since (YYYY-MM)
+  // has been on Telegram: "12 yil 8 oy".
+  function accountAge(since) {
+    const [y, m] = since.split("-").map(Number);
+    const now = new Date();
+    return span((now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m));
   }
 
   function monthYear(since) {
