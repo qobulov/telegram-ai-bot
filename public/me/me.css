@@ -1,150 +1,153 @@
-/* The profile card: a dark collectible card on the page's own theme, gold
-   for Telegram Premium. Only transform and opacity move, and one rim turns,
-   paused when the page is hidden or motion is reduced: the Kartalar app
-   heated phones with heavier effects. */
+/* The profile page: soft, raised cards in the viewer's own Telegram theme,
+   a slow aurora behind, and motion that tells what arrives. Everything moving
+   stops under prefers-reduced-motion and shows its final state. */
+
 :root {
-  --tier: #7c3aed;
-  --card-bg: #15132b;
-  --card-bg2: #1e1b3a;
-  --card-text: #eef0ff;
-  --card-hint: #a3a7c2;
-  --tile: rgba(255, 255, 255, 0.06);
-  --tile-line: rgba(255, 255, 255, 0.09);
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --display: "Russo One", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --glow: color-mix(in srgb, var(--accent) 38%, transparent);
+  --soft: color-mix(in srgb, var(--accent) 12%, var(--card));
+  --raise: 0 1px 0 color-mix(in srgb, var(--text) 7%, transparent) inset,
+           0 10px 28px -12px color-mix(in srgb, var(--accent) 45%, transparent),
+           0 2px 6px -2px rgba(0, 0, 0, .12);
+  --gold: #f5b400;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
 }
-.premium { --tier: #ffc53d; }
+
+body { overflow-x: hidden; }
 
 /* Fullscreen: Telegram's own buttons sit over the top of the page. */
-main {
-  padding-top: calc(16px + var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
-  padding-bottom: calc(24px + var(--tg-safe-area-inset-bottom, 0px) + env(safe-area-inset-bottom));
-}
-
-/* Loading */
-.skeleton { display: grid; justify-items: center; gap: 12px; padding: 32px 0; }
-.sk-avatar, .sk-line { background: var(--track); animation: pulse 1.2s ease-in-out infinite; }
-.sk-avatar { width: 96px; height: 96px; border-radius: 50%; }
-.sk-line { width: 60%; height: 18px; border-radius: 9px; }
-.sk-line.short { width: 35%; }
-@keyframes pulse { 50% { opacity: 0.45; } }
-
-/* The card and its turning rim */
-.pcard {
+main.me {
   position: relative;
-  border-radius: 24px;
-  padding: 2px;
-  isolation: isolate;
-  overflow: hidden;
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition: transform 0.5s var(--ease-out);
-  animation: arrive 0.6s var(--ease-out) backwards;
-  box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--tier) 70%, transparent);
+  z-index: 1;
+  padding-top: calc(20px + var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
+  padding-bottom: calc(28px + var(--tg-safe-area-inset-bottom, 0px) + env(safe-area-inset-bottom));
 }
-.pcard.tilting { transition: transform 0.08s linear; }
-.pcard-rim {
-  position: absolute;
-  inset: -60%;
-  z-index: -1;
-  background: conic-gradient(from 0deg, var(--tier), #f43f5e, #22d3ee, var(--tier), #a78bfa, var(--tier));
-  animation: turn 9s linear infinite;
-  will-change: transform;
-}
-.pcard-body {
-  position: relative;
-  border-radius: 22px;
-  padding: 24px 16px 16px;
-  color: var(--card-text);
-  background:
-    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tier) 30%, transparent), transparent 60%),
-    linear-gradient(170deg, var(--card-bg2), var(--card-bg));
-  overflow: hidden;
-}
-.pcard-shine {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.16) 50%, transparent 65%);
-  transform: translateX(-120%);
-  animation: sweep 1.4s 0.5s var(--ease-out) both;
-}
-@keyframes turn { to { transform: rotate(1turn); } }
-@keyframes sweep { to { transform: translateX(120%); } }
-@keyframes arrive { from { opacity: 0; transform: translateY(16px) scale(0.97); } }
 
-/* Pieces come in one after another; --i is set by app.js. */
-.rise { animation: rise 0.5s var(--ease-out) both; animation-delay: calc(0.12s + var(--i, 0) * 60ms); }
-@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+/* Aurora: three blurred blobs of the accent colour drifting slowly. */
+.aurora { position: fixed; inset: 0 0 auto 0; height: 340px; overflow: hidden; z-index: 0; pointer-events: none; }
+.aurora span {
+  position: absolute; width: 260px; height: 260px; border-radius: 50%;
+  background: var(--glow); filter: blur(60px); opacity: .7;
+  animation: drift 14s ease-in-out infinite alternate;
+}
+.aurora span:nth-child(1) { left: -60px; top: -80px; }
+.aurora span:nth-child(2) { right: -70px; top: -40px; animation-duration: 18s; animation-delay: -6s;
+  background: color-mix(in srgb, var(--link) 30%, transparent); }
+.aurora span:nth-child(3) { left: 30%; top: 60px; width: 200px; height: 200px; animation-duration: 22s; animation-delay: -11s; opacity: .45; }
+@keyframes drift { to { transform: translate3d(40px, 30px, 0) scale(1.15); } }
 
-/* Who */
-.who { display: grid; justify-items: center; text-align: center; gap: 6px; }
+/* Hero */
+.hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; margin-bottom: 18px; }
 .ring {
-  width: 112px;
-  height: 112px;
-  border-radius: 50%;
-  padding: 4px;
-  background: conic-gradient(var(--tier), color-mix(in srgb, var(--tier) 30%, #fff), var(--tier));
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.04), 0 0 28px color-mix(in srgb, var(--tier) 55%, transparent);
+  position: relative; width: 118px; height: 118px; padding: 5px; border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--accent), var(--link), color-mix(in srgb, var(--accent) 30%, var(--card)), var(--accent));
+  animation: spin 9s linear infinite;
+  box-shadow: 0 12px 30px -10px var(--glow);
 }
-.avatar { width: 104px; height: 104px; border-radius: 50%; object-fit: cover; display: block; background: var(--card-bg); }
-.initial { display: grid; place-items: center; font: 42px var(--display); color: #fff; background: linear-gradient(135deg, var(--tier), #f43f5e); }
-.name { margin: 10px 0 0; font: 24px/1.15 var(--display); letter-spacing: 0.3px; overflow-wrap: anywhere; }
-.handle { margin: 0; color: var(--card-hint); font-size: 14px; }
-.badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
-.badges:empty { display: none; }
-.badge {
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--card-text);
-  background: var(--tile);
-  border: 1px solid var(--tile-line);
+.ring.premium { background: conic-gradient(from 0deg, var(--gold), #ff8a00, #ffd76a, var(--gold)); }
+.ring > .avatar { animation: spin 9s linear infinite reverse; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.avatar {
+  display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
+  border: 4px solid var(--bg); background: var(--track);
 }
-.badge.gold { color: #1b1300; background: linear-gradient(135deg, #ffe08a, #ffb627); border: 0; }
-
-/* The profile's facts, one tile each */
-.facts { margin: 20px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.fact {
-  display: grid;
-  gap: 4px;
-  align-content: start;
-  min-width: 0;
-  min-height: 64px;
-  padding: 12px;
-  border-radius: 16px;
-  background: var(--tile);
-  border: 1px solid var(--tile-line);
+.initial { display: grid; place-items: center; font-size: 42px; font-weight: 700; color: var(--accent-text); background: var(--accent); }
+.star {
+  position: absolute; right: 2px; bottom: 4px; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--gold); border: 3px solid var(--bg);
+  animation: pop .6s var(--spring) .5s both;
 }
-.fact.wide { grid-column: 1 / -1; }
-.fact dt { font-size: 12px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--card-hint); }
-.fact dd { margin: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
-.fact.copy { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.15s var(--ease-out); }
-.fact.copy:active { transform: scale(0.97); }
-.fact.copy dd::after { content: " ⧉"; color: var(--card-hint); font-weight: 400; }
-.fact:focus-visible, .people-link:focus-visible { outline: 2px solid var(--tier); outline-offset: 3px; }
+.star svg { width: 17px; height: 17px; fill: #fff; }
+.name { margin: 6px 0 0; font-size: 26px; font-weight: 800; letter-spacing: -.01em; }
+.handle {
+  border: 0; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  background: var(--soft); color: var(--link); font: inherit; font-weight: 600;
+  transition: transform .2s var(--ease-out);
+}
+.handle:active { transform: scale(.95); }
 
-.people-link { display: block; width: 100%; margin-top: 12px; padding: 12px; min-height: 44px; border: 0; border-radius: var(--radius); background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; }
+/* Clay card */
+.clay { background: var(--card); border-radius: 22px; box-shadow: var(--raise); }
 
+/* Age */
+.age { padding: 18px 18px 16px; margin-bottom: 14px; text-align: center; }
+.age .label { margin: 0; color: var(--hint); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.age .big { margin: 6px 0 14px; font-size: 32px; font-weight: 800; line-height: 1.1; color: var(--text); font-variant-numeric: tabular-nums; }
+.timeline .track { position: relative; height: 8px; border-radius: 99px; background: var(--track); }
+.timeline .fill {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 99px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 35%, transparent), var(--accent));
+  transition: width 1.3s var(--ease-out) .25s;
+}
+.timeline .dot {
+  position: absolute; top: 50%; left: 0; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+  background: var(--accent); border: 3px solid var(--card); box-shadow: 0 0 0 6px var(--glow);
+  transition: left 1.3s var(--ease-out) .25s;
+  animation: pulse 2.2s ease-in-out 1.6s infinite;
+}
+@keyframes pulse { 50% { box-shadow: 0 0 0 11px transparent; } }
+.timeline .ends { display: flex; justify-content: space-between; margin-top: 8px; color: var(--hint); font-size: 12px; }
+.age .since { margin: 10px 0 0; color: var(--hint); font-size: 13px; }
+
+/* Tiles */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tile {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 104px;
+  padding: 14px; border: 0; text-align: left; color: var(--text); font: inherit;
+}
+.tile.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; min-height: 0; }
+.tile.wide .ico { flex: none; }
+button.tile { cursor: pointer; transition: transform .2s var(--ease-out); }
+button.tile:active { transform: scale(.96); }
+.ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--soft); color: var(--accent); }
+.ico svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ico.gold { background: color-mix(in srgb, var(--gold) 18%, var(--card)); color: var(--gold); }
+.tile .k { margin: 0; color: var(--hint); font-size: 12px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
+.tile .v { margin: 2px 0 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.tile .hint { margin: 2px 0 0; color: var(--hint); font-size: 12px; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+.people-link {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 15px; border: 0; border-radius: 18px; cursor: pointer;
+  background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 700;
+  box-shadow: 0 10px 24px -10px var(--glow); transition: transform .2s var(--ease-out);
+}
+.people-link:active { transform: scale(.97); }
+.people-link svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Entrance: each part rises in turn. */
+.rise { opacity: 0; transform: translateY(14px) scale(.98); animation: rise .6s var(--ease-out) forwards; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes rise { to { opacity: 1; transform: none; } }
+@keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+
+/* Toast */
 .toast {
-  position: fixed;
-  left: 50%;
-  bottom: calc(24px + env(safe-area-inset-bottom));
-  margin: 0;
-  padding: 10px 16px;
-  border-radius: 999px;
-  background: rgba(20, 18, 40, 0.92);
-  color: #fff;
-  font-size: 14px;
-  transform: translateX(-50%);
-  animation: rise 0.25s var(--ease-out) both;
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 5;
+  transform: translateX(-50%); padding: 10px 16px; border-radius: 999px;
+  background: var(--text); color: var(--bg); font-weight: 600; font-size: 14px;
+  animation: toast 1.8s var(--ease-out) forwards;
 }
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, 10px); } 12%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 6px); } }
 
-/* A hidden page turns nothing. */
-.asleep .pcard-rim, .asleep .sk-avatar, .asleep .sk-line { animation-play-state: paused; }
+/* Skeleton while loading */
+.skeleton { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.skeleton > div, .sk-grid > div { background: var(--track); border-radius: 14px; position: relative; overflow: hidden; }
+.skeleton > div::after, .sk-grid > div::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--card) 70%, transparent), transparent);
+  transform: translateX(-100%); animation: shimmer 1.3s infinite;
+}
+@keyframes shimmer { to { transform: translateX(100%); } }
+.sk-avatar { width: 118px; height: 118px; border-radius: 50% !important; }
+.sk-line { height: 16px; }
+.w60 { width: 60%; } .w30 { width: 30%; }
+.sk-card { width: 100%; height: 150px; border-radius: 22px !important; margin-top: 8px; }
+.sk-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; background: none !important; overflow: visible !important; }
+.sk-grid::after { display: none; }
+.sk-grid > div { height: 104px; border-radius: 22px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pcard, .pcard-rim, .pcard-shine, .rise, .sk-avatar, .sk-line, .toast { animation: none !important; }
-  .pcard-shine { display: none; }
-  .pcard { transition: none; transform: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .rise { opacity: 1; transform: none; }
 }
