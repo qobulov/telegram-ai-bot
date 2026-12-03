@@ -1,6 +1,6 @@
 // The owners' page of everyone who opened the bot's apps: /api/me answers
 // it only for an owner, from the init data Telegram signed; anyone else is
-// sent to their own profile.
+// sent to their own profile. The page speaks the viewer's Telegram language.
 "use strict";
 
 (function () {
@@ -8,6 +8,43 @@
   const $ = (id) => document.getElementById(id);
   const view = { query: "", user: "" };
   let searchTimer = 0;
+
+  const texts = {
+    uz: {
+      eyebrowList: "Foydalanuvchilar", all: "Hammasi", eyebrowPerson: "Foydalanuvchi",
+      search: "Ism, @username yoki ID", people: (n) => `${n} kishi`, capped: " (oxirgi 200 ta)",
+      linked: (n) => `🔗 yana ${n} ta akkaunt`, last: "Oxirgi: ",
+      profileTitle: "Telegram profili", linksTitle: "Boshqa akkauntlar (bir odam)",
+      devicesTitle: "Qurilmalar", ipsTitle: "IP va tarmoq",
+      noProfile: "Telegram profilini bermadi (botga yozmagan)", unknown: "Ma'lum emas",
+      openMap: "🗺 Xaritada ochish", retry: "Qayta urinish",
+      expired: "Sahifa eskirdi. Uni qaytadan oching.", failed: "Hozir ochib bo'lmadi.",
+      yesterday: "Kecha",
+      f: { id: "ID", name: "Ism", username: "Username", bio: "Bio", model: "Model", system: "Tizim",
+        platform: "Platforma", first: "Birinchi", lastSeen: "Oxirgi", ip: "IP", city: "Shahar",
+        region: "Viloyat", country: "Davlat", continent: "Qit'a", coords: "Koordinata", asn: "ASN", isp: "Provayder" },
+    },
+    ru: {
+      eyebrowList: "Пользователи", all: "Все", eyebrowPerson: "Пользователь",
+      search: "Имя, @username или ID", people: (n) => `${n} чел.`, capped: " (последние 200)",
+      linked: (n) => `🔗 ещё ${n} аккаунт`, last: "Был(а): ",
+      profileTitle: "Профиль Telegram", linksTitle: "Другие аккаунты (один человек)",
+      devicesTitle: "Устройства", ipsTitle: "IP и сеть",
+      noProfile: "Профиль Telegram недоступен (не писал боту)", unknown: "Неизвестно",
+      openMap: "🗺 Открыть на карте", retry: "Повторить",
+      expired: "Страница устарела. Откройте её заново.", failed: "Сейчас не удалось открыть.",
+      yesterday: "Вчера",
+      f: { id: "ID", name: "Имя", username: "Username", bio: "Био", model: "Модель", system: "Система",
+        platform: "Платформа", first: "Первый", lastSeen: "Последний", ip: "IP", city: "Город",
+        region: "Регион", country: "Страна", continent: "Континент", coords: "Координаты", asn: "ASN", isp: "Провайдер" },
+    },
+  };
+
+  const user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  const ru = user && user.language_code === "ru";
+  const t = ru ? texts.ru : texts.uz;
+  const zone = "Asia/Tashkent";
+  document.documentElement.lang = ru ? "ru" : "uz";
 
   function start() {
     if (!tg || !tg.initData) {
@@ -17,6 +54,7 @@
     tg.ready();
     tg.expand();
     if (tg.themeParams && Object.keys(tg.themeParams).length > 0) document.documentElement.dataset.tg = "1";
+    translate();
     tg.BackButton.onClick(() => {
       view.user = "";
       load();
@@ -31,6 +69,13 @@
     load();
   }
 
+  function translate() {
+    document.title = t.eyebrowList;
+    $("eyebrow").textContent = t.eyebrowList;
+    $("search").placeholder = t.search;
+    for (const node of document.querySelectorAll("[data-t]")) node.textContent = t[node.dataset.t];
+  }
+
   async function load() {
     document.body.classList.add("loading");
     try {
@@ -42,7 +87,7 @@
       });
       const data = await response.json().catch(() => ({ error: "failed" }));
       if (!response.ok || data.error) {
-        showState(data.error === "expired" ? "Sahifa eskirdi. Uni qaytadan oching." : "Hozir ochib bo'lmadi.", data.error !== "expired");
+        showState(data.error === "expired" ? t.expired : t.failed, data.error !== "expired");
       } else if (!data.owner) {
         location.replace("/me/");
       } else if (data.people) {
@@ -51,19 +96,19 @@
         renderPerson(data);
       }
     } catch (error) {
-      showState("Hozir ochib bo'lmadi.", true);
+      showState(t.failed, true);
     } finally {
       document.body.classList.remove("loading");
     }
   }
 
   function renderList(people) {
-    $("title").textContent = "Hammasi";
-    $("eyebrow").textContent = "Foydalanuvchilar";
+    $("title").textContent = t.all;
+    $("eyebrow").textContent = t.eyebrowList;
     tg.BackButton.hide();
     $("state").hidden = true;
     $("detail").hidden = true;
-    $("count").textContent = `${people.length} kishi` + (people.length >= 200 ? " (oxirgi 200 ta)" : "");
+    $("count").textContent = t.people(people.length) + (people.length >= 200 ? t.capped : "");
     const list = $("people");
     list.replaceChildren();
     for (const p of people) list.append(personItem(p));
@@ -78,8 +123,8 @@
     const text = document.createElement("div");
     text.className = "text";
     text.append(line("name", [p.name || "—", p.username ? "@" + p.username : "", `· ${p.id}`].filter(Boolean).join(" ")));
-    if (p.linked) text.append(line("sub linked", `🔗 yana ${p.linked} ta akkaunt`));
-    text.append(line("sub", "Oxirgi: " + when(p.last_seen)));
+    if (p.linked) text.append(line("sub linked", t.linked(p.linked)));
+    text.append(line("sub", t.last + when(p.last_seen)));
     const row = document.createElement("div");
     row.className = "row";
     row.append(face(p.id, p.name, false), text);
@@ -98,7 +143,7 @@
     const profile = data.profile || {};
     const name = [profile.first_name, profile.last_name].filter(Boolean).join(" ");
     $("title").textContent = name || data.id;
-    $("eyebrow").textContent = "Foydalanuvchi";
+    $("eyebrow").textContent = t.eyebrowPerson;
     tg.BackButton.show();
     $("state").hidden = true;
     $("list").hidden = true;
@@ -108,11 +153,11 @@
     const old = document.querySelector(".face.big");
     if (old) old.remove();
     facts.before(face(data.id, name, true));
-    addFact(facts, "ID", data.id);
-    addFact(facts, "Ism", name);
-    addFact(facts, "Username", profile.username ? "@" + profile.username : "");
-    addFact(facts, "Bio", profile.bio);
-    if (!name) addFact(facts, "", "Telegram profilini bermadi (botga yozmagan)");
+    addFact(facts, t.f.id, data.id);
+    addFact(facts, t.f.name, name);
+    addFact(facts, t.f.username, profile.username ? "@" + profile.username : "");
+    addFact(facts, t.f.bio, profile.bio);
+    if (!name) addFact(facts, "", t.noProfile);
 
     const links = data.links || [];
     const linkList = $("links");
@@ -122,42 +167,42 @@
 
     const devices = $("devices");
     devices.replaceChildren();
-    if (data.devices.length === 0) devices.append(line("empty", "Ma'lum emas"));
+    if (data.devices.length === 0) devices.append(line("empty", t.unknown));
     for (const d of data.devices) {
       const item = document.createElement("dl");
       item.className = "facts item";
-      addFact(item, "Model", d.model);
-      addFact(item, "Tizim", d.os);
-      addFact(item, "Platforma", d.platform);
-      addFact(item, "Birinchi", when(d.first_seen));
-      addFact(item, "Oxirgi", when(d.last_seen));
+      addFact(item, t.f.model, d.model);
+      addFact(item, t.f.system, d.os);
+      addFact(item, t.f.platform, d.platform);
+      addFact(item, t.f.first, when(d.first_seen));
+      addFact(item, t.f.lastSeen, when(d.last_seen));
       devices.append(item);
     }
 
     const ips = $("ips");
     ips.replaceChildren();
-    if (data.ips.length === 0) ips.append(line("empty", "Ma'lum emas"));
+    if (data.ips.length === 0) ips.append(line("empty", t.unknown));
     for (const v of data.ips) {
       const item = document.createElement("div");
       item.className = "item";
       const dl = document.createElement("dl");
       dl.className = "facts";
-      addFact(dl, "IP", v.ip);
-      addFact(dl, "Shahar", v.city);
-      addFact(dl, "Viloyat", v.region);
-      addFact(dl, "Davlat", [v.country, v.country_code ? `(${v.country_code})` : ""].filter(Boolean).join(" "));
-      addFact(dl, "Qit'a", v.continent);
-      addFact(dl, "Koordinata", v.map ? `${v.latitude.toFixed(4)}, ${v.longitude.toFixed(4)}` : "");
-      addFact(dl, "ASN", v.asn ? "AS" + v.asn : "");
-      addFact(dl, "Provayder", v.isp);
-      addFact(dl, "Birinchi", when(v.first_seen));
-      addFact(dl, "Oxirgi", when(v.last_seen));
+      addFact(dl, t.f.ip, v.ip);
+      addFact(dl, t.f.city, v.city);
+      addFact(dl, t.f.region, v.region);
+      addFact(dl, t.f.country, [v.country, v.country_code ? `(${v.country_code})` : ""].filter(Boolean).join(" "));
+      addFact(dl, t.f.continent, v.continent);
+      addFact(dl, t.f.coords, v.map ? `${v.latitude.toFixed(4)}, ${v.longitude.toFixed(4)}` : "");
+      addFact(dl, t.f.asn, v.asn ? "AS" + v.asn : "");
+      addFact(dl, t.f.isp, v.isp);
+      addFact(dl, t.f.first, when(v.first_seen));
+      addFact(dl, t.f.lastSeen, when(v.last_seen));
       item.append(dl);
       if (v.map) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "map";
-        button.textContent = "🗺 Xaritada ochish";
+        button.textContent = t.openMap;
         button.addEventListener("click", () => tg.openLink(v.map));
         item.append(button);
       }
@@ -221,9 +266,26 @@
     return node;
   }
 
+  // when tells last-seen the way a phone does: today, the clock; yesterday,
+  // the word; earlier, the date. The day is reckoned in the bot's timezone.
   function when(stamp) {
     if (!stamp) return "";
-    return new Date(stamp).toLocaleString("uz-UZ", { timeZone: "Asia/Tashkent", dateStyle: "short", timeStyle: "short" });
+    const d = new Date(stamp);
+    const now = new Date();
+    const on = parts(d);
+    const key = (p) => `${p.year}-${p.month}-${p.day}`;
+    if (key(on) === key(parts(now))) return `${on.hour}:${on.minute}`;
+    if (key(on) === key(parts(new Date(now.getTime() - 86400000)))) return t.yesterday;
+    return `${on.day}.${on.month}.${on.year}`;
+  }
+
+  // parts is a moment's date and clock in the bot's timezone, two digits
+  // each, the same on every Telegram client whatever its locale data.
+  function parts(d) {
+    const fields = new Intl.DateTimeFormat("en-GB", {
+      timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(d);
+    return Object.fromEntries(fields.map((f) => [f.type, f.value]));
   }
 
   function showState(message, retry) {
@@ -236,7 +298,7 @@
     if (retry) {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = "Qayta urinish";
+      button.textContent = t.retry;
       button.addEventListener("click", load);
       state.append(button);
     }
