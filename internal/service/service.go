@@ -163,8 +163,8 @@ type Options struct {
 	// to them; nil holds nothing.
 	Profiles ProfileBook
 	// Places tells roughly where each person is, from where they last
-	// opened the cards app, for the weather and local questions; nil tells
-	// nothing. It never holds their address.
+	// opened one of the bot's apps or games, for the weather and local
+	// questions; nil tells nothing. It never holds their address.
 	Places PlaceBook
 	// Exchanges reads a person's talks with the bot in other chats, and
 	// MemberCount how many members a group has: together they let a chat

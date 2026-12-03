@@ -10,6 +10,7 @@ import (
 
 	"telegram-ai-bot/internal/storage"
 	"telegram-ai-bot/internal/telegram"
+	"telegram-ai-bot/internal/visits"
 )
 
 // maxBodyBytes bounds a request: a long play of O'tinchi's chops is some
@@ -40,6 +41,7 @@ type handler struct {
 	game     *Game
 	telegram Telegram
 	records  Records
+	visits   *visits.Recorder
 	logger   *slog.Logger
 }
 
@@ -47,12 +49,13 @@ type handler struct {
 // a session, "finish" scores one, sets the score and records
 // it, and "table" is the game's table: from records across all chats, or
 // when records is nil or fails, the game message's from Telegram. A GET
-// with an avatar token is that player's photo.
-func (g *Game) Handler(tg Telegram, records Records, logger *slog.Logger) http.Handler {
+// with an avatar token is that player's photo. seen records where players open
+// the games from; nil records nothing.
+func (g *Game) Handler(tg Telegram, records Records, seen *visits.Recorder, logger *slog.Logger) http.Handler {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &handler{game: g, telegram: tg, records: records, logger: logger}
+	return &handler{game: g, telegram: tg, records: records, visits: seen, logger: logger}
 }
 
 type request struct {
@@ -139,6 +142,9 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 	}
 	switch req.Action {
 	case "start":
+		if player, _, err := h.game.Session(req.Session); err == nil {
+			h.visits.See(r.Context(), player.UserID, r)
+		}
 		return h.start(req)
 	case "finish":
 		return h.finish(r.Context(), req)

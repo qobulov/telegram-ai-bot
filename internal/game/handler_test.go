@@ -104,7 +104,7 @@ func chopped(t *testing.T, g *Game, h http.Handler, c *clock, p Player, chops in
 func TestHandlerPlaysAGame(t *testing.T) {
 	g, c := newTestGame()
 	scores := &fakeScores{}
-	h := g.Handler(scores, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	h := g.Handler(scores, nil, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	run, sides, times, want := chopped(t, g, h, c, player, 20)
 	if want <= 0 {
 		t.Fatalf("the play scores %d", want)
@@ -134,7 +134,7 @@ func TestHandlerPlaysAGame(t *testing.T) {
 func TestHandlerRefusesWhatIsNotAPlay(t *testing.T) {
 	g, _ := newTestGame()
 	scores := &fakeScores{}
-	h := g.Handler(scores, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	h := g.Handler(scores, nil, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	session := sessionOf(t, playURL(t, g, OtinchiShortName, player))
 	_, start := post(t, h, request{Action: "start", Session: session})
 	run := start["run"].(string)
@@ -168,7 +168,7 @@ func TestHandlerRefusesWhatIsNotAPlay(t *testing.T) {
 // When Telegram does not take the score, the page is told to try again.
 func TestHandlerWhenTheScoreIsNotSet(t *testing.T) {
 	g, c := newTestGame()
-	h := g.Handler(&fakeScores{err: errors.New("timeout")}, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	h := g.Handler(&fakeScores{err: errors.New("timeout")}, nil, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	run, sides, times, _ := chopped(t, g, h, c, player, 10)
 
 	if status, got := post(t, h, request{Action: "finish", Run: run, Sides: sides, Times: times}); status != http.StatusBadGateway || got["error"] != "unavailable" {
@@ -183,7 +183,7 @@ func TestHandlerRecordsThePlays(t *testing.T) {
 	g, c := newTestGame()
 	records := &fakeRecords{}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	h := g.Handler(&fakeScores{}, records, logger)
+	h := g.Handler(&fakeScores{}, records, nil, logger)
 	named := player
 	named.Name = "Bek"
 
@@ -200,7 +200,7 @@ func TestHandlerRecordsThePlays(t *testing.T) {
 	}
 
 	run, sides, times, _ = chopped(t, g, h, c, named, 10)
-	refused := g.Handler(&fakeScores{err: errors.New("timeout")}, records, logger)
+	refused := g.Handler(&fakeScores{err: errors.New("timeout")}, records, nil, logger)
 	if status, _ := post(t, refused, request{Action: "finish", Run: run, Sides: sides, Times: times}); status != http.StatusBadGateway || len(records.got) != 1 {
 		t.Errorf("a score Telegram refused: %d, recorded %d", status, len(records.got))
 	}
@@ -215,7 +215,7 @@ func TestHandlerRecordsThePlays(t *testing.T) {
 func TestHandlerTableFromTheRecords(t *testing.T) {
 	g, _ := newTestGame()
 	records := &fakeRecords{}
-	h := g.Handler(&fakeScores{}, records, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	h := g.Handler(&fakeScores{}, records, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	session := sessionOf(t, playURL(t, g, OtinchiShortName, player))
 
 	status, got := post(t, h, request{Action: "table", Session: session})
@@ -243,7 +243,7 @@ func TestHandlerTableFromTheRecords(t *testing.T) {
 // address nothing.
 func TestHandlerServesAvatars(t *testing.T) {
 	g, c := newTestGame()
-	h := g.Handler(&fakeScores{}, &fakeRecords{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	h := g.Handler(&fakeScores{}, &fakeRecords{}, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	_, got := post(t, h, request{Action: "table", Session: sessionOf(t, playURL(t, g, OtinchiShortName, player))})
 	mine := got["table"].([]any)[1].(map[string]any)["avatar"].(string)
 	if !strings.HasPrefix(mine, "/api/game?avatar=") {

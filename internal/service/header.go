@@ -131,7 +131,7 @@ func (s *Service) profileLine(ctx context.Context, in incoming, rules []storage.
 		lines = append(lines, `[In every chat, the person writing is to be called "`+inQuotes(name)+`".]`)
 	}
 	if place := s.placeOf(ctx, in); place != "" {
-		lines = append(lines, `[The person writing is roughly in "`+inQuotes(place)+`", judged from where they last opened the cards app. When they ask about the weather, the time or anything local without naming a place, answer for this place, passing its town to get_weather. Do not bring it up otherwise. You do not know their IP address or any address of theirs: never give or guess one.]`)
+		lines = append(lines, `[The person writing is roughly in "`+inQuotes(place)+`", judged from where they last opened one of the bot's apps or games. When they ask about the weather, the time or anything local without naming a place, answer for this place, passing its town to get_weather. Do not bring it up otherwise. You do not know their IP address or any address of theirs: never give or guess one.]`)
 	}
 	return strings.Join(lines, "\n")
 }

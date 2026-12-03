@@ -49,7 +49,7 @@ func (s *Store) SetProfile(ctx context.Context, p UserProfile) error {
 }
 
 // ClearProfile forgets the name to call the user; the rest of their users
-// row stays. Where they open the cards app from is kept apart, in user_ips
+// row stays. Where they open the bot's apps from is kept apart, in user_ips
 // (user_locations).
 func (s *Store) ClearProfile(ctx context.Context, userID int64) error {
 	if _, err := s.pool.Exec(ctx, `UPDATE users SET call_name = '', call_name_at = now() WHERE telegram_id = $1 AND call_name <> ''`, userID); err != nil {

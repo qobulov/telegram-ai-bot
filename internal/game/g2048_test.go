@@ -97,7 +97,7 @@ func TestScore2048(t *testing.T) {
 func TestHandlerPlays2048(t *testing.T) {
 	g, c := newTestGame()
 	scores := &fakeScores{}
-	h := g.Handler(scores, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	h := g.Handler(scores, nil, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	status, start := post(t, h, request{Action: "start", Session: sessionOf(t, playURL(t, g, G2048ShortName, player))})
 	if status != http.StatusOK || start["rules"] == nil {
 		t.Fatalf("start: %d %v", status, start)

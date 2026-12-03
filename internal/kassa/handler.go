@@ -19,6 +19,7 @@ import (
 	"telegram-ai-bot/internal/game"
 	"telegram-ai-bot/internal/miniapp"
 	"telegram-ai-bot/internal/storage"
+	"telegram-ai-bot/internal/visits"
 )
 
 // Store is the cash books' storage.
@@ -46,7 +47,9 @@ type Options struct {
 	Store    Store
 	Sessions Sessions
 	Logger   *slog.Logger
-	Now      func() time.Time
+	// Visits records where users open the app from; nil records nothing.
+	Visits *visits.Recorder
+	Now    func() time.Time
 }
 
 const (
@@ -165,6 +168,7 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 		return nil, fail
 	}
 	ctx := r.Context()
+	h.Visits.See(ctx, userID, r)
 	switch req.Action {
 	case "books":
 		return h.books(ctx, userID)

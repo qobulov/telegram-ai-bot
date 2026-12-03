@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"telegram-ai-bot/internal/cards"
@@ -20,6 +21,7 @@ import (
 	"telegram-ai-bot/internal/raid"
 	"telegram-ai-bot/internal/storage"
 	"telegram-ai-bot/internal/telegram"
+	"telegram-ai-bot/internal/visits"
 )
 
 // The pages WEBAPP_URL serves, from public/: the group dashboard Mini App,
@@ -57,7 +59,7 @@ func NewFarosat(ctx context.Context, cfg config.Config, logger *slog.Logger) (*E
 		return nil, err
 	}
 	client := telegram.NewClient(telegram.Options{Token: cfg.TelegramToken, BaseURL: cfg.TelegramAPIURL, Logger: logger})
-	handler := farosat.NewHandler(farosat.Options{BotToken: cfg.TelegramToken, Store: store, Invoices: client, Logger: logger})
+	handler := farosat.NewHandler(farosat.Options{BotToken: cfg.TelegramToken, Store: store, Invoices: client, Visits: newVisits(store, logger), Logger: logger})
 	return &Endpoint{Handler: handler, Close: store.Close}, nil
 }
 
@@ -83,7 +85,7 @@ func NewKassa(ctx context.Context, cfg config.Config, logger *slog.Logger) (*End
 		store.Close()
 		return nil, err
 	}
-	handler := kassa.NewHandler(kassa.Options{BotToken: cfg.TelegramToken, Store: store, Sessions: newGame(cfg), Logger: logger})
+	handler := kassa.NewHandler(kassa.Options{BotToken: cfg.TelegramToken, Store: store, Sessions: newGame(cfg), Visits: newVisits(store, logger), Logger: logger})
 	return &Endpoint{Handler: handler, Close: store.Close}, nil
 }
 
@@ -115,7 +117,7 @@ func NewCards(ctx context.Context, cfg config.Config, logger *slog.Logger) (*End
 		return err
 	}
 	handler := cards.NewHandler(cards.Options{BotToken: cfg.TelegramToken, Store: store, Logger: logger, Notify: notify, Invoices: client,
-		Unlimited: func(userID int64) bool { return cfg.OwnerIDs[userID] }, Locate: loadLocator(logger).Lookup})
+		Unlimited: func(userID int64) bool { return cfg.OwnerIDs[userID] }, Visits: newVisits(store, logger)})
 	return &Endpoint{Handler: handler, Close: store.Close}, nil
 }
 
@@ -201,6 +203,7 @@ func newStats(ctx context.Context, cfg config.Config, store *storage.Store, logg
 		Telegram: bot.Client,
 		Owners:   cfg.OwnerIDs,
 		Location: cfg.Location,
+		Visits:   newVisits(store, logger),
 		Logger:   logger,
 	})
 }
@@ -223,10 +226,10 @@ func NewGame(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Endp
 }
 
 // gameHandler is the games' API for the pages WEBAPP_URL serves, recording
-// the plays in records when it is not nil.
-func gameHandler(cfg config.Config, records game.Records, logger *slog.Logger) http.Handler {
+// the plays, and where players open the games from, in store.
+func gameHandler(cfg config.Config, store *storage.Store, logger *slog.Logger) http.Handler {
 	client := telegram.NewClient(telegram.Options{Token: cfg.TelegramToken, BaseURL: cfg.TelegramAPIURL, Logger: logger})
-	return newGame(cfg).Handler(client, records, logger)
+	return newGame(cfg).Handler(client, store, newVisits(store, logger), logger)
 }
 
 // NewRaid builds Dev jangi's API: it keeps the bosses and heroes in the
@@ -246,7 +249,7 @@ func NewRaid(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Endp
 		return nil, err
 	}
 	client := telegram.NewClient(telegram.Options{Token: cfg.TelegramToken, BaseURL: cfg.TelegramAPIURL, Logger: logger})
-	handler := raid.NewHandler(raid.Options{Sessions: sessions, Store: store, Telegram: client, Logger: logger})
+	handler := raid.NewHandler(raid.Options{Sessions: sessions, Store: store, Telegram: client, Visits: newVisits(store, logger), Logger: logger})
 	return &Endpoint{Handler: handler, Close: store.Close}, nil
 }
 
@@ -267,18 +270,36 @@ func NewMafia(ctx context.Context, cfg config.Config, logger *slog.Logger) (*End
 		return nil, err
 	}
 	client := telegram.NewClient(telegram.Options{Token: cfg.TelegramToken, BaseURL: cfg.TelegramAPIURL, Logger: logger})
-	handler := mafia.NewHandler(mafia.Options{Sessions: sessions, Store: store, Telegram: client, Logger: logger})
+	handler := mafia.NewHandler(mafia.Options{Sessions: sessions, Store: store, Telegram: client, Visits: newVisits(store, logger), Logger: logger})
 	return &Endpoint{Handler: handler, Close: store.Close}, nil
 }
 
-// loadLocator fetches the IP databases into the temporary directory in the
-// background: about 70 MB that the image does not carry. Until they are in,
-// or if they never come, players' addresses are recorded without where
-// they are.
-func loadLocator(logger *slog.Logger) *geoip.Locator {
-	dir := filepath.Join(os.TempDir(), "geoip")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		logger.Error("could not make the IP databases' directory", "error", err)
+// newVisits records, into store, where users open the app it is given to
+// from, every app of the process sharing one locator; nil, recording
+// nothing, without a store.
+func newVisits(store *storage.Store, logger *slog.Logger) *visits.Recorder {
+	if store == nil {
+		return nil
 	}
-	return geoip.Load(context.Background(), &http.Client{Timeout: 5 * time.Minute}, dir, time.Now(), logger)
+	return visits.New(store, sharedLocator(logger).Lookup, logger)
+}
+
+var (
+	locatorOnce sync.Once
+	locator     *geoip.Locator
+)
+
+// sharedLocator fetches the IP databases into the temporary directory in
+// the background, once a process: about 70 MB that the image does not
+// carry. Until they are in, or if they never come, users' addresses are
+// recorded without where they are.
+func sharedLocator(logger *slog.Logger) *geoip.Locator {
+	locatorOnce.Do(func() {
+		dir := filepath.Join(os.TempDir(), "geoip")
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			logger.Error("could not make the IP databases' directory", "error", err)
+		}
+		locator = geoip.Load(context.Background(), &http.Client{Timeout: 5 * time.Minute}, dir, time.Now(), logger)
+	})
+	return locator
 }

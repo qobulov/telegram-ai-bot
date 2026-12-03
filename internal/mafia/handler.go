@@ -16,6 +16,7 @@ import (
 
 	"telegram-ai-bot/internal/game"
 	"telegram-ai-bot/internal/telegram"
+	"telegram-ai-bot/internal/visits"
 )
 
 // maxBodyBytes bounds a request, which is a session and a few words.
@@ -63,8 +64,10 @@ type Options struct {
 	Store    Store
 	Telegram Telegram
 	Logger   *slog.Logger
-	Now      func() time.Time
-	Intn     func(n int) int
+	// Visits records where users open the app from; nil records nothing.
+	Visits *visits.Recorder
+	Now    func() time.Time
+	Intn   func(n int) int
 }
 
 type handler struct{ Options }
@@ -142,6 +145,7 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 	if err != nil || name != game.MafiaShortName {
 		return nil, errSession
 	}
+	h.Visits.See(r.Context(), player.UserID, r)
 	if player.ChatID >= 0 {
 		// A game of five or more is played in a group, not alone or inline.
 		return nil, errGroup

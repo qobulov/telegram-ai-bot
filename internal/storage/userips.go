@@ -9,9 +9,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// PlayerIP is an address a user opened the cards app from and where it is;
-// Located is false when that is not known.
-type PlayerIP struct {
+// UserIP is an address a user opened one of the bot's apps from, and
+// where it is; Located is false when that is not known.
+type UserIP struct {
 	IP                                            string
 	Located                                       bool
 	City, Region, Country, CountryCode, Continent string
@@ -21,13 +21,13 @@ type PlayerIP struct {
 	FirstSeen, LastSeen                           time.Time
 }
 
-// SeeCardPlayerIP records, in one statement, that userID opened the app from
+// SeeUserIP records, in one statement, that userID opened the app from
 // p.IP now, and where the address is when p.Located. Each country, network
 // and address is kept once (migration 0168): an address's place is written
 // again only when a month old, a country's or network's name only when it
 // changed, and the user's last_seen at most once an hour, so that a visit
 // mostly writes nothing.
-func (s *Store) SeeCardPlayerIP(ctx context.Context, userID int64, p PlayerIP) error {
+func (s *Store) SeeUserIP(ctx context.Context, userID int64, p UserIP) error {
 	_, err := s.pool.Exec(ctx, `
 		WITH country AS (
 			INSERT INTO countries (code, name, continent)
@@ -58,9 +58,9 @@ func (s *Store) SeeCardPlayerIP(ctx context.Context, userID int64, p PlayerIP) e
 	return nil
 }
 
-// CardPlayerIPs gives the addresses userID opened the cards app from, the
+// UserIPs gives the addresses userID opened one of the bot's apps from, the
 // latest first, with where each is.
-func (s *Store) CardPlayerIPs(ctx context.Context, userID int64) ([]PlayerIP, error) {
+func (s *Store) UserIPs(ctx context.Context, userID int64) ([]UserIP, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT host(u.ip), l.ip IS NOT NULL, coalesce(l.city, ''), coalesce(l.region, ''),
 			coalesce(c.name, ''), coalesce(c.code, ''), coalesce(c.continent, ''),
@@ -75,9 +75,9 @@ func (s *Store) CardPlayerIPs(ctx context.Context, userID int64) ([]PlayerIP, er
 		return nil, fmt.Errorf("storage: read a user's addresses: %w", err)
 	}
 	defer rows.Close()
-	var out []PlayerIP
+	var out []UserIP
 	for rows.Next() {
-		var p PlayerIP
+		var p UserIP
 		if err := rows.Scan(&p.IP, &p.Located, &p.City, &p.Region, &p.Country, &p.CountryCode, &p.Continent,
 			&p.Latitude, &p.Longitude, &p.ASN, &p.ISP, &p.FirstSeen, &p.LastSeen); err != nil {
 			return nil, fmt.Errorf("storage: read a user's addresses: %w", err)
@@ -88,18 +88,18 @@ func (s *Store) CardPlayerIPs(ctx context.Context, userID int64) ([]PlayerIP, er
 }
 
 // UserPlace is roughly where a user is: the town, region and country of the
-// address they last opened the cards app from. The address itself is never
+// address they last opened one of the bot's apps from. The address itself is never
 // part of it, so that nothing reading it can tell anyone their IP.
 type UserPlace struct {
 	City, Region, Country string
 }
 
-// placeFresh is how long where a user last opened the cards app from is
+// placeFresh is how long where a user last opened one of the bot's apps from is
 // taken as where they are.
 const placeFresh = 30 * 24 * time.Hour
 
-// UserPlace gives where userID is, from the address they last opened the
-// cards app from within placeFresh; false when it is not known.
+// UserPlace gives where userID is, from the address they last opened one of
+// the bot's apps from within placeFresh; false when it is not known.
 func (s *Store) UserPlace(ctx context.Context, userID int64) (UserPlace, bool, error) {
 	var p UserPlace
 	err := s.pool.QueryRow(ctx, `

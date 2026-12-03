@@ -15,6 +15,7 @@ import (
 	"telegram-ai-bot/internal/storage"
 	"telegram-ai-bot/internal/telegram"
 	"telegram-ai-bot/internal/tools"
+	"telegram-ai-bot/internal/visits"
 )
 
 const (
@@ -59,6 +60,8 @@ type Options struct {
 	Location *time.Location
 	Now      func() time.Time
 	Logger   *slog.Logger
+	// Visits records where users open the app from; nil records nothing.
+	Visits *visits.Recorder
 }
 
 type handler struct {
@@ -161,6 +164,7 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 	if !h.opts.Owners[opened.User.ID] {
 		return nil, errNotOwner
 	}
+	h.opts.Visits.See(r.Context(), opened.User.ID, r)
 	param := cmp.Or(req.Group, opened.StartParam)
 	if param == "" {
 		return h.groups(r.Context())

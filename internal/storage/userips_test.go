@@ -5,17 +5,17 @@ import (
 	"testing"
 )
 
-var tashkentIP = PlayerIP{IP: "213.230.64.1", Located: true, City: "Tashkent", Region: "Tashkent", Country: "Uzbekistan", CountryCode: "UZ", Continent: "Asia", Latitude: 41.26, Longitude: 69.21, ASN: 8193, ISP: "Uzbektelekom"}
+var tashkentIP = UserIP{IP: "213.230.64.1", Located: true, City: "Tashkent", Region: "Tashkent", Country: "Uzbekistan", CountryCode: "UZ", Continent: "Asia", Latitude: 41.26, Longitude: 69.21, ASN: 8193, ISP: "Uzbektelekom"}
 
-func TestCardPlayerIPs(t *testing.T) {
+func TestUserIPs(t *testing.T) {
 	store := newTestStore(t)
 	ctx := context.Background()
-	for _, p := range []PlayerIP{{IP: "213.230.64.1"}, tashkentIP, {IP: "213.230.64.1"}, {IP: "8.8.8.8"}} {
-		if err := store.SeeCardPlayerIP(ctx, 1, p); err != nil {
+	for _, p := range []UserIP{{IP: "213.230.64.1"}, tashkentIP, {IP: "213.230.64.1"}, {IP: "8.8.8.8"}} {
+		if err := store.SeeUserIP(ctx, 1, p); err != nil {
 			t.Fatal(err)
 		}
 	}
-	got, err := store.CardPlayerIPs(ctx, 1)
+	got, err := store.UserIPs(ctx, 1)
 	if err != nil || len(got) != 2 {
 		t.Fatalf("addresses = %+v, %v", got, err)
 	}
@@ -26,7 +26,7 @@ func TestCardPlayerIPs(t *testing.T) {
 	if p := got[1]; !p.Located || p.City != "Tashkent" || p.Country != "Uzbekistan" || p.ASN != 8193 || p.ISP != "Uzbektelekom" || p.Latitude != 41.26 || p.FirstSeen.After(p.LastSeen) {
 		t.Errorf("Tashkent = %+v", p)
 	}
-	if other, _ := store.CardPlayerIPs(ctx, 2); len(other) != 0 {
+	if other, _ := store.UserIPs(ctx, 2); len(other) != 0 {
 		t.Errorf("another user's addresses = %+v", other)
 	}
 }
@@ -40,9 +40,9 @@ func TestUserIPsAreNormalized(t *testing.T) {
 	other.IP = "84.54.64.1"
 	for _, v := range []struct {
 		user int64
-		ip   PlayerIP
+		ip   UserIP
 	}{{1, tashkentIP}, {2, tashkentIP}, {2, other}} {
-		if err := store.SeeCardPlayerIP(ctx, v.user, v.ip); err != nil {
+		if err := store.SeeUserIP(ctx, v.user, v.ip); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -66,12 +66,12 @@ func TestUserIPsAreNormalized(t *testing.T) {
 func TestUserIPWritesAreThrottled(t *testing.T) {
 	store := newTestStore(t)
 	ctx := context.Background()
-	if err := store.SeeCardPlayerIP(ctx, 1, tashkentIP); err != nil {
+	if err := store.SeeUserIP(ctx, 1, tashkentIP); err != nil {
 		t.Fatal(err)
 	}
 	moved := tashkentIP
 	moved.City = "Samarkand"
-	if err := store.SeeCardPlayerIP(ctx, 1, moved); err != nil {
+	if err := store.SeeUserIP(ctx, 1, moved); err != nil {
 		t.Fatal(err)
 	}
 	var city string
@@ -86,7 +86,7 @@ func TestUserIPWritesAreThrottled(t *testing.T) {
 	if _, err := store.pool.Exec(ctx, `UPDATE ip_locations SET located_at = now() - interval '31 days'`); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.SeeCardPlayerIP(ctx, 1, moved); err != nil {
+	if err := store.SeeUserIP(ctx, 1, moved); err != nil {
 		t.Fatal(err)
 	}
 	store.pool.QueryRow(ctx, `SELECT l.city, u.last_seen = u.first_seen FROM ip_locations l JOIN user_ips u USING (ip)`).Scan(&city, &fresh)
@@ -103,7 +103,7 @@ func TestUserPlace(t *testing.T) {
 	if _, ok, err := store.UserPlace(ctx, 1); err != nil || ok {
 		t.Fatalf("unknown user: ok %v, %v", ok, err)
 	}
-	if err := store.SeeCardPlayerIP(ctx, 1, tashkentIP); err != nil {
+	if err := store.SeeUserIP(ctx, 1, tashkentIP); err != nil {
 		t.Fatal(err)
 	}
 	p, ok, err := store.UserPlace(ctx, 1)

@@ -15,6 +15,7 @@ import (
 
 	"telegram-ai-bot/internal/miniapp"
 	"telegram-ai-bot/internal/telegram"
+	"telegram-ai-bot/internal/visits"
 )
 
 // Store is the groups' farosat.
@@ -34,7 +35,9 @@ type Options struct {
 	Store    Store
 	Invoices Invoices
 	Logger   *slog.Logger
-	Now      func() time.Time
+	// Visits records where users open the app from; nil records nothing.
+	Visits *visits.Recorder
+	Now    func() time.Time
 }
 
 // Pack is farosat sold for Stars, a gram a Star, as the other bot sold it.
@@ -213,6 +216,7 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 	case err != nil:
 		return nil, errForged
 	}
+	h.Visits.See(r.Context(), opened.User.ID, r)
 	// The group is the one the button that opened the page was for: farosat
 	// is kept a group at a time.
 	chatID, ok := miniapp.ParseGroupParam(cmp.Or(req.Group, opened.StartParam))
