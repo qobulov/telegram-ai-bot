@@ -193,7 +193,7 @@ func (a *apis) weather(ctx context.Context, raw json.RawMessage) (any, error) {
 // spotFor is where to forecast: the city named, or with none the asker's
 // own town, and a note saying which it is.
 func (a *apis) spotFor(ctx context.Context, city string) (spot, string, error) {
-	if city == "" {
+	if city == "" || guessedCity(ctx, city) {
 		return a.homeSpot(ctx)
 	}
 	where, err := a.findSpot(ctx, city)

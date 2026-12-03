@@ -3,9 +3,63 @@ package webapi
 import (
 	"context"
 	"math"
+	"regexp"
+	"strings"
 
 	"telegram-ai-bot/internal/tools"
+	"telegram-ai-bot/internal/webapi/internal/placename"
 )
+
+// askerWeatherWords ask about the weather. A city the model passes when the
+// asker's words ask about the weather and name no place is its guess: on
+// 2026-12-03 it passed Toshkent and Farg'ona for two members who wrote only
+// "ob havo qanaqa", one of them in Andijan.
+var askerWeatherWords = regexp.MustCompile(`(?i)(havo|ҳаво|хаво|погод|пагод|weather|harorat|ҳарорат|температур|градус)`)
+
+// minPlacePrefix is the shortest start of a word read as a place name, so
+// that "Samarqandda" or "Toshkentga" name Samarqand and Toshkent.
+const minPlacePrefix = 4
+
+// guessedCity reports a city the asker did not name in words that ask
+// about the weather. Outside a turn, or when the words do not ask about
+// the weather (a follow-up such as "ertaga-chi?"), the city is taken.
+func guessedCity(ctx context.Context, city string) bool {
+	caller, ok := tools.CallerFrom(ctx)
+	if !ok || !askerWeatherWords.MatchString(caller.Words) {
+		return false
+	}
+	return !namesPlace(caller.Words, city)
+}
+
+// namesPlace reports whether words name city, in any spelling the place
+// tables know, with or without a suffix ("Andijonda").
+func namesPlace(words, city string) bool {
+	key := placename.Key(city)
+	if key == "" {
+		return false
+	}
+	if strings.Contains(placename.Key(words), key) {
+		return true
+	}
+	want, known := lookupPlace(city)
+	for _, word := range strings.FieldsFunc(words, func(r rune) bool { return !isPlaceRune(r) }) {
+		runes := []rune(word)
+		for n := len(runes); n >= minPlacePrefix; n-- {
+			if !known {
+				break
+			}
+			if got, found := lookupPlace(string(runes[:n])); found && got.name == want.name {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// isPlaceRune is a letter or an apostrophe of a place name.
+func isPlaceRune(r rune) bool {
+	return r == '\'' || r == '‘' || r == '’' || r == 'ʻ' || r == 'ʼ' || r == '-' || ('a' <= r && r <= 'z') || ('A' <= r && r <= 'Z') || r > 127
+}
 
 // homeMatchKm is how near a geocoder's town must be to a shared point
 // abroad for its time zone to be taken.

@@ -21,12 +21,12 @@ func (h fakeHomes) Home(_ context.Context, userID int64) (Home, bool, error) {
 }
 
 // askWeather asks get_weather as userID in a turn, as the agent does.
-func askWeather(t *testing.T, opts Options, userID int64, args string) weatherResult {
+func askWeather(t *testing.T, opts Options, userID int64, words, args string) weatherResult {
 	t.Helper()
 	registry := newRegistry(t, opts)
 	ctx := context.Background()
 	if userID != 0 {
-		ctx = tools.WithTurn(ctx, tools.Caller{UserID: userID, Human: true}, nil)
+		ctx = tools.WithTurn(ctx, tools.Caller{UserID: userID, Human: true, Words: words}, nil)
 	}
 	var env envelope
 	output := registry.Execute(ctx, userID, "get_weather", args)
@@ -45,6 +45,7 @@ func TestWeatherWithoutACityTakesTheAskersTown(t *testing.T) {
 	tests := []struct {
 		name         string
 		userID       int64
+		words        string
 		args         string
 		place, lat   string
 		timezone     string
@@ -56,7 +57,11 @@ func TestWeatherWithoutACityTakesTheAskersTown(t *testing.T) {
 		{name: "one who shared none gets Tashkent", userID: 9, args: `{}`, place: "Toshkent", lat: "41.2647", timezone: "Asia/Tashkent", note: "shared none"},
 		{name: "a failed lookup gets Tashkent", userID: 13, args: `{}`, place: "Toshkent", lat: "41.2647", timezone: "Asia/Tashkent", note: "shared none"},
 		{name: "outside a turn it is Tashkent", userID: 0, args: `{}`, place: "Toshkent", lat: "41.2647", timezone: "Asia/Tashkent", note: "shared none"},
-		{name: "a named city wins over the shared town", userID: 7, args: `{"city":"Toshkent"}`, place: "Toshkent", lat: "41.2647", timezone: "Asia/Tashkent"},
+		{name: "a named city wins over the shared town", userID: 7, words: "Toshkentda havo qanaqa", args: `{"city":"Toshkent"}`, place: "Toshkent", lat: "41.2647", timezone: "Asia/Tashkent"},
+		{name: "a city named in another spelling wins too", userID: 7, words: "Ташкентда ҳаво қандай", args: `{"city":"Toshkent"}`, place: "Toshkent", lat: "41.2647", timezone: "Asia/Tashkent"},
+		{name: "a city the model guessed gives way to the shared town", userID: 7, words: "Mari ob havo qanaqa", args: `{"city":"Toshkent"}`, place: "Andijon", lat: "40.7821", timezone: "Asia/Tashkent", note: "town the asker shared"},
+		{name: "a city guessed for one who shared none gives way to Tashkent", userID: 9, words: "Ob havo qanday maria", args: `{"city":"Samarqand"}`, place: "Toshkent", lat: "41.2647", timezone: "Asia/Tashkent", note: "shared none"},
+		{name: "a follow-up keeps the city of the talk", userID: 7, words: "ertaga-chi?", args: `{"city":"Toshkent"}`, place: "Toshkent", lat: "41.2647", timezone: "Asia/Tashkent"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -67,7 +72,7 @@ func TestWeatherWithoutACityTakesTheAskersTown(t *testing.T) {
 			u := newUpstream(t, routes)
 			opts := u.options()
 			opts.Homes = homes
-			r := askWeather(t, opts, test.userID, test.args)
+			r := askWeather(t, opts, test.userID, test.words, test.args)
 			if !strings.HasPrefix(r.Place, test.place) {
 				t.Errorf("place = %q, want %q", r.Place, test.place)
 			}
@@ -86,5 +91,24 @@ func TestDistanceKm(t *testing.T) {
 	// Tashkent to Andijan is about 290 km as the crow flies.
 	if km := distanceKm(41.2647, 69.2163, 40.7821, 72.3442); km < 260 || km > 300 {
 		t.Errorf("distance = %.0f km", km)
+	}
+}
+
+func TestNamesPlace(t *testing.T) {
+	tests := []struct {
+		words, city string
+		want        bool
+	}{
+		{"Samarqandda havo qanday", "Samarqand", true},
+		{"Andijonga yomg'ir yog'adimi", "Andijon", true},
+		{"Ташкентда ҳаво", "Toshkent", true},
+		{"Farg'onada havo", "Fargona", true},
+		{"Mari ob havo qanaqa", "Toshkent", false},
+		{"Ob havo qanday maria", "Farg'ona", false},
+	}
+	for _, test := range tests {
+		if got := namesPlace(test.words, test.city); got != test.want {
+			t.Errorf("namesPlace(%q, %q) = %v, want %v", test.words, test.city, got, test.want)
+		}
 	}
 }
