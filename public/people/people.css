@@ -20,3 +20,4 @@ main {
 .row .text { min-width: 0; flex: 1; }
 .face { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--accent); color: var(--accent-text); font-weight: 600; }
 .face.big { width: 72px; height: 72px; font-size: 28px; margin: 0 auto 12px; }
+.people .sub.linked { color: var(--accent); font-weight: 600; }

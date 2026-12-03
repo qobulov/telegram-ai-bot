@@ -66,30 +66,33 @@
     $("count").textContent = `${people.length} kishi` + (people.length >= 200 ? " (oxirgi 200 ta)" : "");
     const list = $("people");
     list.replaceChildren();
-    for (const p of people) {
-      const button = document.createElement("button");
-      button.type = "button";
-      const text = document.createElement("div");
-      text.className = "text";
-      text.append(
-        line("name", [p.name || "—", p.username ? "@" + p.username : "", `· ${p.id}`].filter(Boolean).join(" ")),
-        line("sub", [p.device, p.place].filter(Boolean).join(" · ") || "—"),
-        line("sub", "Oxirgi: " + when(p.last_seen)),
-      );
-      const row = document.createElement("div");
-      row.className = "row";
-      row.append(face(p.id, p.name, false), text);
-      button.append(row);
-      button.addEventListener("click", () => {
-        view.user = p.id;
-        if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
-        load();
-      });
-      const item = document.createElement("li");
-      item.append(button);
-      list.append(item);
-    }
+    for (const p of people) list.append(personItem(p));
     $("list").hidden = false;
+  }
+
+  // personItem is one person as a clickable list row that opens them; a
+  // badge marks how many other accounts look like the same person.
+  function personItem(p) {
+    const button = document.createElement("button");
+    button.type = "button";
+    const text = document.createElement("div");
+    text.className = "text";
+    text.append(line("name", [p.name || "—", p.username ? "@" + p.username : "", `· ${p.id}`].filter(Boolean).join(" ")));
+    text.append(line("sub", [p.device, p.place].filter(Boolean).join(" · ") || "—"));
+    if (p.linked) text.append(line("sub linked", `🔗 yana ${p.linked} ta akkaunt`));
+    text.append(line("sub", "Oxirgi: " + when(p.last_seen)));
+    const row = document.createElement("div");
+    row.className = "row";
+    row.append(face(p.id, p.name, false), text);
+    button.append(row);
+    button.addEventListener("click", () => {
+      view.user = p.id;
+      if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+      load();
+    });
+    const item = document.createElement("li");
+    item.append(button);
+    return item;
   }
 
   function renderPerson(data) {
@@ -111,6 +114,12 @@
     addFact(facts, "Username", profile.username ? "@" + profile.username : "");
     addFact(facts, "Bio", profile.bio);
     if (!name) addFact(facts, "", "Telegram profilini bermadi (botga yozmagan)");
+
+    const links = data.links || [];
+    const linkList = $("links");
+    linkList.replaceChildren();
+    for (const p of links) linkList.append(personItem(p));
+    $("linksCard").hidden = links.length === 0;
 
     const devices = $("devices");
     devices.replaceChildren();

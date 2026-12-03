@@ -22,6 +22,7 @@ const peopleListed = 200
 type PeopleStore interface {
 	UserDevice(ctx context.Context, userID int64) (storage.UserDevice, bool, error)
 	People(ctx context.Context, query string, limit int) ([]storage.Person, error)
+	PersonLinks(ctx context.Context, userID int64) ([]storage.Person, error)
 	PersonIPs(ctx context.Context, userID int64) ([]storage.IPVisit, error)
 	PersonDevices(ctx context.Context, userID int64) ([]storage.DeviceVisit, error)
 }
@@ -113,6 +114,9 @@ type personRow struct {
 	Place    string `json:"place,omitempty"`
 	Device   string `json:"device,omitempty"`
 	Platform string `json:"platform,omitempty"`
+	// Linked, in the list, is how many other accounts look like the same
+	// person; on the detail page its links carry the people themselves.
+	Linked int `json:"linked,omitempty"`
 }
 
 type ipRow struct {
@@ -156,6 +160,7 @@ type personView struct {
 	Owner   bool        `json:"owner"`
 	ID      string      `json:"id"`
 	Profile profile     `json:"profile"`
+	Links   []personRow `json:"links"`
 	IPs     []ipRow     `json:"ips"`
 	Devices []deviceRow `json:"devices"`
 }
@@ -258,12 +263,18 @@ func (h *meHandler) people(ctx context.Context, me self, query string) (any, fai
 	}
 	view := ownerView{Self: me, Owner: true, People: []personRow{}}
 	for _, p := range people {
-		view.People = append(view.People, personRow{
-			ID: strconv.FormatInt(p.UserID, 10), Name: p.Name, Username: p.Username, CallName: p.CallName,
-			LastSeen: stamp(p.LastSeen), Place: joined(p.City, p.Country), Device: joined(p.Model, p.OS), Platform: p.Platform,
-		})
+		view.People = append(view.People, personRowOf(p))
 	}
 	return view, failure{}
+}
+
+// personRowOf is one person as a list row.
+func personRowOf(p storage.Person) personRow {
+	return personRow{
+		ID: strconv.FormatInt(p.UserID, 10), Name: p.Name, Username: p.Username, CallName: p.CallName,
+		LastSeen: stamp(p.LastSeen), Place: joined(p.City, p.Country), Device: joined(p.Model, p.OS),
+		Platform: p.Platform, Linked: p.Linked,
+	}
 }
 
 // person is all that is kept of one user, for an owner.
@@ -278,7 +289,15 @@ func (h *meHandler) person(ctx context.Context, userID int64) (any, failure) {
 		h.opts.Logger.Error("profile page could not read devices", "user_id", userID, "error", err)
 		return nil, errUnavailable
 	}
-	view := personView{Owner: true, ID: strconv.FormatInt(userID, 10), IPs: []ipRow{}, Devices: []deviceRow{}}
+	links, err := h.opts.Store.PersonLinks(ctx, userID)
+	if err != nil {
+		h.opts.Logger.Error("profile page could not read linked accounts", "user_id", userID, "error", err)
+		return nil, errUnavailable
+	}
+	view := personView{Owner: true, ID: strconv.FormatInt(userID, 10), Links: []personRow{}, IPs: []ipRow{}, Devices: []deviceRow{}}
+	for _, p := range links {
+		view.Links = append(view.Links, personRowOf(p))
+	}
 	if h.opts.Telegram != nil {
 		// Telegram tells only of someone who wrote to the bot; a failure
 		// leaves the profile empty.
