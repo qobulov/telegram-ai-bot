@@ -3,6 +3,7 @@ package miniapp
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -71,7 +72,7 @@ func TestMeShowsOthersOnlyThemselves(t *testing.T) {
 		{InitData: openedBy(member, testNow, ""), User: "42"},
 	} {
 		status, body, got := postMe(t, req)
-		if status != http.StatusOK || got["first_name"] != "Ali" || got["model"] != "Samsung SM-A546E" || got["model_name"] != "Galaxy A54 5G" || got["owner"] != nil {
+		if status != http.StatusOK || got["first_name"] != "Ali" || got["model"] != "Samsung SM-A546E" || got["model_name"] != "Galaxy A54 5G" || len(fmt.Sprint(got["account_date"])) != 10 || got["owner"] != nil {
 			t.Errorf("%+v: %d %s", req, status, body)
 		}
 		for _, word := range []string{"213.230", "Tashkent", "ip", "isp", "people", "map"} {

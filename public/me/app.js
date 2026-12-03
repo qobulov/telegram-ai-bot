@@ -75,7 +75,7 @@
     add(t.username, me.username ? "@" + me.username : "");
     add(t.language, me.language);
     add(t.premium, me.is_premium ? t.yes : t.no);
-    add(t.created, me.account_year ? "~" + me.account_year : "");
+    add(t.created, me.account_date ? "~" + me.account_date.split("-").reverse().join(".") : "");
     add(t.phone, me.model_name || me.model);
     add(t.system, me.os);
     if (me.owner && !$("people")) {
