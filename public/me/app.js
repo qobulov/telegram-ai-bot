@@ -8,13 +8,13 @@
   const texts = {
     uz: {
       eyebrow: "Profil", id: "ID", username: "Username", language: "Til", premium: "Telegram Premium",
-      phone: "Telefon", system: "Tizim", yes: "bor", no: "yo'q",
+      phone: "Telefon", system: "Tizim", yes: "bor", no: "yo'q", people: "👥 Foydalanuvchilar",
       outside: "Bu sahifa Telegram ichida ochiladi. Botga /me yozing.",
       expired: "Sahifa eskirdi. Uni qaytadan oching.", failed: "Hozir ochib bo'lmadi.", retry: "Qayta urinish",
     },
     ru: {
       eyebrow: "Профиль", id: "ID", username: "Username", language: "Язык", premium: "Telegram Premium",
-      phone: "Телефон", system: "Система", yes: "есть", no: "нет",
+      phone: "Телефон", system: "Система", yes: "есть", no: "нет", people: "👥 Пользователи",
       outside: "Эта страница открывается в Telegram. Напишите боту /me.",
       expired: "Страница устарела. Откройте её заново.", failed: "Сейчас не открылось.", retry: "Повторить",
     },
@@ -55,12 +55,11 @@
   function render(me) {
     const name = [me.first_name, me.last_name].filter(Boolean).join(" ");
     $("title").textContent = name || String(me.id);
+    $("initial").textContent = (name || "?").charAt(0).toUpperCase();
     if (me.photo_url) {
-      $("photo").src = me.photo_url;
-      $("photo").hidden = false;
-      $("initial").hidden = true;
+      showPhoto(me.photo_url);
     } else {
-      $("initial").textContent = (name || "?").charAt(0).toUpperCase();
+      loadPhoto(me.id);
     }
     const facts = $("facts");
     facts.replaceChildren();
@@ -78,8 +77,38 @@
     add(t.premium, me.is_premium ? t.yes : t.no);
     add(t.phone, me.model);
     add(t.system, me.os);
+    if (me.owner && !$("people")) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.id = "people";
+      button.className = "people-link";
+      button.textContent = t.people;
+      button.addEventListener("click", () => location.assign("/people/"));
+      $("profile").after(button);
+    }
     $("state").hidden = true;
     $("profile").hidden = false;
+  }
+
+  function showPhoto(src) {
+    $("photo").onload = () => {
+      $("photo").hidden = false;
+      $("initial").hidden = true;
+    };
+    $("photo").src = src;
+  }
+
+  async function loadPhoto(id) {
+    try {
+      const response = await fetch("/api/me", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ init_data: tg.initData, photo: String(id) }),
+      });
+      if (response.status === 200) showPhoto(URL.createObjectURL(await response.blob()));
+    } catch (error) {
+      // The initial stays.
+    }
   }
 
   function showState(message, retry) {

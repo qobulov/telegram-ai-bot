@@ -69,11 +69,17 @@
     for (const p of people) {
       const button = document.createElement("button");
       button.type = "button";
-      button.append(
+      const text = document.createElement("div");
+      text.className = "text";
+      text.append(
         line("name", [p.name || "—", p.username ? "@" + p.username : "", `· ${p.id}`].filter(Boolean).join(" ")),
         line("sub", [p.device, p.place].filter(Boolean).join(" · ") || "—"),
         line("sub", "Oxirgi: " + when(p.last_seen)),
       );
+      const row = document.createElement("div");
+      row.className = "row";
+      row.append(face(p.id, p.name, false), text);
+      button.append(row);
       button.addEventListener("click", () => {
         view.user = p.id;
         if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
@@ -97,6 +103,9 @@
 
     const facts = $("profile");
     facts.replaceChildren();
+    const old = document.querySelector(".face.big");
+    if (old) old.remove();
+    facts.before(face(data.id, name, true));
     addFact(facts, "ID", data.id);
     addFact(facts, "Ism", name);
     addFact(facts, "Username", profile.username ? "@" + profile.username : "");
@@ -148,6 +157,44 @@
     }
     $("detail").hidden = false;
     window.scrollTo(0, 0);
+  }
+
+  // face is a person's profile photo, loaded once it is on screen, over the
+  // initial of their name.
+  const photos = new Map();
+  const watcher = "IntersectionObserver" in window ? new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      watcher.unobserve(entry.target);
+      fillFace(entry.target);
+    }
+  }) : null;
+
+  function face(id, name, big) {
+    const node = document.createElement("div");
+    node.className = "face" + (big ? " big" : "");
+    node.textContent = (name || "?").charAt(0).toUpperCase();
+    node.dataset.id = id;
+    if (watcher) watcher.observe(node); else fillFace(node);
+    return node;
+  }
+
+  async function fillFace(node) {
+    const id = node.dataset.id;
+    if (!photos.has(id)) {
+      photos.set(id, fetch("/api/me", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ init_data: tg.initData, photo: id }),
+      }).then(async (r) => (r.status === 200 ? URL.createObjectURL(await r.blob()) : "")).catch(() => ""));
+    }
+    const src = await photos.get(id);
+    if (!src) return;
+    const img = document.createElement("img");
+    img.className = node.className;
+    img.alt = "";
+    img.src = src;
+    node.replaceWith(img);
   }
 
   function addFact(list, label, value) {

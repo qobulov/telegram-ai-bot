@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -98,5 +99,50 @@ func TestMeShowsOwnersEveryone(t *testing.T) {
 	// Without asking for people an owner sees their own profile, as anyone.
 	if _, body, _ := postMe(t, meRequest{InitData: openedBy(owner, testNow, "")}); strings.Contains(body, "people") {
 		t.Errorf("own profile = %s", body)
+	}
+}
+
+type fakeAvatars struct{}
+
+func (fakeAvatars) Avatar(_ context.Context, userID, _ int64) ([]byte, bool, error) {
+	return []byte("\xff\xd8\xff\xe0photo-of-" + strconv.FormatInt(userID, 10)), true, nil
+}
+
+func postPhoto(t *testing.T, viewer int64, asked string) (int, string) {
+	t.Helper()
+	h, err := NewMeHandler(MeOptions{BotToken: testToken, Store: fakePeople{}, Avatars: fakeAvatars{},
+		Owners: map[int64]bool{owner: true}, Now: func() time.Time { return testNow }, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(meRequest{InitData: openedBy(viewer, testNow, ""), Photo: asked})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/me", strings.NewReader(string(raw))))
+	return rec.Code, rec.Body.String()
+}
+
+// Anyone gets their own photo; only an owner gets anyone else's, and anyone
+// else asking is answered as if that person had none.
+func TestMePhotos(t *testing.T) {
+	self := strconv.FormatInt(member, 10)
+	if status, body := postPhoto(t, member, self); status != http.StatusOK || !strings.HasSuffix(body, "photo-of-"+self) {
+		t.Errorf("own photo = %d %q", status, body)
+	}
+	if status, body := postPhoto(t, member, "42"); status != http.StatusNoContent || body != "" {
+		t.Errorf("someone else's photo = %d %q", status, body)
+	}
+	if status, body := postPhoto(t, owner, "42"); status != http.StatusOK || !strings.HasSuffix(body, "photo-of-42") {
+		t.Errorf("owner's look = %d %q", status, body)
+	}
+	if status, _ := postPhoto(t, member, "x"); status != http.StatusNoContent {
+		t.Errorf("a bad ID = %d", status)
+	}
+}
+
+// An owner's own profile says they are one, so their page can offer the
+// people page; nobody else's does.
+func TestMeTellsOwnersTheyAre(t *testing.T) {
+	if _, body, got := postMe(t, meRequest{InitData: openedBy(owner, testNow, "")}); got["owner"] != true {
+		t.Errorf("owner's profile = %s", body)
 	}
 }

@@ -259,6 +259,7 @@ func newMe(ctx context.Context, cfg config.Config, store *storage.Store, logger 
 		BotToken: cfg.TelegramToken,
 		Store:    store,
 		Telegram: bot.Client,
+		Avatars:  bot.Client,
 		Owners:   cfg.OwnerIDs,
 		Visits:   newVisits(store, logger),
 		Logger:   logger,

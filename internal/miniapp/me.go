@@ -36,11 +36,27 @@ type MeOptions struct {
 	Store    PeopleStore
 	// Telegram reads a person's profile for the owners; nil reads none.
 	Telegram Telegram
-	Owners   map[int64]bool
-	Visits   *visits.Recorder
-	Now      func() time.Time
-	Logger   *slog.Logger
+	// Avatars downloads profile photos: one's own for anyone, anyone's for
+	// the owners; nil shows none.
+	Avatars Avatars
+	Owners  map[int64]bool
+	Visits  *visits.Recorder
+	Now     func() time.Time
+	Logger  *slog.Logger
 }
+
+// Avatars downloads a user's profile photo, small; ok is false when they
+// have none or hide it from the bot.
+type Avatars interface {
+	Avatar(ctx context.Context, userID, maxBytes int64) (data []byte, ok bool, err error)
+}
+
+// avatarBytes is the largest profile photo passed on.
+const avatarBytes = 512 << 10
+
+// photo is a profile photo, sent as an image rather than JSON; empty when
+// there is none to show.
+type photo []byte
 
 type meHandler struct {
 	opts MeOptions
@@ -67,6 +83,8 @@ type meRequest struct {
 	People   bool   `json:"people"`
 	User     string `json:"user"`
 	Query    string `json:"query"`
+	// Photo asks for the profile photo of this user ID.
+	Photo string `json:"photo"`
 }
 
 // self is what anyone is shown of themselves: their Telegram profile and
@@ -81,6 +99,9 @@ type self struct {
 	PhotoURL  string `json:"photo_url,omitempty"`
 	Model     string `json:"model,omitempty"`
 	OS        string `json:"os,omitempty"`
+	// Owner, for one of the bot's owners alone, lets their page offer the
+	// people page.
+	Owner bool `json:"owner,omitempty"`
 }
 
 type personRow struct {
@@ -146,6 +167,15 @@ func (h *meHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, fail.status, map[string]string{"error": fail.code})
 		return
 	}
+	if image, ok := result.(photo); ok {
+		if len(image) == 0 {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		w.Header().Set("Content-Type", http.DetectContentType(image))
+		_, _ = w.Write(image)
+		return
+	}
 	writeJSON(w, http.StatusOK, result)
 }
 
@@ -164,9 +194,14 @@ func (h *meHandler) serve(r *http.Request) (any, failure) {
 	case err != nil:
 		return nil, errForged
 	}
+	owner := h.opts.Owners[opened.User.ID]
+	if req.Photo != "" {
+		return h.photo(r.Context(), opened.User.ID, owner, req.Photo), failure{}
+	}
 	h.opts.Visits.See(r.Context(), opened.User.ID, r)
 	me := h.self(r, opened.User)
-	if !h.opts.Owners[opened.User.ID] || (!req.People && req.User == "") {
+	me.Owner = owner
+	if !owner || (!req.People && req.User == "") {
 		// Whoever asks for more than themselves gets only themselves, so
 		// that no answer tells anyone there is more.
 		return me, failure{}
@@ -179,6 +214,23 @@ func (h *meHandler) serve(r *http.Request) (any, failure) {
 		return h.person(r.Context(), userID)
 	}
 	return h.people(r.Context(), me, req.Query)
+}
+
+// photo is the profile photo of the user asked for: the viewer's own, or
+// for an owner anyone's; empty, as for someone without one, otherwise.
+func (h *meHandler) photo(ctx context.Context, viewer int64, owner bool, asked string) photo {
+	userID, err := strconv.ParseInt(asked, 10, 64)
+	if err != nil || userID <= 0 || h.opts.Avatars == nil || (userID != viewer && !owner) {
+		return photo{}
+	}
+	data, ok, err := h.opts.Avatars.Avatar(ctx, userID, avatarBytes)
+	if err != nil {
+		h.opts.Logger.Warn("profile page could not download a photo", "user_id", userID, "error", err)
+	}
+	if !ok || err != nil {
+		return photo{}
+	}
+	return photo(data)
 }
 
 // self is the viewer's Telegram profile and the phone they are on: the one
