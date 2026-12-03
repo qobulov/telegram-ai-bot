@@ -175,3 +175,25 @@ func TestPlayPressOpensTheGameForThePresser(t *testing.T) {
 		t.Errorf("answers = %v, want %v", table.answers, want)
 	}
 }
+
+// /me opens the profile page for anyone in a private chat; an owner gets,
+// besides, the page of everyone who opened the bot's apps, and in a group
+// /me gets no answer.
+func TestMeOpensTheProfileAndThePeopleForOwners(t *testing.T) {
+	f := newFixture()
+	f.opts.MeURL, f.opts.PeopleURL = "https://maria.example/me/", "https://maria.example/people/"
+	f.opts.OwnerIDs = map[int64]bool{userID: true}
+
+	sent := f.run(textFrom(userID, "/me"), textFrom(userID+1, "/me"), inGroup(groupMessage("/me")))
+
+	if len(sent) != 2 {
+		t.Fatalf("sent = %+v; want two private answers and none in the group", sent)
+	}
+	owner, other := sent[0].buttons, sent[1].buttons
+	if len(owner) != 2 || owner[0][0].WebApp.URL != f.opts.MeURL || owner[1][0].WebApp.URL != f.opts.PeopleURL {
+		t.Errorf("owner's buttons = %+v", owner)
+	}
+	if len(other) != 1 || other[0][0].WebApp.URL != f.opts.MeURL {
+		t.Errorf("another's buttons = %+v; want only the profile", other)
+	}
+}

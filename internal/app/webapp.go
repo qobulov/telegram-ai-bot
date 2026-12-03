@@ -28,9 +28,15 @@ import (
 // the games, the Kartalar Mini App and Kassa, the cash book.
 const (
 	statsPath = "/stats/"
-	gamePath  = "/game/"
-	cardsPath = "/kartalar/"
-	kassaPath = "/kassa/"
+	// mePath is the profile page: anyone's own Telegram profile and phone,
+	// and for the owners everyone who opened the bot's apps.
+	mePath = "/me/"
+	// peoplePath is the owners' page of everyone who opened the bot's
+	// apps, which only their /me answer links.
+	peoplePath = "/people/"
+	gamePath   = "/game/"
+	cardsPath  = "/kartalar/"
+	kassaPath  = "/kassa/"
 	// farosatPath is the Farosat Mini App: a member's galaxies and the
 	// shop where farosat is bought with Stars.
 	farosatPath = "/farosat/"
@@ -121,6 +127,22 @@ func NewCards(ctx context.Context, cfg config.Config, logger *slog.Logger) (*End
 	return &Endpoint{Handler: handler, Close: store.Close}, nil
 }
 
+// mePage is the profile page, "" when WEBAPP_URL is not set.
+func mePage(cfg config.Config) string {
+	if cfg.WebAppURL == "" {
+		return ""
+	}
+	return cfg.WebAppURL + mePath
+}
+
+// peoplePage is the owners' people page, "" when WEBAPP_URL is not set.
+func peoplePage(cfg config.Config) string {
+	if cfg.WebAppURL == "" {
+		return ""
+	}
+	return cfg.WebAppURL + peoplePath
+}
+
 // statsPage is the dashboard's page, "" when WEBAPP_URL is not set.
 func statsPage(cfg config.Config) string {
 	if cfg.WebAppURL == "" {
@@ -203,6 +225,41 @@ func newStats(ctx context.Context, cfg config.Config, store *storage.Store, logg
 		Telegram: bot.Client,
 		Owners:   cfg.OwnerIDs,
 		Location: cfg.Location,
+		Visits:   newVisits(store, logger),
+		Logger:   logger,
+	})
+}
+
+// NewMe builds the profile page's API.
+func NewMe(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Endpoint, error) {
+	if cfg.WebAppURL == "" {
+		return nil, errNoPages
+	}
+	store, err := storage.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return nil, err
+	}
+	handler, err := newMe(ctx, cfg, store, logger)
+	if err != nil {
+		store.Close()
+		return nil, err
+	}
+	return &Endpoint{Handler: handler, Close: store.Close}, nil
+}
+
+func newMe(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (http.Handler, error) {
+	if err := store.CheckSchema(ctx); err != nil {
+		return nil, err
+	}
+	bot, err := Connect(ctx, cfg, logger)
+	if err != nil {
+		return nil, err
+	}
+	return miniapp.NewMeHandler(miniapp.MeOptions{
+		BotToken: cfg.TelegramToken,
+		Store:    store,
+		Telegram: bot.Client,
+		Owners:   cfg.OwnerIDs,
 		Visits:   newVisits(store, logger),
 		Logger:   logger,
 	})

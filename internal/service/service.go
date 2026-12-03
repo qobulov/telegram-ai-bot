@@ -443,6 +443,12 @@ type Options struct {
 	// StatsURL is the page of the group dashboard Mini App, which /stats
 	// opens; "" makes /stats an unknown command. See webapp.go.
 	StatsURL string
+	// MeURL is the profile page Mini App, which /me opens in a private
+	// chat; "" makes /me an unknown command.
+	MeURL string
+	// PeopleURL is the owners' page of everyone who opened the bot's apps,
+	// which /me offers the owners alone.
+	PeopleURL string
 	// Game makes the page the game's Play button opens, and GameTable sends
 	// the game for /woodcutter, /boss and /mafia and answers the press;
 	// with either nil there is no game.

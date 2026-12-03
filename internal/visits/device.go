@@ -22,8 +22,8 @@ var (
 	iosVersion      = regexp.MustCompile(`(?:iPhone )?OS (\d+(?:_\d+)*) like Mac OS X`)
 )
 
-// device is what req tells of the device it came from; empty when nothing.
-func device(req *http.Request) storage.UserDevice {
+// Device is what req tells of the device it came from; empty when nothing.
+func Device(req *http.Request) storage.UserDevice {
 	d := storage.UserDevice{Platform: clean(strings.ToLower(req.Header.Get(headerPlatform)))}
 	d.OS, d.Model = system(req.UserAgent())
 	if m := telegramAndroid.FindStringSubmatch(req.UserAgent()); m != nil {

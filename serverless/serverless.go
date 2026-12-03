@@ -147,6 +147,14 @@ var stats = &lazy{name: "stats", build: func(ctx context.Context, cfg config.Con
 	return endpoint.Handler, endpoint.Close, nil
 }}
 
+var me = &lazy{name: "me", build: func(ctx context.Context, cfg config.Config, logger *slog.Logger) (http.Handler, func(), error) {
+	endpoint, err := app.NewMe(ctx, cfg, logger)
+	if err != nil {
+		return nil, nil, err
+	}
+	return endpoint.Handler, endpoint.Close, nil
+}}
+
 var cardApps = &lazy{name: "cards", build: func(ctx context.Context, cfg config.Config, logger *slog.Logger) (http.Handler, func(), error) {
 	endpoint, err := app.NewCards(ctx, cfg, logger)
 	if err != nil {
@@ -212,6 +220,9 @@ func Cards(w http.ResponseWriter, r *http.Request) { cardApps.serve(w, r) }
 
 // Stats answers the group dashboard Mini App.
 func Stats(w http.ResponseWriter, r *http.Request) { stats.serve(w, r) }
+
+// Me answers the profile page Mini App.
+func Me(w http.ResponseWriter, r *http.Request) { me.serve(w, r) }
 
 // Game deals and scores plays of the game.
 func Game(w http.ResponseWriter, r *http.Request) { games.serve(w, r) }

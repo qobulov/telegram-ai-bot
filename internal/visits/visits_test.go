@@ -107,7 +107,7 @@ func TestDevice(t *testing.T) {
 		for k, v := range c.headers {
 			r.Header.Set(k, v)
 		}
-		if got := device(r); got != c.want {
+		if got := Device(r); got != c.want {
 			t.Errorf("device(%q) = %+v, want %+v", c.agent, got, c.want)
 		}
 	}

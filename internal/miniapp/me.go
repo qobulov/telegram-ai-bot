@@ -1,0 +1,273 @@
+package miniapp
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"time"
+
+	"telegram-ai-bot/internal/storage"
+	"telegram-ai-bot/internal/visits"
+)
+
+// peopleListed is how many people the owners' list shows at once.
+const peopleListed = 200
+
+// PeopleStore reads what the profile page shows.
+type PeopleStore interface {
+	UserDevice(ctx context.Context, userID int64) (storage.UserDevice, bool, error)
+	People(ctx context.Context, query string, limit int) ([]storage.Person, error)
+	PersonIPs(ctx context.Context, userID int64) ([]storage.IPVisit, error)
+	PersonDevices(ctx context.Context, userID int64) ([]storage.DeviceVisit, error)
+}
+
+// MeOptions configures the handler of two Mini Apps: public/me shows
+// anyone their own Telegram profile and phone, and public/people shows the
+// owners everyone who opened the bot's apps, with every address, place,
+// network and device the bot kept of them. Nothing a user is shown, nor
+// the page they open, tells them that any of it is kept.
+type MeOptions struct {
+	BotToken string
+	Store    PeopleStore
+	// Telegram reads a person's profile for the owners; nil reads none.
+	Telegram Telegram
+	Owners   map[int64]bool
+	Visits   *visits.Recorder
+	Now      func() time.Time
+	Logger   *slog.Logger
+}
+
+type meHandler struct {
+	opts MeOptions
+}
+
+// NewMeHandler returns the handler of the profile page's requests.
+func NewMeHandler(opts MeOptions) (http.Handler, error) {
+	if opts.BotToken == "" || opts.Store == nil {
+		return nil, errors.New("miniapp: a bot token and a store are required")
+	}
+	if opts.Now == nil {
+		opts.Now = time.Now
+	}
+	if opts.Logger == nil {
+		opts.Logger = slog.Default()
+	}
+	return &meHandler{opts: opts}, nil
+}
+
+// meRequest is what a page sends: its init data and, from the owners'
+// page, that it lists people (what to look for) or whom to show.
+type meRequest struct {
+	InitData string `json:"init_data"`
+	People   bool   `json:"people"`
+	User     string `json:"user"`
+	Query    string `json:"query"`
+}
+
+// self is what anyone is shown of themselves: their Telegram profile and
+// their phone.
+type self struct {
+	ID        int64  `json:"id"`
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name,omitempty"`
+	Username  string `json:"username,omitempty"`
+	Language  string `json:"language,omitempty"`
+	IsPremium bool   `json:"is_premium"`
+	PhotoURL  string `json:"photo_url,omitempty"`
+	Model     string `json:"model,omitempty"`
+	OS        string `json:"os,omitempty"`
+}
+
+type personRow struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Username string `json:"username,omitempty"`
+	CallName string `json:"call_name,omitempty"`
+	LastSeen string `json:"last_seen"`
+	Place    string `json:"place,omitempty"`
+	Device   string `json:"device,omitempty"`
+	Platform string `json:"platform,omitempty"`
+}
+
+type ipRow struct {
+	IP          string  `json:"ip"`
+	City        string  `json:"city,omitempty"`
+	Region      string  `json:"region,omitempty"`
+	Country     string  `json:"country,omitempty"`
+	CountryCode string  `json:"country_code,omitempty"`
+	Continent   string  `json:"continent,omitempty"`
+	Latitude    float64 `json:"latitude,omitempty"`
+	Longitude   float64 `json:"longitude,omitempty"`
+	Map         string  `json:"map,omitempty"`
+	ASN         int64   `json:"asn,omitempty"`
+	ISP         string  `json:"isp,omitempty"`
+	FirstSeen   string  `json:"first_seen"`
+	LastSeen    string  `json:"last_seen"`
+}
+
+type deviceRow struct {
+	Platform  string `json:"platform,omitempty"`
+	Model     string `json:"model,omitempty"`
+	OS        string `json:"os,omitempty"`
+	FirstSeen string `json:"first_seen"`
+	LastSeen  string `json:"last_seen"`
+}
+
+type profile struct {
+	FirstName string `json:"first_name,omitempty"`
+	LastName  string `json:"last_name,omitempty"`
+	Username  string `json:"username,omitempty"`
+	Bio       string `json:"bio,omitempty"`
+}
+
+type ownerView struct {
+	Self   self        `json:"self"`
+	Owner  bool        `json:"owner"`
+	People []personRow `json:"people"`
+}
+
+type personView struct {
+	Owner   bool        `json:"owner"`
+	ID      string      `json:"id"`
+	Profile profile     `json:"profile"`
+	IPs     []ipRow     `json:"ips"`
+	Devices []deviceRow `json:"devices"`
+}
+
+func (h *meHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	result, fail := h.serve(r)
+	if fail != (failure{}) {
+		writeJSON(w, fail.status, map[string]string{"error": fail.code})
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
+func (h *meHandler) serve(r *http.Request) (any, failure) {
+	if r.Method != http.MethodPost {
+		return nil, errMethod
+	}
+	var req meRequest
+	if err := json.NewDecoder(io.LimitReader(r.Body, maxBodyBytes)).Decode(&req); err != nil {
+		return nil, errBadRequest
+	}
+	opened, err := Validate(req.InitData, h.opts.BotToken, h.opts.Now(), initDataAge)
+	switch {
+	case errors.Is(err, ErrStale):
+		return nil, errStale
+	case err != nil:
+		return nil, errForged
+	}
+	h.opts.Visits.See(r.Context(), opened.User.ID, r)
+	me := h.self(r, opened.User)
+	if !h.opts.Owners[opened.User.ID] || (!req.People && req.User == "") {
+		// Whoever asks for more than themselves gets only themselves, so
+		// that no answer tells anyone there is more.
+		return me, failure{}
+	}
+	if req.User != "" {
+		userID, err := strconv.ParseInt(req.User, 10, 64)
+		if err != nil || userID <= 0 {
+			return nil, errBadRequest
+		}
+		return h.person(r.Context(), userID)
+	}
+	return h.people(r.Context(), me, req.Query)
+}
+
+// self is the viewer's Telegram profile and the phone they are on: the one
+// last recorded, or else the one this request came from.
+func (h *meHandler) self(r *http.Request, user User) self {
+	me := self{ID: user.ID, FirstName: user.FirstName, LastName: user.LastName, Username: user.Username,
+		Language: user.Language, IsPremium: user.IsPremium, PhotoURL: user.PhotoURL}
+	device, ok, err := h.opts.Store.UserDevice(r.Context(), user.ID)
+	if err != nil {
+		h.opts.Logger.Warn("profile page could not read a device", "user_id", user.ID, "error", err)
+	}
+	if !ok {
+		device = visits.Device(r)
+	}
+	me.Model, me.OS = device.Model, device.OS
+	return me
+}
+
+// people lists, for an owner, everyone who opened the bot's apps.
+func (h *meHandler) people(ctx context.Context, me self, query string) (any, failure) {
+	people, err := h.opts.Store.People(ctx, query, peopleListed)
+	if err != nil {
+		h.opts.Logger.Error("profile page could not list people", "error", err)
+		return nil, errUnavailable
+	}
+	view := ownerView{Self: me, Owner: true, People: []personRow{}}
+	for _, p := range people {
+		view.People = append(view.People, personRow{
+			ID: strconv.FormatInt(p.UserID, 10), Name: p.Name, Username: p.Username, CallName: p.CallName,
+			LastSeen: stamp(p.LastSeen), Place: joined(p.City, p.Country), Device: joined(p.Model, p.OS), Platform: p.Platform,
+		})
+	}
+	return view, failure{}
+}
+
+// person is all that is kept of one user, for an owner.
+func (h *meHandler) person(ctx context.Context, userID int64) (any, failure) {
+	ips, err := h.opts.Store.PersonIPs(ctx, userID)
+	if err != nil {
+		h.opts.Logger.Error("profile page could not read addresses", "user_id", userID, "error", err)
+		return nil, errUnavailable
+	}
+	devices, err := h.opts.Store.PersonDevices(ctx, userID)
+	if err != nil {
+		h.opts.Logger.Error("profile page could not read devices", "user_id", userID, "error", err)
+		return nil, errUnavailable
+	}
+	view := personView{Owner: true, ID: strconv.FormatInt(userID, 10), IPs: []ipRow{}, Devices: []deviceRow{}}
+	if h.opts.Telegram != nil {
+		// Telegram tells only of someone who wrote to the bot; a failure
+		// leaves the profile empty.
+		if chat, err := h.opts.Telegram.GetChat(ctx, userID); err == nil {
+			view.Profile = profile{FirstName: chat.FirstName, LastName: chat.LastName, Username: chat.Username, Bio: chat.Bio}
+		}
+	}
+	for _, v := range ips {
+		row := ipRow{IP: v.IP, City: v.City, Region: v.Region, Country: v.Country, CountryCode: v.CountryCode,
+			Continent: v.Continent, Latitude: v.Latitude, Longitude: v.Longitude, ASN: v.ASN, ISP: v.ISP,
+			FirstSeen: stamp(v.FirstSeen), LastSeen: stamp(v.LastSeen)}
+		if v.Latitude != 0 || v.Longitude != 0 {
+			row.Map = mapLink(v.Latitude, v.Longitude)
+		}
+		view.IPs = append(view.IPs, row)
+	}
+	for _, v := range devices {
+		view.Devices = append(view.Devices, deviceRow{Platform: v.Platform, Model: v.Model, OS: v.OS,
+			FirstSeen: stamp(v.FirstSeen), LastSeen: stamp(v.LastSeen)})
+	}
+	return view, failure{}
+}
+
+// mapLink opens the point on Google Maps.
+func mapLink(lat, lon float64) string {
+	return fmt.Sprintf("https://www.google.com/maps?q=%.5f,%.5f", lat, lon)
+}
+
+func stamp(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.UTC().Format(time.RFC3339)
+}
+
+func joined(a, b string) string {
+	switch {
+	case a == "":
+		return b
+	case b == "":
+		return a
+	}
+	return a + ", " + b
+}

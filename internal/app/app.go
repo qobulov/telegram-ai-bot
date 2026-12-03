@@ -475,6 +475,8 @@ func NewService(cfg config.Config, store *storage.Store, bot Bot, mode Mode, log
 	}
 	if g := newGame(cfg); g != nil {
 		opts.StatsURL = statsPage(cfg)
+		opts.MeURL = mePage(cfg)
+		opts.PeopleURL = peoplePage(cfg)
 		opts.CardsURL = cardsPage(cfg)
 		opts.KassaURL = kassaPage(cfg)
 		opts.FarosatURL = farosatPage(cfg)

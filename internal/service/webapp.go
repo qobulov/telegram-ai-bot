@@ -40,6 +40,30 @@ func (s *Service) statsCommand(in incoming) outcome {
 	return outcome{text: textStatsPrivate.to(in), buttons: [][]telegram.Button{{button}}}
 }
 
+var (
+	textMe           = localText{uz: "👤 Telegram profilingiz", ru: "👤 Ваш профиль Telegram", en: "👤 Your Telegram profile"}
+	textMeButton     = localText{uz: "👤 Profilni ochish", ru: "👤 Открыть профиль", en: "👤 Open the profile"}
+	textPeopleButton = localText{uz: "👥 Foydalanuvchilar", ru: "👥 Пользователи", en: "👥 Users"}
+)
+
+// meCommand answers /me in a private chat with a button that opens the
+// profile page, one's own Telegram profile and phone, and for the owners a
+// second one to the page of everyone who opened the bot's apps. A Mini App
+// button works only in a private chat, so in a group /me gets no answer.
+func (s *Service) meCommand(in incoming) outcome {
+	if in.group {
+		return outcome{}
+	}
+	if s.opts.MeURL == "" {
+		return say(textUnknown.to(in))
+	}
+	buttons := [][]telegram.Button{{{Text: textMeButton.to(in), WebApp: &telegram.WebAppInfo{URL: s.opts.MeURL}}}}
+	if s.opts.PeopleURL != "" && s.opts.OwnerIDs[in.userID] {
+		buttons = append(buttons, []telegram.Button{{Text: textPeopleButton.to(in), WebApp: &telegram.WebAppInfo{URL: s.opts.PeopleURL}}})
+	}
+	return outcome{text: textMe.to(in), buttons: buttons}
+}
+
 // gameCommand answers /woodcutter, /boss and /mafia with the game itself, which Telegram
 // shows with its Play button and table of scores.
 func (s *Service) gameCommand(ctx context.Context, in incoming, shortName string) outcome {

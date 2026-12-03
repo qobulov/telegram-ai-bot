@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>Foydalanuvchilar</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/stats/style.css">
+  <link rel="stylesheet" href="people.css?v=1">
+</head>
+<body>
+  <main id="app" aria-live="polite">
+    <header class="head">
+      <div>
+        <p class="eyebrow" id="eyebrow">Foydalanuvchilar</p>
+        <h1 id="title">…</h1>
+      </div>
+    </header>
+    <section id="state" class="state" hidden></section>
+
+    <div id="list" hidden>
+      <input id="search" class="search" type="search" placeholder="Ism, @username yoki ID" autocomplete="off">
+      <p class="note" id="count"></p>
+      <ul class="people" id="people"></ul>
+    </div>
+
+    <div id="detail" hidden>
+      <section class="card"><h2>Telegram profili</h2><dl class="facts" id="profile"></dl></section>
+      <section class="card"><h2>Qurilmalar</h2><div id="devices"></div></section>
+      <section class="card"><h2>IP va tarmoq</h2><div id="ips"></div></section>
+    </div>
+  </main>
+  <script src="people.js?v=1"></script>
+</body>
+</html>

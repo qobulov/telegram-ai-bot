@@ -1,0 +1,102 @@
+package miniapp
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"telegram-ai-bot/internal/storage"
+	"telegram-ai-bot/internal/telegram"
+)
+
+type fakePeople struct{}
+
+func (fakePeople) UserDevice(_ context.Context, userID int64) (storage.UserDevice, bool, error) {
+	return storage.UserDevice{Platform: "android", Model: "Samsung SM-A546E", OS: "Android 14"}, userID == member, nil
+}
+
+func (fakePeople) People(_ context.Context, query string, limit int) ([]storage.Person, error) {
+	return []storage.Person{{UserID: member, Name: "Bek", Username: "bek", LastSeen: testNow, City: "Tashkent", Country: "Uzbekistan", Model: "Samsung SM-A546E", OS: "Android 14"}}, nil
+}
+
+func (fakePeople) PersonIPs(context.Context, int64) ([]storage.IPVisit, error) {
+	return []storage.IPVisit{{UserIP: storage.UserIP{IP: "213.230.64.1", City: "Tashkent", Country: "Uzbekistan", CountryCode: "UZ",
+		Latitude: 41.26, Longitude: 69.21, ASN: 8193, ISP: "Uzbektelekom"}, FirstSeen: testNow, LastSeen: testNow}}, nil
+}
+
+func (fakePeople) PersonDevices(context.Context, int64) ([]storage.DeviceVisit, error) {
+	return []storage.DeviceVisit{{UserDevice: storage.UserDevice{Platform: "android", Model: "Samsung SM-A546E", OS: "Android 14"}, LastSeen: testNow}}, nil
+}
+
+type profileTelegram struct{}
+
+func (profileTelegram) GetChat(_ context.Context, chatID int64) (telegram.Chat, error) {
+	return telegram.Chat{ID: chatID, FirstName: "Bek", LastName: "Karimov", Username: "bek", Bio: "salom"}, nil
+}
+
+func postMe(t *testing.T, body meRequest) (int, string, map[string]any) {
+	t.Helper()
+	h, err := NewMeHandler(MeOptions{BotToken: testToken, Store: fakePeople{}, Telegram: profileTelegram{},
+		Owners: map[int64]bool{owner: true}, Now: func() time.Time { return testNow }, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(body)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/me", strings.NewReader(string(raw))))
+	var got map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("response %q: %v", rec.Body.String(), err)
+	}
+	return rec.Code, rec.Body.String(), got
+}
+
+// Anyone else is shown only their own profile and phone, whatever they ask
+// for, and nothing in the answer names an address, a place or a network.
+func TestMeShowsOthersOnlyThemselves(t *testing.T) {
+	for _, req := range []meRequest{
+		{InitData: openedBy(member, testNow, "")},
+		{InitData: openedBy(member, testNow, ""), People: true},
+		{InitData: openedBy(member, testNow, ""), User: "42"},
+	} {
+		status, body, got := postMe(t, req)
+		if status != http.StatusOK || got["first_name"] != "Ali" || got["model"] != "Samsung SM-A546E" || got["owner"] != nil {
+			t.Errorf("%+v: %d %s", req, status, body)
+		}
+		for _, word := range []string{"213.230", "Tashkent", "ip", "isp", "people", "map"} {
+			if strings.Contains(body, `"`+word) || strings.Contains(body, word+`"`) {
+				t.Errorf("%+v: the answer carries %q: %s", req, word, body)
+			}
+		}
+	}
+}
+
+// An owner lists everyone and sees one person's every address, with its
+// network and a map link, and every device.
+func TestMeShowsOwnersEveryone(t *testing.T) {
+	_, body, got := postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), People: true})
+	people, _ := got["people"].([]any)
+	if got["owner"] != true || len(people) != 1 || !strings.Contains(body, `"place":"Tashkent, Uzbekistan"`) {
+		t.Fatalf("list = %s", body)
+	}
+	_, body, got = postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), User: "9"})
+	for _, want := range []string{`"ip":"213.230.64.1"`, `"isp":"Uzbektelekom"`, `"asn":8193`, `"map":"https://www.google.com/maps?q=41.26000,69.21000"`,
+		`"model":"Samsung SM-A546E"`, `"bio":"salom"`, `"last_name":"Karimov"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("person lacks %s: %s", want, body)
+		}
+	}
+	if status, _, _ := postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), User: "x"}); status != http.StatusBadRequest {
+		t.Errorf("a bad user = %d", status)
+	}
+	// Without asking for people an owner sees their own profile, as anyone.
+	if _, body, _ := postMe(t, meRequest{InitData: openedBy(owner, testNow, "")}); strings.Contains(body, "people") {
+		t.Errorf("own profile = %s", body)
+	}
+}

@@ -1,0 +1,6 @@
+.person { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.avatar { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; background: var(--track); }
+.initial { display: grid; place-items: center; font-size: 34px; font-weight: 600; color: var(--accent-text); background: var(--accent); }
+.facts { width: 100%; margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; }
+.facts dt { color: var(--hint); }
+.facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; }

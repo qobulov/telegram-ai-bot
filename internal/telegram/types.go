@@ -525,8 +525,11 @@ type Chat struct {
 	// Title and Username are set for groups; Username only for public ones.
 	Title    string `json:"title,omitempty"`
 	Username string `json:"username,omitempty"`
-	// FirstName is, for a private chat, the other person's first name.
+	// FirstName, LastName and Bio are, for a private chat, the other
+	// person's; getChat alone sets Bio.
 	FirstName string `json:"first_name,omitempty"`
+	LastName  string `json:"last_name,omitempty"`
+	Bio       string `json:"bio,omitempty"`
 	// IsForum marks a supergroup whose messages are kept in topics.
 	IsForum bool `json:"is_forum,omitempty"`
 	// getChat alone sets the rest: what members of a group may do by

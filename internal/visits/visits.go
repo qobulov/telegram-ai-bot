@@ -94,7 +94,7 @@ func (r *Recorder) seeAddress(ctx context.Context, userID int64, req *http.Reque
 
 // seeDevice records what req came from, when it tells anything.
 func (r *Recorder) seeDevice(ctx context.Context, userID int64, req *http.Request) {
-	d := device(req)
+	d := Device(req)
 	if d.Empty() || !r.due(seenKey{userID, "device " + d.Platform + " " + d.Model}) {
 		return
 	}

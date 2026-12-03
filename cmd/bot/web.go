@@ -18,6 +18,7 @@ var webRoutes = map[string]http.HandlerFunc{
 	"/api/webhook": serverless.Webhook,
 	"/api/cleanup": serverless.Cleanup,
 	"/api/stats":   serverless.Stats,
+	"/api/me":      serverless.Me,
 	"/api/cards":   serverless.Cards,
 	"/api/game":    serverless.Game,
 	"/api/raid":    serverless.Raid,
