@@ -17,7 +17,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -111,14 +110,10 @@ func runLocateIPs(ctx context.Context) error {
 	}
 	logger := newLogger(slog.LevelInfo)
 	locator := geoip.Load(ctx, &http.Client{Timeout: 5 * time.Minute}, dir, time.Now(), logger)
-	probe := net.ParseIP("8.8.8.8")
-	for deadline := time.Now().Add(10 * time.Minute); ; time.Sleep(time.Second) {
-		if loc, ok := locator.Lookup(probe); ok && loc.ASN != 0 {
-			break
-		}
-		if time.Now().After(deadline) {
-			return errors.New("the IP databases did not load")
-		}
+	select {
+	case <-locator.Loaded():
+	case <-time.After(15 * time.Minute):
+		return errors.New("the IP databases did not load")
 	}
 	n, err := visits.Backfill(ctx, store, locator.Lookup)
 	logger.Info("addresses located", "located", n)

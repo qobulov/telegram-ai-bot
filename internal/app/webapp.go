@@ -339,7 +339,26 @@ func newVisits(store *storage.Store, logger *slog.Logger) *visits.Recorder {
 	if store == nil {
 		return nil
 	}
-	return visits.New(store, sharedLocator(logger).Lookup, logger)
+	locator := sharedLocator(logger)
+	backfillOnce.Do(func() { go backfill(store, locator, logger) })
+	return visits.New(store, locator.Lookup, logger)
+}
+
+var backfillOnce sync.Once
+
+// backfill locates, once the IP databases are in, the addresses recorded
+// before they were: a restart downloads them again, and visits in the
+// meantime are kept with only their network.
+func backfill(store *storage.Store, locator *geoip.Locator, logger *slog.Logger) {
+	<-locator.Loaded()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	n, err := visits.Backfill(ctx, store, locator.Lookup)
+	if err != nil {
+		logger.Error("could not locate kept addresses", "error", err)
+		return
+	}
+	logger.Info("kept addresses located", "located", n)
 }
 
 var (

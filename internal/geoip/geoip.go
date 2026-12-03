@@ -36,13 +36,26 @@ var DownloadURL = "https://download.db-ip.com/free/%s-%s.mmdb.gz"
 // they never come, it finds nothing.
 type Locator struct {
 	city, asn atomic.Pointer[maxminddb.Reader]
+	loaded    chan struct{}
+}
+
+// Loaded is closed once Load has tried every database, loaded or not;
+// a Locator from Open is loaded from the start.
+func (l *Locator) Loaded() <-chan struct{} {
+	if l.loaded == nil {
+		done := make(chan struct{})
+		close(done)
+		return done
+	}
+	return l.loaded
 }
 
 // Load returns a Locator and fetches its databases into dir in the
 // background: this month's, or last month's while this month's is not out.
 func Load(ctx context.Context, client *http.Client, dir string, now time.Time, logger *slog.Logger) *Locator {
-	l := &Locator{}
+	l := &Locator{loaded: make(chan struct{})}
 	go func() {
+		defer close(l.loaded)
 		for _, db := range []struct {
 			name string
 			into *atomic.Pointer[maxminddb.Reader]

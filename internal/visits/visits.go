@@ -158,9 +158,9 @@ type Backfiller interface {
 	LocateIP(ctx context.Context, p storage.UserIP) error
 }
 
-// Backfill looks up the addresses kept without what the IP databases tell
-// of them and writes it, returning how many it located; those the
-// databases do not know stay as they are.
+// Backfill looks up the addresses kept without where they are and writes
+// it, returning how many it located; those the databases cannot place
+// stay as they are.
 func Backfill(ctx context.Context, store Backfiller, locate Locate) (int, error) {
 	ips, err := store.UnlocatedIPs(ctx, keepSeen)
 	if err != nil {
@@ -168,8 +168,8 @@ func Backfill(ctx context.Context, store Backfiller, locate Locate) (int, error)
 	}
 	n := 0
 	for _, ip := range ips {
-		loc, ok := locate(net.ParseIP(ip))
-		if !ok {
+		loc, _ := locate(net.ParseIP(ip))
+		if loc.City == "" && loc.Country == "" {
 			continue
 		}
 		if err := store.LocateIP(ctx, located(ip, loc)); err != nil {

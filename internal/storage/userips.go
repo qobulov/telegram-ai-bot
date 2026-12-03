@@ -60,10 +60,12 @@ func (s *Store) SeeUserIP(ctx context.Context, userID int64, p UserIP) error {
 	return nil
 }
 
-// UnlocatedIPs are the addresses kept without what the IP databases tell of
-// them, at most limit, for looking them up again.
+// UnlocatedIPs are the addresses kept without where they are, at most
+// limit, for looking them up again: never looked up, or looked up while
+// only the network's database was in.
 func (s *Store) UnlocatedIPs(ctx context.Context, limit int) ([]string, error) {
-	rows, err := s.pool.Query(ctx, `SELECT DISTINCT host(ip) FROM user_ips WHERE located_at IS NULL LIMIT $1`, limit)
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT host(ip) FROM user_ips
+		WHERE located_at IS NULL OR (city = '' AND country = '') LIMIT $1`, limit)
 	if err != nil {
 		return nil, fmt.Errorf("storage: read unlocated addresses: %w", err)
 	}
@@ -74,9 +76,12 @@ func (s *Store) UnlocatedIPs(ctx context.Context, limit int) ([]string, error) {
 	return ips, nil
 }
 
-// LocateIP writes what the IP databases tell of p.IP onto every user's row
-// of it.
+// LocateIP writes where p.IP is onto every user's row of it; an address
+// whose place is not known is left as it is.
 func (s *Store) LocateIP(ctx context.Context, p UserIP) error {
+	if !p.located() {
+		return nil
+	}
 	_, err := s.pool.Exec(ctx, `
 		UPDATE user_ips SET city = $2, region = $3, country = $4, country_code = $5, continent = $6,
 			latitude = $7, longitude = $8, asn = NULLIF($9::bigint, 0), isp = $10, located_at = now()

@@ -135,3 +135,33 @@ func TestUserIPDetails(t *testing.T) {
 		t.Errorf("located rows = %d, still unlocated = %v", located, ips)
 	}
 }
+
+// An address looked up while only the network's database was in has no
+// place, is not marked located with coordinates 0,0, and is found again.
+func TestUnplacedIPLookedUpAgain(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	if _, err := store.pool.Exec(ctx, `INSERT INTO user_ips (user_id, ip, latitude, longitude, isp, located_at)
+		VALUES (1, '84.54.64.1', 0, 0, 'Uzbektelekom', now())`); err != nil {
+		t.Fatal(err)
+	}
+	if ips, err := store.UnlocatedIPs(ctx, 10); err != nil || len(ips) != 1 {
+		t.Fatalf("unlocated = %v, %v", ips, err)
+	}
+	if err := store.LocateIP(ctx, UserIP{IP: "84.54.64.1", ASN: 8193, ISP: "Uzbektelekom"}); err != nil {
+		t.Fatal(err)
+	}
+	if ips, _ := store.UnlocatedIPs(ctx, 10); len(ips) != 1 {
+		t.Errorf("an address with only its network counts as located: %v", ips)
+	}
+	place := tashkentIP
+	place.IP = "84.54.64.1"
+	if err := store.LocateIP(ctx, place); err != nil {
+		t.Fatal(err)
+	}
+	var lat float64
+	store.pool.QueryRow(ctx, `SELECT latitude FROM user_ips WHERE user_id = 1`).Scan(&lat)
+	if ips, _ := store.UnlocatedIPs(ctx, 10); len(ips) != 0 || lat != tashkentIP.Latitude {
+		t.Errorf("unlocated = %v, latitude = %v", ips, lat)
+	}
+}

@@ -67,3 +67,12 @@ func TestLookupWithoutDatabases(t *testing.T) {
 		t.Error("a locator without databases found an address")
 	}
 }
+
+// A Locator not loading anything counts as loaded.
+func TestLoadedWithoutLoad(t *testing.T) {
+	select {
+	case <-(&Locator{}).Loaded():
+	default:
+		t.Error("a Locator from Open is not loaded")
+	}
+}
