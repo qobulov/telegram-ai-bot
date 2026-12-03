@@ -22,7 +22,7 @@
       yesterday: "Kecha",
       f: { id: "ID", name: "Ism", username: "Username", bio: "Bio", phone: "Telefon", model: "Model", system: "Tizim",
         platform: "Platforma", first: "Birinchi", lastSeen: "Oxirgi", ip: "IP", city: "Shahar",
-        region: "Viloyat", country: "Davlat", continent: "Qit'a", coords: "Koordinata", asn: "ASN", isp: "Provayder" },
+        region: "Viloyat", country: "Davlat", continent: "Qit'a", coords: "Koordinata", asn: "ASN", provider: "Provayder", isp: "ISP (kompaniya)" },
     },
     ru: {
       eyebrowList: "Пользователи", all: "Все", eyebrowPerson: "Пользователь",
@@ -36,7 +36,7 @@
       yesterday: "Вчера",
       f: { id: "ID", name: "Имя", username: "Username", bio: "Био", phone: "Телефон", model: "Модель", system: "Система",
         platform: "Платформа", first: "Первый", lastSeen: "Последний", ip: "IP", city: "Город",
-        region: "Регион", country: "Страна", continent: "Континент", coords: "Координаты", asn: "ASN", isp: "Провайдер" },
+        region: "Регион", country: "Страна", continent: "Континент", coords: "Координаты", asn: "ASN", provider: "Провайдер", isp: "ISP (компания)" },
     },
   };
 
@@ -211,6 +211,7 @@
       addFact(dl, t.f.continent, v.continent);
       addFact(dl, t.f.coords, v.map ? `${v.latitude.toFixed(4)}, ${v.longitude.toFixed(4)}` : "");
       addFact(dl, t.f.asn, v.asn ? "AS" + v.asn : "");
+      addFact(dl, t.f.provider, v.provider);
       addFact(dl, t.f.isp, v.isp);
       addFact(dl, t.f.first, when(v.first_seen));
       addFact(dl, t.f.lastSeen, when(v.last_seen));

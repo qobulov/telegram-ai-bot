@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"telegram-ai-bot/internal/devicename"
+	"telegram-ai-bot/internal/geoip"
 	"telegram-ai-bot/internal/storage"
 	"telegram-ai-bot/internal/tgage"
 	"telegram-ai-bot/internal/visits"
@@ -137,6 +138,7 @@ type ipRow struct {
 	Longitude   float64 `json:"longitude,omitempty"`
 	Map         string  `json:"map,omitempty"`
 	ASN         int64   `json:"asn,omitempty"`
+	Provider    string  `json:"provider,omitempty"`
 	ISP         string  `json:"isp,omitempty"`
 	FirstSeen   string  `json:"first_seen"`
 	LastSeen    string  `json:"last_seen"`
@@ -324,7 +326,7 @@ func (h *meHandler) person(ctx context.Context, userID int64) (any, failure) {
 	}
 	for _, v := range ips {
 		row := ipRow{IP: v.IP, City: v.City, Region: v.Region, Country: v.Country, CountryCode: v.CountryCode,
-			Continent: v.Continent, Latitude: v.Latitude, Longitude: v.Longitude, ASN: v.ASN, ISP: v.ISP,
+			Continent: v.Continent, Latitude: v.Latitude, Longitude: v.Longitude, ASN: v.ASN, Provider: geoip.Provider(v.ASN), ISP: v.ISP,
 			FirstSeen: stamp(v.FirstSeen), LastSeen: stamp(v.LastSeen)}
 		if v.Latitude != 0 || v.Longitude != 0 {
 			row.Map = mapLink(v.Latitude, v.Longitude)

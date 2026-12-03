@@ -96,7 +96,7 @@ func TestMeShowsOwnersEveryone(t *testing.T) {
 		t.Errorf("the list carries place or device: %s", body)
 	}
 	_, body, got = postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), User: "9"})
-	for _, want := range []string{`"ip":"213.230.64.1"`, `"isp":"Uzbektelekom"`, `"asn":8193`, `"map":"https://www.google.com/maps?q=41.26000,69.21000"`,
+	for _, want := range []string{`"ip":"213.230.64.1"`, `"provider":"Uztelecom"`, `"isp":"Uzbektelekom"`, `"asn":8193`, `"map":"https://www.google.com/maps?q=41.26000,69.21000"`,
 		`"model":"Samsung SM-A546E"`, `"name":"Galaxy A54 5G"`, `"bio":"salom"`, `"last_name":"Karimov"`,
 		`"links":[`, `"id":"70"`, `"name":"Bek (2)"`} {
 		if !strings.Contains(body, want) {
