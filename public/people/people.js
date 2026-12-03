@@ -7,12 +7,16 @@
   const tg = window.Telegram && window.Telegram.WebApp;
   const $ = (id) => document.getElementById(id);
   const view = { query: "", user: "" };
+  // page is the list as loaded so far: how many rows, the cursor of the next
+  // page ("" when there is none), whether one is on its way, and which load
+  // it belongs to, so that a page of an old search is dropped.
+  const page = { shown: 0, next: "", busy: false, load: 0 };
   let searchTimer = 0;
 
   const texts = {
     uz: {
       eyebrowList: "Foydalanuvchilar", all: "Hammasi",
-      search: "Ism, @username yoki ID", people: (n) => `${n} kishi`, capped: " (oxirgi 200 ta)",
+      search: "Ism, @username yoki ID", people: (n) => `${n} kishi`, more: "+",
       linked: (n) => `yana ${n} ta akkaunt (bir odam)`,
       profileTitle: "Telegram profili", linksTitle: "Boshqa akkauntlar (bir odam)",
       devicesTitle: "Qurilmalar", ipsTitle: "IP va tarmoq", locationTitle: "Joylashuv (o'zi ulashgan)",
@@ -26,7 +30,7 @@
     },
     ru: {
       eyebrowList: "Пользователи", all: "Все",
-      search: "Имя, @username или ID", people: (n) => `${n} чел.`, capped: " (последние 200)",
+      search: "Имя, @username или ID", people: (n) => `${n} чел.`, more: "+",
       linked: (n) => `ещё ${n} аккаунт (один человек)`,
       profileTitle: "Профиль Telegram", linksTitle: "Другие аккаунты (один человек)",
       devicesTitle: "Устройства", ipsTitle: "IP и сеть", locationTitle: "Местоположение (поделился сам)",
@@ -76,22 +80,30 @@
     for (const node of document.querySelectorAll("[data-t]")) node.textContent = t[node.dataset.t];
   }
 
+  // ask posts to /api/me what the owners' page wants, with the init data.
+  async function ask(body) {
+    const response = await fetch("/api/me", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...deviceHeaders() },
+      body: JSON.stringify({ init_data: tg.initData, people: true, ...body }),
+    });
+    const data = await response.json().catch(() => ({ error: "failed" }));
+    return response.ok ? data : { error: data.error || "failed" };
+  }
+
   async function load() {
     document.body.classList.add("loading");
+    const current = ++page.load;
+    page.busy = false;
     try {
-      const body = { init_data: tg.initData, people: true, query: view.query, user: view.user };
-      const response = await fetch("/api/me", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...deviceHeaders() },
-        body: JSON.stringify(body),
-      });
-      const data = await response.json().catch(() => ({ error: "failed" }));
-      if (!response.ok || data.error) {
+      const data = await ask({ query: view.query, user: view.user });
+      if (current !== page.load) return;
+      if (data.error) {
         showState(data.error === "expired" ? t.expired : t.failed, data.error !== "expired");
       } else if (!data.owner) {
         location.replace("/me/");
       } else if (data.people) {
-        renderList(data.people);
+        renderList(data.people, data.next || "");
       } else {
         renderPerson(data);
       }
@@ -102,18 +114,55 @@
     }
   }
 
-  function renderList(people) {
+  function renderList(people, next) {
     $("title").textContent = t.all;
     $("eyebrow").textContent = t.eyebrowList;
     document.querySelector(".head").hidden = false;
     tg.BackButton.hide();
     $("state").hidden = true;
     $("detail").hidden = true;
-    $("count").textContent = t.people(people.length) + (people.length >= 200 ? t.capped : "");
-    const list = $("people");
-    list.replaceChildren();
-    for (const p of people) list.append(personItem(p));
+    $("people").replaceChildren();
+    page.shown = 0;
+    appendPeople(people, next);
     $("list").hidden = false;
+  }
+
+  // appendPeople adds a page to the list and says how many are shown, with
+  // a plus while more are left to load.
+  function appendPeople(people, next) {
+    const list = $("people");
+    for (const p of people) list.append(personItem(p));
+    page.shown += people.length;
+    page.next = next;
+    $("count").textContent = t.people(page.shown) + (next ? t.more : "");
+    $("more").hidden = !next;
+  }
+
+  // loadMore fetches the page after the last row, once the end of the list
+  // comes near; a failed page is asked for again when it next comes near.
+  async function loadMore() {
+    if (!page.next || page.busy || view.user) return;
+    page.busy = true;
+    const current = page.load;
+    try {
+      const data = await ask({ query: view.query, after: page.next });
+      if (current !== page.load) return;
+      if (!data.error && data.people) appendPeople(data.people, data.next || "");
+    } catch (error) {
+      // the sentinel stays, so scrolling asks again
+    } finally {
+      if (current === page.load) page.busy = false;
+    }
+    if (current === page.load && page.next && nearEnd) loadMore();
+  }
+
+  // The sentinel after the list loads the next page some screens early.
+  let nearEnd = false;
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver((entries) => {
+      nearEnd = entries.some((e) => e.isIntersecting);
+      if (nearEnd) loadMore();
+    }, { rootMargin: "600px 0px" }).observe($("more"));
   }
 
   // personItem is one person as a clickable list row that opens them; a

@@ -19,14 +19,14 @@ func TestUserNameNamesPeople(t *testing.T) {
 	if err := store.SeeUserName(ctx, 503, UserName{}); err != nil {
 		t.Fatal(err)
 	}
-	found, err := store.People(ctx, "Vali", 10)
+	found, err := store.People(ctx, PeopleQuery{Text: "Vali", Limit: 10})
 	if err != nil || len(found) != 1 || found[0].Name != "Ali Valiyev" || found[0].Username != "aliv" {
 		t.Fatalf("by name = %+v, %v", found, err)
 	}
 	if err := store.SeeUserName(ctx, 503, UserName{FirstName: "Ali"}); err != nil {
 		t.Fatal(err)
 	}
-	if found, _ := store.People(ctx, "503", 10); len(found) != 1 || found[0].Name != "Ali" || found[0].Username != "" {
+	if found, _ := store.People(ctx, PeopleQuery{Text: "503", Limit: 10}); len(found) != 1 || found[0].Name != "Ali" || found[0].Username != "" {
 		t.Errorf("after a change = %+v", found)
 	}
 }

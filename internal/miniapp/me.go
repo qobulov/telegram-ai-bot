@@ -22,13 +22,14 @@ import (
 	"telegram-ai-bot/internal/visits"
 )
 
-// peopleListed is how many people the owners' list shows at once.
-const peopleListed = 200
+// peoplePage is how many people one page of the owners' list holds; the
+// page asks for the next one as it is scrolled to its end.
+const peoplePage = 50
 
 // PeopleStore reads what the profile page shows.
 type PeopleStore interface {
 	UserDevice(ctx context.Context, userID int64) (storage.UserDevice, bool, error)
-	People(ctx context.Context, query string, limit int) ([]storage.Person, error)
+	People(ctx context.Context, q storage.PeopleQuery) ([]storage.Person, error)
 	PersonLinks(ctx context.Context, userID int64) ([]storage.Person, error)
 	PersonIPs(ctx context.Context, userID int64) ([]storage.IPVisit, error)
 	PersonDevices(ctx context.Context, userID int64) ([]storage.DeviceVisit, error)
@@ -107,6 +108,8 @@ type meRequest struct {
 	People   bool   `json:"people"`
 	User     string `json:"user"`
 	Query    string `json:"query"`
+	// After is the cursor of the page before, as the answer's next gave it.
+	After string `json:"after"`
 	// Photo asks for the profile photo of this user ID.
 	Photo string `json:"photo"`
 	// Emoji asks for the picture of this custom emoji.
@@ -254,6 +257,8 @@ type ownerView struct {
 	Self   self        `json:"self"`
 	Owner  bool        `json:"owner"`
 	People []personRow `json:"people"`
+	// Next is the cursor of the following page; empty on the last one.
+	Next string `json:"next,omitempty"`
 }
 
 type personView struct {
@@ -333,7 +338,11 @@ func (h *meHandler) serve(r *http.Request) (any, failure) {
 		}
 		return h.person(r.Context(), userID)
 	}
-	return h.people(r.Context(), me, req.Query)
+	after, ok := cursorPerson(req.After)
+	if !ok {
+		return nil, errBadRequest
+	}
+	return h.people(r.Context(), me, storage.PeopleQuery{Text: req.Query, Limit: peoplePage, After: after})
 }
 
 // emoji is the picture of a custom emoji, such as an emoji status: public,
@@ -439,8 +448,8 @@ func (h *meHandler) keepBirthdate(ctx context.Context, userID int64, chat telegr
 }
 
 // people lists, for an owner, everyone who opened the bot's apps.
-func (h *meHandler) people(ctx context.Context, me self, query string) (any, failure) {
-	people, err := h.opts.Store.People(ctx, query, peopleListed)
+func (h *meHandler) people(ctx context.Context, me self, q storage.PeopleQuery) (any, failure) {
+	people, err := h.opts.Store.People(ctx, q)
 	if err != nil {
 		h.opts.Logger.Error("profile page could not list people", "error", err)
 		return nil, errUnavailable
@@ -454,7 +463,31 @@ func (h *meHandler) people(ctx context.Context, me self, query string) (any, fai
 		}
 		view.People = append(view.People, personRowOf(p))
 	}
+	if len(people) == q.Limit {
+		view.Next = cursorOf(people[len(people)-1])
+	}
 	return view, failure{}
+}
+
+// cursorOf marks where the list stopped: the last person's time, to the
+// nanosecond, and ID.
+func cursorOf(p storage.Person) string {
+	return strconv.FormatInt(p.LastSeen.UnixNano(), 10) + "." + strconv.FormatInt(p.UserID, 10)
+}
+
+// cursorPerson reads a cursor back; "" is the start of the list, and ok is
+// false for one that is not a cursor.
+func cursorPerson(cursor string) (storage.Person, bool) {
+	if cursor == "" {
+		return storage.Person{}, true
+	}
+	nanos, id, found := strings.Cut(cursor, ".")
+	seen, err1 := strconv.ParseInt(nanos, 10, 64)
+	userID, err2 := strconv.ParseInt(id, 10, 64)
+	if !found || err1 != nil || err2 != nil || userID <= 0 {
+		return storage.Person{}, false
+	}
+	return storage.Person{UserID: userID, LastSeen: time.Unix(0, seen)}, true
 }
 
 // namesAsked bounds how many unnamed people one list asks Telegram about.

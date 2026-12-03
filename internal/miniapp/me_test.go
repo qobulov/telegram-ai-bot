@@ -23,9 +23,15 @@ func (fakePeople) UserDevice(_ context.Context, userID int64) (storage.UserDevic
 	return storage.UserDevice{Platform: "android", Model: "Samsung SM-A546E", OS: "Android 14"}, userID == member, nil
 }
 
-func (fakePeople) People(_ context.Context, query string, limit int) ([]storage.Person, error) {
-	return []storage.Person{{UserID: member, Name: "Bek", Username: "bek", LastSeen: testNow, Linked: 1},
-		{UserID: 71, LastSeen: testNow}}, nil
+// fakePeople lists two people; a page that goes on past the first has the
+// second alone.
+func (fakePeople) People(_ context.Context, q storage.PeopleQuery) ([]storage.Person, error) {
+	people := []storage.Person{{UserID: member, Name: "Bek", Username: "bek", LastSeen: testNow, Linked: 1},
+		{UserID: 71, LastSeen: testNow}}
+	if q.After.UserID == member && q.After.LastSeen.Equal(testNow) {
+		people = people[1:]
+	}
+	return people[:min(len(people), q.Limit)], nil
 }
 
 // fakePeople keeps the names Telegram tells of.
@@ -266,5 +272,26 @@ func TestMeColorAndEmojiStatus(t *testing.T) {
 		if rec.Code != want {
 			t.Errorf("emoji %q: status %d, want %d", id, rec.Code, want)
 		}
+	}
+}
+
+// The owners' list comes a page at a time: a page that is not full has no
+// next cursor, the cursor of the last person goes on past them, and a cursor
+// that is not one is refused.
+func TestMePeoplePages(t *testing.T) {
+	_, _, first := postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), People: true})
+	if _, ok := first["next"]; ok {
+		t.Errorf("a page that is not full has a next cursor: %v", first)
+	}
+	after := cursorOf(storage.Person{UserID: member, LastSeen: testNow})
+	_, _, second := postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), People: true, After: after})
+	if people, _ := second["people"].([]any); len(people) != 1 {
+		t.Errorf("the page after the first person = %v", second)
+	}
+	if status, _, _ := postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), People: true, After: "x.1"}); status != http.StatusBadRequest {
+		t.Errorf("a bad cursor got %d", status)
+	}
+	if p, ok := cursorPerson(after); !ok || p.UserID != member || !p.LastSeen.Equal(testNow) {
+		t.Errorf("cursor read back = %+v, %v", p, ok)
 	}
 }

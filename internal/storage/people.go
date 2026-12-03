@@ -69,12 +69,27 @@ func scanPerson(row pgx.CollectableRow) (Person, error) {
 	return p, err
 }
 
+// PeopleQuery asks for one page of the people list.
+type PeopleQuery struct {
+	// Text, when not empty, keeps those whose ID is it or whose name or
+	// username holds it.
+	Text  string
+	Limit int
+	// After is the last person of the page before: the list goes on past
+	// them. The zero Person starts from the latest.
+	After Person
+}
+
 // People are the users who opened the bot's apps or games, the latest first,
-// at most limit; query, when not empty, keeps those whose ID is it or
-// whose name or username holds it.
-func (s *Store) People(ctx context.Context, query string, limit int) ([]Person, error) {
-	query = strings.TrimPrefix(strings.TrimSpace(query), "@")
-	id, _ := strconv.ParseInt(query, 10, 64)
+// one page of them; a page is ordered by when each was last seen and then by
+// ID, so that people seen meanwhile neither repeat nor push anyone out.
+func (s *Store) People(ctx context.Context, q PeopleQuery) ([]Person, error) {
+	text := strings.TrimPrefix(strings.TrimSpace(q.Text), "@")
+	id, _ := strconv.ParseInt(text, 10, 64)
+	var afterSeen *time.Time
+	if q.After.UserID != 0 {
+		afterSeen = &q.After.LastSeen
+	}
 	rows, err := s.pool.Query(ctx, `
 		WITH links AS (`+linkedPairs+`),
 		seen AS (
@@ -83,11 +98,12 @@ func (s *Store) People(ctx context.Context, query string, limit int) ([]Person, 
 			GROUP BY user_id
 		)
 		SELECT `+peopleColumns+peopleJoins+`
-		WHERE $1 = '' OR s.user_id = $2
+		WHERE ($1 = '' OR s.user_id = $2
 		   OR n.first_name ILIKE '%' || $1 || '%' OR n.username ILIKE '%' || $1 || '%' OR cp.name ILIKE '%' || $1 || '%'
-		   OR u.first_name ILIKE '%' || $1 || '%' OR u.last_name ILIKE '%' || $1 || '%' OR u.username ILIKE '%' || $1 || '%'
-		ORDER BY s.last_seen DESC
-		LIMIT $3`, query, id, limit)
+		   OR u.first_name ILIKE '%' || $1 || '%' OR u.last_name ILIKE '%' || $1 || '%' OR u.username ILIKE '%' || $1 || '%')
+		  AND ($4::timestamptz IS NULL OR (s.last_seen, s.user_id) < ($4, $5))
+		ORDER BY s.last_seen DESC, s.user_id DESC
+		LIMIT $3`, text, id, q.Limit, afterSeen, q.After.UserID)
 	if err != nil {
 		return nil, fmt.Errorf("storage: list people: %w", err)
 	}
