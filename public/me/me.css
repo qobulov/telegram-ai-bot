@@ -1,13 +1,150 @@
-.person { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.avatar { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; background: var(--track); }
-.initial { display: grid; place-items: center; font-size: 34px; font-weight: 600; color: var(--accent-text); background: var(--accent); }
-.facts { width: 100%; margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; }
-.facts dt { color: var(--hint); }
-.facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+/* The profile card: a dark collectible card on the page's own theme, gold
+   for Telegram Premium. Only transform and opacity move, and one rim turns,
+   paused when the page is hidden or motion is reduced: the Kartalar app
+   heated phones with heavier effects. */
+:root {
+  --tier: #7c3aed;
+  --card-bg: #15132b;
+  --card-bg2: #1e1b3a;
+  --card-text: #eef0ff;
+  --card-hint: #a3a7c2;
+  --tile: rgba(255, 255, 255, 0.06);
+  --tile-line: rgba(255, 255, 255, 0.09);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --display: "Russo One", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.premium { --tier: #ffc53d; }
 
 /* Fullscreen: Telegram's own buttons sit over the top of the page. */
 main {
   padding-top: calc(16px + var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
   padding-bottom: calc(24px + var(--tg-safe-area-inset-bottom, 0px) + env(safe-area-inset-bottom));
 }
-.people-link { display: block; width: 100%; margin-top: 12px; padding: 12px; border: 0; border-radius: var(--radius); background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; }
+
+/* Loading */
+.skeleton { display: grid; justify-items: center; gap: 12px; padding: 32px 0; }
+.sk-avatar, .sk-line { background: var(--track); animation: pulse 1.2s ease-in-out infinite; }
+.sk-avatar { width: 96px; height: 96px; border-radius: 50%; }
+.sk-line { width: 60%; height: 18px; border-radius: 9px; }
+.sk-line.short { width: 35%; }
+@keyframes pulse { 50% { opacity: 0.45; } }
+
+/* The card and its turning rim */
+.pcard {
+  position: relative;
+  border-radius: 24px;
+  padding: 2px;
+  isolation: isolate;
+  overflow: hidden;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.5s var(--ease-out);
+  animation: arrive 0.6s var(--ease-out) backwards;
+  box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--tier) 70%, transparent);
+}
+.pcard.tilting { transition: transform 0.08s linear; }
+.pcard-rim {
+  position: absolute;
+  inset: -60%;
+  z-index: -1;
+  background: conic-gradient(from 0deg, var(--tier), #f43f5e, #22d3ee, var(--tier), #a78bfa, var(--tier));
+  animation: turn 9s linear infinite;
+  will-change: transform;
+}
+.pcard-body {
+  position: relative;
+  border-radius: 22px;
+  padding: 24px 16px 16px;
+  color: var(--card-text);
+  background:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--tier) 30%, transparent), transparent 60%),
+    linear-gradient(170deg, var(--card-bg2), var(--card-bg));
+  overflow: hidden;
+}
+.pcard-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.16) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: sweep 1.4s 0.5s var(--ease-out) both;
+}
+@keyframes turn { to { transform: rotate(1turn); } }
+@keyframes sweep { to { transform: translateX(120%); } }
+@keyframes arrive { from { opacity: 0; transform: translateY(16px) scale(0.97); } }
+
+/* Pieces come in one after another; --i is set by app.js. */
+.rise { animation: rise 0.5s var(--ease-out) both; animation-delay: calc(0.12s + var(--i, 0) * 60ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+/* Who */
+.who { display: grid; justify-items: center; text-align: center; gap: 6px; }
+.ring {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  padding: 4px;
+  background: conic-gradient(var(--tier), color-mix(in srgb, var(--tier) 30%, #fff), var(--tier));
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.04), 0 0 28px color-mix(in srgb, var(--tier) 55%, transparent);
+}
+.avatar { width: 104px; height: 104px; border-radius: 50%; object-fit: cover; display: block; background: var(--card-bg); }
+.initial { display: grid; place-items: center; font: 42px var(--display); color: #fff; background: linear-gradient(135deg, var(--tier), #f43f5e); }
+.name { margin: 10px 0 0; font: 24px/1.15 var(--display); letter-spacing: 0.3px; overflow-wrap: anywhere; }
+.handle { margin: 0; color: var(--card-hint); font-size: 14px; }
+.badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
+.badges:empty { display: none; }
+.badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--card-text);
+  background: var(--tile);
+  border: 1px solid var(--tile-line);
+}
+.badge.gold { color: #1b1300; background: linear-gradient(135deg, #ffe08a, #ffb627); border: 0; }
+
+/* The profile's facts, one tile each */
+.facts { margin: 20px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fact {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  min-height: 64px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--tile);
+  border: 1px solid var(--tile-line);
+}
+.fact.wide { grid-column: 1 / -1; }
+.fact dt { font-size: 12px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--card-hint); }
+.fact dd { margin: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.fact.copy { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.15s var(--ease-out); }
+.fact.copy:active { transform: scale(0.97); }
+.fact.copy dd::after { content: " ⧉"; color: var(--card-hint); font-weight: 400; }
+.fact:focus-visible, .people-link:focus-visible { outline: 2px solid var(--tier); outline-offset: 3px; }
+
+.people-link { display: block; width: 100%; margin-top: 12px; padding: 12px; min-height: 44px; border: 0; border-radius: var(--radius); background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(20, 18, 40, 0.92);
+  color: #fff;
+  font-size: 14px;
+  transform: translateX(-50%);
+  animation: rise 0.25s var(--ease-out) both;
+}
+
+/* A hidden page turns nothing. */
+.asleep .pcard-rim, .asleep .sk-avatar, .asleep .sk-line { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pcard, .pcard-rim, .pcard-shine, .rise, .sk-avatar, .sk-line, .toast { animation: none !important; }
+  .pcard-shine { display: none; }
+  .pcard { transition: none; transform: none; }
+}
