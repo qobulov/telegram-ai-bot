@@ -156,3 +156,32 @@ func distance(a, b int) int {
 	}
 	return b - a
 }
+
+// CustomEmoji downloads a custom emoji to show it, such as an emoji status:
+// a video one as its WEBM, an animated one as its still thumbnail, a still
+// one as its WEBP. ok is false when Telegram knows no such emoji.
+func (c *Client) CustomEmoji(ctx context.Context, id string, maxBytes int64) (data []byte, ok bool, err error) {
+	var stickers []Sticker
+	params := struct {
+		IDs []string `json:"custom_emoji_ids"`
+	}{[]string{id}}
+	if err := c.call(ctx, "getCustomEmojiStickers", params, &stickers); err != nil {
+		return nil, false, err
+	}
+	if len(stickers) == 0 {
+		return nil, false, nil
+	}
+	s := stickers[0]
+	fileID := s.FileID
+	if s.IsAnimated {
+		if s.Thumbnail == nil {
+			return nil, false, nil
+		}
+		fileID = s.Thumbnail.FileID
+	}
+	data, err = c.DownloadFile(ctx, fileID, maxBytes)
+	if err != nil {
+		return nil, false, err
+	}
+	return data, true, nil
+}

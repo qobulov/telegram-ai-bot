@@ -111,6 +111,9 @@
   function render(me) {
     const name = [me.first_name, me.last_name].filter(Boolean).join(" ");
     $("title").textContent = name || String(me.id);
+    // The page takes the colour of the viewer's name in Telegram.
+    if (/^#[0-9a-f]{6}$/i.test(me.color || "")) document.documentElement.style.setProperty("--accent", me.color);
+    if (me.emoji_status) loadEmoji(me.emoji_status);
     $("initial").textContent = (name || "?").charAt(0).toUpperCase();
     if (me.photo_url) showPhoto(me.photo_url); else loadPhoto(me.id);
     $("ring").classList.toggle("premium", !!me.is_premium);
@@ -375,6 +378,36 @@
       $("initial").hidden = true;
     };
     $("photo").src = src;
+  }
+
+  // loadEmoji puts the viewer's emoji status beside their name: a video
+  // one plays, still ones are a picture. Nothing shows when it fails.
+  async function loadEmoji(id) {
+    try {
+      const response = await fetch("/api/me", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ init_data: tg.initData, emoji: String(id) }),
+      });
+      if (response.status !== 200) return;
+      const blob = await response.blob();
+      if (!/^(image|video)\//.test(blob.type)) return;
+      const url = URL.createObjectURL(blob);
+      let node;
+      if (blob.type.startsWith("video/")) {
+        node = document.createElement("video");
+        Object.assign(node, { src: url, muted: true, loop: !calm, autoplay: !calm, playsInline: true });
+      } else {
+        node = document.createElement("img");
+        node.src = url;
+        node.alt = "";
+      }
+      node.className = "estatus";
+      node.setAttribute("aria-hidden", "true");
+      $("title").append(node);
+    } catch (error) {
+      // The name stands alone.
+    }
   }
 
   async function loadPhoto(id) {

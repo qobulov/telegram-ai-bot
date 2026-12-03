@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"telegram-ai-bot/internal/devicename"
@@ -49,16 +50,24 @@ type MeOptions struct {
 	// Avatars downloads profile photos: one's own for anyone, anyone's for
 	// the owners; nil shows none.
 	Avatars Avatars
-	Owners  map[int64]bool
-	Visits  *visits.Recorder
-	Now     func() time.Time
-	Logger  *slog.Logger
+	// Emojis downloads custom emoji, for emoji statuses; nil shows none.
+	Emojis CustomEmojis
+	Owners map[int64]bool
+	Visits *visits.Recorder
+	Now    func() time.Time
+	Logger *slog.Logger
 }
 
 // Avatars downloads a user's profile photo, small; ok is false when they
 // have none or hide it from the bot.
 type Avatars interface {
 	Avatar(ctx context.Context, userID, maxBytes int64) (data []byte, ok bool, err error)
+}
+
+// CustomEmojis downloads a custom emoji's picture; ok is false when there
+// is no such emoji.
+type CustomEmojis interface {
+	CustomEmoji(ctx context.Context, id string, maxBytes int64) (data []byte, ok bool, err error)
 }
 
 // avatarBytes is the largest profile photo passed on.
@@ -95,6 +104,8 @@ type meRequest struct {
 	Query    string `json:"query"`
 	// Photo asks for the profile photo of this user ID.
 	Photo string `json:"photo"`
+	// Emoji asks for the picture of this custom emoji.
+	Emoji string `json:"emoji"`
 	// Location is where the viewer's phone says they are, sent when they
 	// chose to share it and Telegram let them.
 	Location *sharedPoint `json:"location"`
@@ -155,6 +166,11 @@ type self struct {
 	// Place is the town and region of the location the viewer shared, when
 	// they did.
 	Place *place `json:"place,omitempty"`
+	// Color is the colour of the viewer's name in Telegram, for the page's
+	// accent; EmojiStatus the custom emoji beside it, which the page asks
+	// for as an image.
+	Color       string `json:"color,omitempty"`
+	EmojiStatus string `json:"emoji_status,omitempty"`
 	// Owner, for one of the bot's owners alone, lets their page offer the
 	// people page.
 	Owner bool `json:"owner,omitempty"`
@@ -285,6 +301,9 @@ func (h *meHandler) serve(r *http.Request) (any, failure) {
 	if req.Photo != "" {
 		return h.photo(r.Context(), opened.User.ID, owner, req.Photo), failure{}
 	}
+	if req.Emoji != "" {
+		return h.emoji(r.Context(), req.Emoji), failure{}
+	}
 	h.opts.Visits.See(r.Context(), opened.User.ID, r)
 	if req.Location != nil {
 		if !req.Location.valid() {
@@ -311,6 +330,22 @@ func (h *meHandler) serve(r *http.Request) (any, failure) {
 		return h.person(r.Context(), userID)
 	}
 	return h.people(r.Context(), me, req.Query)
+}
+
+// emoji is the picture of a custom emoji, such as an emoji status: public,
+// as any sticker is; empty for an ID that is not one.
+func (h *meHandler) emoji(ctx context.Context, id string) photo {
+	if h.opts.Emojis == nil || len(id) > 24 || strings.Trim(id, "0123456789") != "" {
+		return photo{}
+	}
+	data, ok, err := h.opts.Emojis.CustomEmoji(ctx, id, avatarBytes)
+	if err != nil {
+		h.opts.Logger.Warn("profile page could not download an emoji", "emoji", id, "error", err)
+	}
+	if !ok || err != nil {
+		return photo{}
+	}
+	return photo(data)
 }
 
 // photo is the profile photo of the user asked for: the viewer's own, or
@@ -347,7 +382,11 @@ func (h *meHandler) self(r *http.Request, user User) self {
 	if at, ok := tgage.Estimate(user.ID); ok {
 		me.AccountDate = at.Format("2006-01-02")
 	}
-	me.Birthday = birthdayOf(h.birthdate(r.Context(), user.ID))
+	if chat, ok := h.chat(r.Context(), user.ID); ok {
+		me.Birthday = birthdayOf(h.keepBirthdate(r.Context(), user.ID, chat))
+		me.Color = nameColor(chat.AccentColorID)
+		me.EmojiStatus = emojiStatus(chat, h.opts.Now())
+	}
 	if l, ok, err := h.opts.Store.UserLocation(r.Context(), user.ID); err != nil {
 		h.opts.Logger.Warn("profile page could not read a location", "user_id", user.ID, "error", err)
 	} else if ok {
@@ -367,16 +406,40 @@ func (h *meHandler) keepLocation(ctx context.Context, userID int64, p sharedPoin
 	}
 }
 
-// birthdate is the birthday Telegram shows the bot of userID now, kept
-// for the owners when it is there; unknown when Telegram shows none.
-func (h *meHandler) birthdate(ctx context.Context, userID int64) storage.Birthdate {
+// chat is userID's Telegram profile as the bot sees it now; ok is false
+// when Telegram does not tell it.
+func (h *meHandler) chat(ctx context.Context, userID int64) (telegram.Chat, bool) {
 	if h.opts.Telegram == nil {
-		return storage.Birthdate{}
+		return telegram.Chat{}, false
 	}
 	chat, err := h.opts.Telegram.GetChat(ctx, userID)
-	if err != nil {
-		return storage.Birthdate{}
+	return chat, err == nil
+}
+
+// nameColors are Telegram's name colours 0 to 6; 7 to 20 are two- and
+// three-colour versions of them, shown here by their first colour.
+var nameColors = [7]string{"#e17076", "#faa774", "#a695e7", "#7bc862", "#6ec9cb", "#65aadd", "#ee7aae"}
+
+// nameColor is the colour of a name with accent colour id; "" without one.
+func nameColor(id *int) string {
+	if id == nil || *id < 0 || *id > 20 {
+		return ""
 	}
+	return nameColors[*id%7]
+}
+
+// emojiStatus is the custom emoji beside chat's name now; "" when there is
+// none or it has run out.
+func emojiStatus(chat telegram.Chat, now time.Time) string {
+	if chat.EmojiStatusExpirationDate != 0 && now.Unix() >= chat.EmojiStatusExpirationDate {
+		return ""
+	}
+	return chat.EmojiStatusCustomEmojiID
+}
+
+// keepBirthdate is the birthday chat tells, kept for the owners when it is
+// there; unknown when Telegram shows none.
+func (h *meHandler) keepBirthdate(ctx context.Context, userID int64, chat telegram.Chat) storage.Birthdate {
 	b := birthdateOf(chat)
 	if err := h.opts.Store.SetBirthdate(ctx, userID, b); err != nil {
 		h.opts.Logger.Warn("profile page could not keep a birthday", "user_id", userID, "error", err)

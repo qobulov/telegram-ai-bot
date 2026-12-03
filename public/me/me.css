@@ -63,6 +63,8 @@ main.me {
 }
 .star svg { width: 17px; height: 17px; fill: #fff; }
 .name { margin: 6px 0 0; font-size: 26px; font-weight: 800; letter-spacing: -.01em; }
+/* The emoji status sits beside the name, as in Telegram. */
+.name .estatus { display: inline-block; width: 26px; height: 26px; margin-left: 6px; vertical-align: -4px; object-fit: contain; animation: pop .5s var(--spring) both; }
 .handle {
   border: 0; padding: 6px 14px; border-radius: 999px; cursor: pointer;
   background: var(--soft); color: var(--link); font: inherit; font-weight: 600;

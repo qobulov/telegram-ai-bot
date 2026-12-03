@@ -70,6 +70,11 @@ func (profileTelegram) GetChat(_ context.Context, chatID int64) (telegram.Chat, 
 	chat := telegram.Chat{ID: chatID, FirstName: "Bek", LastName: "Karimov", Username: "bek", Bio: "salom"}
 	if chatID == member {
 		chat.Birthdate = &telegram.Birthdate{Day: 14, Month: 3}
+		color := 10 // a two-colour green
+		chat.AccentColorID = &color
+		chat.EmojiStatusCustomEmojiID = "5368324170671202286"
+	} else {
+		chat.EmojiStatusCustomEmojiID, chat.EmojiStatusExpirationDate = "5368324170671202286", testNow.Unix()-1
 	}
 	return chat, nil
 }
@@ -220,5 +225,33 @@ func TestMeLocation(t *testing.T) {
 	}
 	if _, body, _ := postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), User: "70"}); !strings.Contains(body, `"city":"Samarkand"`) || !strings.Contains(body, `"map":"https://www.google.com/maps?q=39.65420,66.95970"`) {
 		t.Errorf("the owners miss a shared location: %s", body)
+	}
+}
+
+type fakeEmojis struct{}
+
+func (fakeEmojis) CustomEmoji(_ context.Context, id string, _ int64) ([]byte, bool, error) {
+	return []byte("RIFF\x00\x00\x00\x00WEBPVP8 "), id == "5368324170671202286", nil
+}
+
+// The viewer's name colour and live emoji status come with their profile,
+// an expired status does not, and the status's picture is served.
+func TestMeColorAndEmojiStatus(t *testing.T) {
+	_, _, got := postMe(t, meRequest{InitData: openedBy(member, testNow, "")})
+	if got["color"] != "#7bc862" || got["emoji_status"] != "5368324170671202286" {
+		t.Errorf("color = %v, emoji status = %v", got["color"], got["emoji_status"])
+	}
+	if _, body, _ := postMe(t, meRequest{InitData: openedBy(owner, testNow, "")}); strings.Contains(body, "emoji_status") {
+		t.Errorf("an expired status is shown: %s", body)
+	}
+	h, _ := NewMeHandler(MeOptions{BotToken: testToken, Store: fakePeople{}, Emojis: fakeEmojis{},
+		Now: func() time.Time { return testNow }, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	for id, want := range map[string]int{"5368324170671202286": http.StatusOK, "1": http.StatusNoContent, "../x": http.StatusNoContent} {
+		raw, _ := json.Marshal(meRequest{InitData: openedBy(member, testNow, ""), Emoji: id})
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/me", strings.NewReader(string(raw))))
+		if rec.Code != want {
+			t.Errorf("emoji %q: status %d, want %d", id, rec.Code, want)
+		}
 	}
 }

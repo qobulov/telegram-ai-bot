@@ -533,6 +533,14 @@ type Chat struct {
 	// Birthdate is, for a private chat from getChat, the person's birthday
 	// when they set one and their privacy settings show it to the bot.
 	Birthdate *Birthdate `json:"birthdate,omitempty"`
+	// AccentColorID is the colour of the name, getChat alone sets it: 0 to
+	// 6 are red, orange, violet, green, cyan, blue and pink; 7 to 20 are
+	// two- and three-colour versions of them in the same order.
+	AccentColorID *int `json:"accent_color_id,omitempty"`
+	// EmojiStatusCustomEmojiID is the custom emoji beside a Premium user's
+	// name, until EmojiStatusExpirationDate (Unix time, 0 for never).
+	EmojiStatusCustomEmojiID  string `json:"emoji_status_custom_emoji_id,omitempty"`
+	EmojiStatusExpirationDate int64  `json:"emoji_status_expiration_date,omitempty"`
 	// IsForum marks a supergroup whose messages are kept in topics.
 	IsForum bool `json:"is_forum,omitempty"`
 	// getChat alone sets the rest: what members of a group may do by
