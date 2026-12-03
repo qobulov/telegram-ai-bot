@@ -129,3 +129,29 @@ func TestSeeDevice(t *testing.T) {
 		t.Errorf("devices = %+v", store.devices)
 	}
 }
+
+type fakeBackfill struct {
+	unlocated []string
+	located   []storage.UserIP
+}
+
+func (f *fakeBackfill) UnlocatedIPs(context.Context, int) ([]string, error) { return f.unlocated, nil }
+func (f *fakeBackfill) LocateIP(_ context.Context, p storage.UserIP) error {
+	f.located = append(f.located, p)
+	return nil
+}
+
+// Kept addresses the databases know are located with all they tell.
+func TestBackfill(t *testing.T) {
+	store := &fakeBackfill{unlocated: []string{"213.230.64.1", "203.0.113.9"}}
+	locate := func(ip net.IP) (geoip.Location, bool) {
+		return geoip.Location{City: "Tashkent", Country: "Uzbekistan", CountryCode: "UZ", Latitude: 41.3, ASN: 8193, ISP: "Uzbektelekom"}, ip.String() == "213.230.64.1"
+	}
+	n, err := Backfill(context.Background(), store, locate)
+	if err != nil || n != 1 || len(store.located) != 1 {
+		t.Fatalf("n = %d, err = %v, located = %+v", n, err, store.located)
+	}
+	if p := store.located[0]; p.IP != "213.230.64.1" || p.CountryCode != "UZ" || p.Latitude != 41.3 || p.ASN != 8193 || p.ISP != "Uzbektelekom" {
+		t.Errorf("located = %+v", p)
+	}
+}

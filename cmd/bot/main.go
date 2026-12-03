@@ -6,6 +6,8 @@
 //	                        when $PORT is set, as container hosts set it
 //	bot web                 serve the webhook, Mini Apps and pages on $PORT
 //	bot migrate             apply database migrations and exit
+//	bot locate-ips          look up the kept addresses the IP databases have not
+//	                        told of yet, and exit
 //	bot set-webhook <url>   make Telegram deliver updates to a deployed webhook
 //	bot delete-webhook      remove the webhook, so long polling works again
 package main
@@ -15,8 +17,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
+	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"sync"
 	"syscall"
@@ -25,8 +30,10 @@ import (
 
 	"telegram-ai-bot/internal/app"
 	"telegram-ai-bot/internal/config"
+	"telegram-ai-bot/internal/geoip"
 	"telegram-ai-bot/internal/service"
 	"telegram-ai-bot/internal/storage"
+	"telegram-ai-bot/internal/visits"
 )
 
 const (
@@ -57,6 +64,8 @@ func run(args []string) error {
 		return runBot(ctx)
 	case len(args) == 1 && args[0] == "migrate":
 		return runMigrate(ctx)
+	case len(args) == 1 && args[0] == "locate-ips":
+		return runLocateIPs(ctx)
 	case len(args) == 2 && args[0] == "set-webhook":
 		return runSetWebhook(ctx, args[1])
 	case len(args) == 1 && args[0] == "delete-webhook":
@@ -81,6 +90,39 @@ func runBot(ctx context.Context) error {
 	// a restart here, where a serverless instance picks it up by itself.
 	cfg, _ = app.LoadSettings(ctx, cfg, os.Getenv, store, logger)
 	return serve(ctx, cfg, store, logger)
+}
+
+// runLocateIPs looks up, once, the addresses kept without what the IP
+// databases tell of them (those migration 0172 left), as runMigrate needing
+// only DB_POSTGRES_URL. It waits for the databases to download.
+func runLocateIPs(ctx context.Context) error {
+	databaseURL := strings.TrimSpace(os.Getenv("DB_POSTGRES_URL"))
+	if databaseURL == "" {
+		return errors.New("DB_POSTGRES_URL is required")
+	}
+	store, err := storage.Open(ctx, databaseURL)
+	if err != nil {
+		return err
+	}
+	defer store.Close()
+	dir := filepath.Join(os.TempDir(), "geoip")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	logger := newLogger(slog.LevelInfo)
+	locator := geoip.Load(ctx, &http.Client{Timeout: 5 * time.Minute}, dir, time.Now(), logger)
+	probe := net.ParseIP("8.8.8.8")
+	for deadline := time.Now().Add(10 * time.Minute); ; time.Sleep(time.Second) {
+		if loc, ok := locator.Lookup(probe); ok && loc.ASN != 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			return errors.New("the IP databases did not load")
+		}
+	}
+	n, err := visits.Backfill(ctx, store, locator.Lookup)
+	logger.Info("addresses located", "located", n)
+	return err
 }
 
 // runMigrate needs only DB_POSTGRES_URL. Migrations are applied by an operator

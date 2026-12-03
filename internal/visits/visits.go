@@ -1,8 +1,8 @@
 // Package visits records where and on what users open the bot's Mini Apps
 // and games: the address and, when the IP databases know it, its town,
-// region and country; and the device, only its platform, system and model.
-// Every app calls Recorder.See once it knows who is asking, so that it is
-// known whichever app they open.
+// region, country, coordinates and provider; and the device, only its
+// platform, system and model. Every app calls Recorder.See once it knows
+// who is asking, so that it is known whichever app they open.
 package visits
 
 import (
@@ -147,5 +147,35 @@ func ClientIP(req *http.Request) net.IP {
 }
 
 func located(ip string, loc geoip.Location) storage.UserIP {
-	return storage.UserIP{IP: ip, City: loc.City, Region: loc.Region, Country: loc.Country}
+	return storage.UserIP{IP: ip, City: loc.City, Region: loc.Region, Country: loc.Country,
+		CountryCode: loc.CountryCode, Continent: loc.Continent, Latitude: loc.Latitude, Longitude: loc.Longitude,
+		ASN: int64(loc.ASN), ISP: loc.ISP}
+}
+
+// Backfiller is the store's side of looking kept addresses up again.
+type Backfiller interface {
+	UnlocatedIPs(ctx context.Context, limit int) ([]string, error)
+	LocateIP(ctx context.Context, p storage.UserIP) error
+}
+
+// Backfill looks up the addresses kept without what the IP databases tell
+// of them and writes it, returning how many it located; those the
+// databases do not know stay as they are.
+func Backfill(ctx context.Context, store Backfiller, locate Locate) (int, error) {
+	ips, err := store.UnlocatedIPs(ctx, keepSeen)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, ip := range ips {
+		loc, ok := locate(net.ParseIP(ip))
+		if !ok {
+			continue
+		}
+		if err := store.LocateIP(ctx, located(ip, loc)); err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
 }

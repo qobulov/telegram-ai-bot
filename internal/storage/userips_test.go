@@ -5,7 +5,8 @@ import (
 	"testing"
 )
 
-var tashkentIP = UserIP{IP: "213.230.64.1", City: "Tashkent", Region: "Tashkent", Country: "Uzbekistan"}
+var tashkentIP = UserIP{IP: "213.230.64.1", City: "Tashkent", Region: "Tashkent", Country: "Uzbekistan",
+	CountryCode: "UZ", Continent: "Asia", Latitude: 41.26, Longitude: 69.21, ASN: 8193, ISP: "Uzbektelekom"}
 
 type ipRow struct {
 	ip, city, country string
@@ -96,5 +97,41 @@ func TestUserPlace(t *testing.T) {
 	}
 	if _, ok, _ := store.UserPlace(ctx, 1); ok {
 		t.Error("a place last seen 40 days ago is still given")
+	}
+}
+
+// What the databases tell of an address is kept for statistics, and an
+// address kept without it is found and located again.
+func TestUserIPDetails(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	if err := store.SeeUserIP(ctx, 1, tashkentIP); err != nil {
+		t.Fatal(err)
+	}
+	var code, isp string
+	var lat float64
+	var asn int64
+	if err := store.pool.QueryRow(ctx, `SELECT country_code, latitude, asn, isp FROM user_ips WHERE user_id = 1`).Scan(&code, &lat, &asn, &isp); err != nil ||
+		code != "UZ" || lat != 41.26 || asn != 8193 || isp != "Uzbektelekom" {
+		t.Errorf("details = %s %v %d %s, %v", code, lat, asn, isp, err)
+	}
+	for _, user := range []int64{2, 3} {
+		if err := store.SeeUserIP(ctx, user, UserIP{IP: "84.54.64.1"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ips, err := store.UnlocatedIPs(ctx, 10)
+	if err != nil || len(ips) != 1 || ips[0] != "84.54.64.1" {
+		t.Fatalf("unlocated = %v, %v", ips, err)
+	}
+	other := tashkentIP
+	other.IP = "84.54.64.1"
+	if err := store.LocateIP(ctx, other); err != nil {
+		t.Fatal(err)
+	}
+	var located int
+	store.pool.QueryRow(ctx, `SELECT count(*) FROM user_ips WHERE ip = '84.54.64.1' AND located_at IS NOT NULL AND isp = 'Uzbektelekom'`).Scan(&located)
+	if ips, _ := store.UnlocatedIPs(ctx, 10); located != 2 || len(ips) != 0 {
+		t.Errorf("located rows = %d, still unlocated = %v", located, ips)
 	}
 }
