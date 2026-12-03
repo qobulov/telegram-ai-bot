@@ -305,7 +305,7 @@ func (h *handler) arenaView(ctx context.Context, user miniapp.User, shown []int6
 	}
 	history := make([]map[string]any, len(battles))
 	for i, b := range battles {
-		history[i] = map[string]any{"at": b.At.UnixMilli(), "attacked": b.Attacked, "opponent": b.Opponent, "won": b.Won, "rating_change": b.RatingChange}
+		history[i] = map[string]any{"at": b.At.UnixMilli(), "attacked": b.Attacked, "opponent": b.Opponent, "opponent_id": b.OpponentID, "won": b.Won, "rating_change": b.RatingChange}
 	}
 	others := make([]map[string]any, len(opponents))
 	for i, p := range opponents {

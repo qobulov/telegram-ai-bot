@@ -1621,6 +1621,7 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
 .foe-note { color: var(--muted); font-size: 13px; text-align: center; padding: 4px 0; }
 .hist { min-height: 52px; padding-right: 14px; }
 .hist-change { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hist .revenge { flex: none; margin-left: 10px; }
 .hist.won .hist-change { color: #3fae5a; }
 .hist.lost .hist-change { color: #e0565b; }
 .hist.won { border-left: 3px solid #3fae5a; background: linear-gradient(90deg, rgba(63, 174, 90, 0.10), transparent 60%), var(--lacquer); }

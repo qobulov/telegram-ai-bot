@@ -343,7 +343,7 @@ func TestArenaAttack(t *testing.T) {
 	if len(history) != ArenaTickets {
 		t.Fatalf("player 8's history = %v", out["history"])
 	}
-	if b := history[0].(map[string]any); b["attacked"] != false || b["opponent"] != "Bek" || b["won"] == nil || b["rating_change"] == nil || b["at"] != float64(now.UnixMilli()) {
+	if b := history[0].(map[string]any); b["attacked"] != false || b["opponent"] != "Bek" || b["opponent_id"] != float64(7) || b["won"] == nil || b["rating_change"] == nil || b["at"] != float64(now.UnixMilli()) {
 		t.Errorf("a battle defended = %v", b)
 	}
 	// Player 9 saves a team, then trades a card of it away.

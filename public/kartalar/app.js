@@ -2809,7 +2809,7 @@
       synergyTotal: (p) => `🔗 Jamoa bonusi: +${p}%`,
       rating: "Arena reytingi", record: (w, l) => `${w} g'alaba · ${l} mag'lubiyat`,
       tickets: (n, m) => `🎫 Arena tiketlari: ${n}/${m}`, nextTicket: (min) => (min >= 60 ? "· keyingisi 1 soatda" : `· keyingisi ${min} daqiqada`), tokens: (n, m) => `🎟 G'alaba tokenlari: ${n}/${m}`,
-      histEmpty: "Hali jang bo'lmagan", histAttack: "⚔️ Hujum", histDefense: "🛡️ Himoya", histWon: "G'alaba", histLost: "Mag'lubiyat",
+      histEmpty: "Hali jang bo'lmagan", histAttack: "⚔️ Hujum", histDefense: "🛡️ Himoya", revenge: "⚔️ Qasos", histWon: "G'alaba", histLost: "Mag'lubiyat",
       front: "Old qator", back: "Orqa qator", power: (n) => `⚡ ${n}`,
       pick: "5 ta karta tanlang: 2 tasi oldinda, 3 tasi orqada. Yulduzlar kartani kuchaytiradi.",
       unsaved: "O'zgarish hali saqlanmadi", teamTitle: { arena: "⚔️ Arena jamoasi", tower: "🗼 Minora jamoasi", boss: "👹 Boss jamoasi" }, teamFallback: "Hozir arena jamoangiz ishlatilmoqda. Kartalarni almashtirib, shu yerga alohida jamoa saqlang.", savedHint: "Jamoa saqlangan. Almashtirish uchun uyachani bosing.",
@@ -2865,7 +2865,7 @@
       synergyTotal: (p) => `🔗 Бонус команды: +${p}%`,
       rating: "Рейтинг арены", record: (w, l) => `${w} побед · ${l} поражений`,
       tickets: (n, m) => `🎫 Билеты арены: ${n}/${m}`, nextTicket: (min) => (min >= 60 ? "· следующий через 1 ч" : `· следующий через ${min} мин`), tokens: (n, m) => `🎟 Токенов за победы: ${n}/${m}`,
-      histEmpty: "Боёв ещё не было", histAttack: "⚔️ Атака", histDefense: "🛡️ Защита", histWon: "Победа", histLost: "Поражение",
+      histEmpty: "Боёв ещё не было", histAttack: "⚔️ Атака", histDefense: "🛡️ Защита", revenge: "⚔️ Реванш", histWon: "Победа", histLost: "Поражение",
       front: "Передний ряд", back: "Задний ряд", power: (n) => `⚡ ${n}`,
       pick: "Выберите 5 карт: 2 впереди, 3 сзади. Звёзды усиливают карту.",
       unsaved: "Изменения ещё не сохранены", teamTitle: { arena: "⚔️ Команда арены", tower: "🗼 Команда башни", boss: "👹 Команда на босса" }, teamFallback: "Сейчас используется команда арены. Поменяйте карты и сохраните здесь отдельную команду.", savedHint: "Команда сохранена. Нажмите на ячейку, чтобы заменить карту.",
@@ -2921,7 +2921,7 @@
       synergyTotal: (p) => `🔗 Team bonus: +${p}%`,
       rating: "Arena rating", record: (w, l) => `${w} wins · ${l} losses`,
       tickets: (n, m) => `🎫 Arena tickets: ${n}/${m}`, nextTicket: (min) => (min >= 60 ? "· next in 1 hour" : `· next in ${min} min`), tokens: (n, m) => `🎟 Win tokens: ${n}/${m}`,
-      histEmpty: "No battles yet", histAttack: "⚔️ Attack", histDefense: "🛡️ Defense", histWon: "Victory", histLost: "Defeat",
+      histEmpty: "No battles yet", histAttack: "⚔️ Attack", histDefense: "🛡️ Defense", revenge: "⚔️ Revenge", histWon: "Victory", histLost: "Defeat",
       front: "Front row", back: "Back row", power: (n) => `⚡ ${n}`,
       pick: "Pick 5 cards: 2 in front, 3 behind. Stars make a card stronger.",
       unsaved: "The change is not saved yet", teamTitle: { arena: "⚔️ Arena team", tower: "🗼 Tower team", boss: "👹 Boss team" }, teamFallback: "Your arena team is used here now. Swap cards and save a team of its own here.", savedHint: "Your team is saved. Tap a slot to swap a card.",
@@ -3295,12 +3295,16 @@
   setInterval(arenaTick, 30000);
 
   // arenaHistory lists the player's last battles, attacking or attacked,
-  // each with the opponent, the outcome and the rating's change.
+  // each with the opponent, the outcome and the rating's change. The latest
+  // defense against each attacker offers revenge: an attack on them, for a
+  // ticket as any attack.
   function arenaHistory() {
     const list = $("arenaHistory");
     list.textContent = "";
     const battles = arenaData.history || [];
     if (!battles.length) list.innerHTML = `<li class="empty">${at.histEmpty}</li>`;
+    const avenged = new Set();
+    const can = !!arenaData.team && arenaData.player.tickets > 0;
     for (const b of battles) {
       const li = document.createElement("li");
       li.className = "foe hist " + (b.won ? "won" : "lost");
@@ -3310,6 +3314,18 @@
       li.querySelector(".who small").textContent = `${b.won ? "✅" : "❌"} ${b.won ? at.histWon : at.histLost} · ${b.attacked ? at.histAttack : at.histDefense} · ${when}`;
       const d = b.rating_change;
       li.querySelector(".hist-change").textContent = `${d >= 0 ? "+" : "−"}${Math.abs(d)}`;
+      if (!b.attacked && b.opponent_id && !avenged.has(b.opponent_id)) {
+        avenged.add(b.opponent_id);
+        const foe = { id: b.opponent_id, name: b.opponent };
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "draw small revenge";
+        button.textContent = at.revenge;
+        button.setAttribute("aria-label", `${at.revenge}: ${b.opponent || "?"}`);
+        button.disabled = arenaBusy || !can;
+        button.addEventListener("click", () => arenaAttack(foe));
+        li.append(button);
+      }
       list.append(li);
     }
   }
@@ -3551,6 +3567,7 @@
     if (arenaBusy) return;
     arenaBusy = true;
     arenaFoes();
+    arenaHistory();
     haptic("medium");
     try {
       const data = await api("arena_attack", { opponent: foe.id });
@@ -3571,7 +3588,7 @@
       notice(error);
     } finally {
       arenaBusy = false;
-      if (arenaData) arenaFoes();
+      if (arenaData) { arenaFoes(); arenaHistory(); }
     }
   }
 
