@@ -21,7 +21,7 @@
       expired: "Sahifa eskirdi. Uni qaytadan oching.", failed: "Hozir ochib bo'lmadi.",
       yesterday: "Kecha",
       f: { id: "ID", name: "Ism", username: "Username", bio: "Bio", more: "Ko'proq", less: "Yig'ish", birthday: "Tug'ilgan kun", phone: "Telefon", model: "Model", system: "Tizim",
-        platform: "Platforma", first: "Birinchi", lastSeen: "Oxirgi", ip: "IP", city: "Shahar",
+        platform: "Platforma", seen: "Kirgan", ip: "IP", city: "Shahar",
         region: "Viloyat", country: "Davlat", continent: "Qit'a", coords: "Koordinata", accuracy: "Aniqlik", shared: "Ulashilgan", meters: (n) => `±${n} m`, asn: "ASN", provider: "Provayder" },
     },
     ru: {
@@ -35,7 +35,7 @@
       expired: "Страница устарела. Откройте её заново.", failed: "Сейчас не удалось открыть.",
       yesterday: "Вчера",
       f: { id: "ID", name: "Имя", username: "Username", bio: "Био", more: "Ещё", less: "Свернуть", birthday: "День рождения", phone: "Телефон", model: "Модель", system: "Система",
-        platform: "Платформа", first: "Первый", lastSeen: "Последний", ip: "IP", city: "Город",
+        platform: "Платформа", seen: "Заходил", ip: "IP", city: "Город",
         region: "Регион", country: "Страна", continent: "Континент", coords: "Координаты", accuracy: "Точность", shared: "Поделился", meters: (n) => `±${n} м`, asn: "ASN", provider: "Провайдер" },
     },
   };
@@ -193,8 +193,8 @@
       addFact(item, t.f.model, d.model);
       addFact(item, t.f.system, d.os);
       addFact(item, t.f.platform, d.platform);
-      addFact(item, t.f.first, when(d.first_seen));
-      addFact(item, t.f.lastSeen, when(d.last_seen));
+      // With one phone its time is the address's: shown there alone.
+      if (data.devices.length > 1) addFact(item, t.f.seen, span(d.first_seen, d.last_seen));
       devices.append(item);
     }
 
@@ -214,8 +214,7 @@
       addFact(dl, t.f.coords, v.map ? `${v.latitude.toFixed(4)}, ${v.longitude.toFixed(4)}` : "");
       addFact(dl, t.f.asn, v.asn ? "AS" + v.asn : "");
       addFact(dl, t.f.provider, v.provider || v.isp);
-      addFact(dl, t.f.first, when(v.first_seen));
-      addFact(dl, t.f.lastSeen, when(v.last_seen));
+      addFact(dl, t.f.seen, span(v.first_seen, v.last_seen));
       item.append(dl);
       ips.append(item);
     }
@@ -339,6 +338,12 @@
 
   // when tells last-seen the way a phone does: today, the clock; yesterday,
   // the word; earlier, the date. The day is reckoned in the bot's timezone.
+  // span is when something was first and last seen, once when it is the same.
+  function span(first, last) {
+    const a = when(first), b = when(last);
+    return a === b || !a ? b : `${a} – ${b}`;
+  }
+
   function when(stamp) {
     if (!stamp) return "";
     const d = new Date(stamp);
