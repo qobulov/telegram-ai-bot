@@ -47,6 +47,22 @@ func (fakePeople) Birthdate(_ context.Context, userID int64) (storage.Birthdate,
 	return storage.Birthdate{Day: 9, Month: 5, Year: 1990}, userID == 42, nil
 }
 
+// fakePeople keeps the location the member shares, and has one of user 70.
+var sharedLocations = map[int64]storage.UserLocation{}
+
+func (fakePeople) SetUserLocation(_ context.Context, userID int64, l storage.UserLocation) error {
+	sharedLocations[userID] = l
+	return nil
+}
+
+func (fakePeople) UserLocation(_ context.Context, userID int64) (storage.UserLocation, bool, error) {
+	if userID == 70 {
+		return storage.UserLocation{Latitude: 39.6542, Longitude: 66.9597, Accuracy: 15, City: "Samarkand", Region: "Samarqand viloyati", CountryCode: "UZ", At: testNow}, true, nil
+	}
+	l, ok := sharedLocations[userID]
+	return l, ok, nil
+}
+
 type profileTelegram struct{}
 
 // GetChat shows the member's birthday alone: everyone else hides theirs.
@@ -181,5 +197,28 @@ func TestMeBirthday(t *testing.T) {
 	}
 	if _, body, _ := postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), User: "42"}); !strings.Contains(body, `"birthday":{"day":9,"month":5,"year":1990}`) {
 		t.Errorf("the owners miss a kept birthday: %s", body)
+	}
+}
+
+// A shared location is placed on the server and kept; the viewer is shown
+// its town and region, the owners the point too, and a point off Earth is
+// refused.
+func TestMeLocation(t *testing.T) {
+	status, _, got := postMe(t, meRequest{InitData: openedBy(member, testNow, ""), Location: &sharedPoint{Latitude: 41.3111, Longitude: 69.2797, Accuracy: 20}})
+	p, _ := got["place"].(map[string]any)
+	if status != http.StatusOK || p["city"] != "Tashkent" || p["region"] != "Toshkent shahri" || p["country_code"] != "UZ" {
+		t.Errorf("status = %d, place = %v", status, got["place"])
+	}
+	if l := sharedLocations[member]; l.City != "Tashkent" || l.Latitude != 41.3111 || l.Accuracy != 20 {
+		t.Errorf("kept = %+v", l)
+	}
+	if _, body, _ := postMe(t, meRequest{InitData: openedBy(member, testNow, "")}); strings.Contains(body, "41.31") || strings.Contains(body, "latitude") {
+		t.Errorf("the viewer is shown coordinates: %s", body)
+	}
+	if status, _, _ := postMe(t, meRequest{InitData: openedBy(member, testNow, ""), Location: &sharedPoint{Latitude: 95, Longitude: 10}}); status != http.StatusBadRequest {
+		t.Errorf("a point off Earth: status %d", status)
+	}
+	if _, body, _ := postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), User: "70"}); !strings.Contains(body, `"city":"Samarkand"`) || !strings.Contains(body, `"map":"https://www.google.com/maps?q=39.65420,66.95970"`) {
+		t.Errorf("the owners miss a shared location: %s", body)
 	}
 }

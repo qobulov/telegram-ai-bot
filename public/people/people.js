@@ -15,28 +15,28 @@
       search: "Ism, @username yoki ID", people: (n) => `${n} kishi`, capped: " (oxirgi 200 ta)",
       linked: (n) => `yana ${n} ta akkaunt (bir odam)`,
       profileTitle: "Telegram profili", linksTitle: "Boshqa akkauntlar (bir odam)",
-      devicesTitle: "Qurilmalar", ipsTitle: "IP va tarmoq",
+      devicesTitle: "Qurilmalar", ipsTitle: "IP va tarmoq", locationTitle: "Joylashuv (o'zi ulashgan)",
       noProfile: "Telegram profilini bermadi (botga yozmagan)", unknown: "Ma'lum emas",
       openMap: "🗺 Xaritada ochish", retry: "Qayta urinish",
       expired: "Sahifa eskirdi. Uni qaytadan oching.", failed: "Hozir ochib bo'lmadi.",
       yesterday: "Kecha",
       f: { id: "ID", name: "Ism", username: "Username", bio: "Bio", more: "Ko'proq", less: "Yig'ish", birthday: "Tug'ilgan kun", phone: "Telefon", model: "Model", system: "Tizim",
         platform: "Platforma", first: "Birinchi", lastSeen: "Oxirgi", ip: "IP", city: "Shahar",
-        region: "Viloyat", country: "Davlat", continent: "Qit'a", coords: "Koordinata", asn: "ASN", provider: "Provayder" },
+        region: "Viloyat", country: "Davlat", continent: "Qit'a", coords: "Koordinata", accuracy: "Aniqlik", shared: "Ulashilgan", meters: (n) => `±${n} m`, asn: "ASN", provider: "Provayder" },
     },
     ru: {
       eyebrowList: "Пользователи", all: "Все",
       search: "Имя, @username или ID", people: (n) => `${n} чел.`, capped: " (последние 200)",
       linked: (n) => `ещё ${n} аккаунт (один человек)`,
       profileTitle: "Профиль Telegram", linksTitle: "Другие аккаунты (один человек)",
-      devicesTitle: "Устройства", ipsTitle: "IP и сеть",
+      devicesTitle: "Устройства", ipsTitle: "IP и сеть", locationTitle: "Местоположение (поделился сам)",
       noProfile: "Профиль Telegram недоступен (не писал боту)", unknown: "Неизвестно",
       openMap: "🗺 Открыть на карте", retry: "Повторить",
       expired: "Страница устарела. Откройте её заново.", failed: "Сейчас не удалось открыть.",
       yesterday: "Вчера",
       f: { id: "ID", name: "Имя", username: "Username", bio: "Био", more: "Ещё", less: "Свернуть", birthday: "День рождения", phone: "Телефон", model: "Модель", system: "Система",
         platform: "Платформа", first: "Первый", lastSeen: "Последний", ip: "IP", city: "Город",
-        region: "Регион", country: "Страна", continent: "Континент", coords: "Координаты", asn: "ASN", provider: "Провайдер" },
+        region: "Регион", country: "Страна", continent: "Континент", coords: "Координаты", accuracy: "Точность", shared: "Поделился", meters: (n) => `±${n} м`, asn: "ASN", provider: "Провайдер" },
     },
   };
 
@@ -217,16 +217,10 @@
       addFact(dl, t.f.first, when(v.first_seen));
       addFact(dl, t.f.lastSeen, when(v.last_seen));
       item.append(dl);
-      if (v.map) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "map";
-        button.textContent = t.openMap;
-        button.addEventListener("click", () => tg.openLink(v.map));
-        item.append(button);
-      }
+      if (v.map) item.append(mapButton(v.map));
       ips.append(item);
     }
+    renderLocation(data.location);
     $("detail").hidden = false;
     window.scrollTo(0, 0);
   }
@@ -276,6 +270,34 @@
     const dd = document.createElement("dd");
     dd.textContent = value;
     list.append(dt, dd);
+  }
+
+  // renderLocation shows where the user shared they are, the card hidden
+  // when they never did.
+  function renderLocation(l) {
+    const card = $("locationCard");
+    card.hidden = !l;
+    if (!l) return;
+    const dl = $("location");
+    dl.replaceChildren();
+    addFact(dl, t.f.city, l.city);
+    addFact(dl, t.f.region, l.region);
+    addFact(dl, t.f.country, l.country_code);
+    addFact(dl, t.f.coords, `${l.latitude.toFixed(5)}, ${l.longitude.toFixed(5)}`);
+    addFact(dl, t.f.accuracy, l.accuracy ? t.f.meters(Math.round(l.accuracy)) : "");
+    addFact(dl, t.f.shared, when(l.at));
+    const old = card.querySelector("button.map");
+    if (old) old.remove();
+    card.append(mapButton(l.map));
+  }
+
+  function mapButton(link) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "map";
+    button.textContent = t.openMap;
+    button.addEventListener("click", () => tg.openLink(link));
+    return button;
   }
 
   // addLongFact puts a long text, such as a bio, on its own full-width

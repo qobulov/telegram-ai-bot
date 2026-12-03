@@ -13,6 +13,7 @@ import (
 
 	"telegram-ai-bot/internal/devicename"
 	"telegram-ai-bot/internal/geoip"
+	"telegram-ai-bot/internal/places"
 	"telegram-ai-bot/internal/storage"
 	"telegram-ai-bot/internal/telegram"
 	"telegram-ai-bot/internal/tgage"
@@ -31,6 +32,8 @@ type PeopleStore interface {
 	PersonDevices(ctx context.Context, userID int64) ([]storage.DeviceVisit, error)
 	SetBirthdate(ctx context.Context, userID int64, b storage.Birthdate) error
 	Birthdate(ctx context.Context, userID int64) (storage.Birthdate, bool, error)
+	SetUserLocation(ctx context.Context, userID int64, l storage.UserLocation) error
+	UserLocation(ctx context.Context, userID int64) (storage.UserLocation, bool, error)
 }
 
 // MeOptions configures the handler of two Mini Apps: public/me shows
@@ -92,6 +95,39 @@ type meRequest struct {
 	Query    string `json:"query"`
 	// Photo asks for the profile photo of this user ID.
 	Photo string `json:"photo"`
+	// Location is where the viewer's phone says they are, sent when they
+	// chose to share it and Telegram let them.
+	Location *sharedPoint `json:"location"`
+}
+
+// sharedPoint is a point a phone gave, with how sure it is in metres.
+type sharedPoint struct {
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
+	Accuracy  float64 `json:"accuracy"`
+}
+
+// valid reports a point on Earth with a sane accuracy.
+func (p sharedPoint) valid() bool {
+	return p.Latitude >= -90 && p.Latitude <= 90 && p.Longitude >= -180 && p.Longitude <= 180 &&
+		p.Accuracy >= 0 && p.Accuracy < 1e7 && !(p.Latitude == 0 && p.Longitude == 0)
+}
+
+// place is the town, region and country of a shared location.
+type place struct {
+	City        string `json:"city,omitempty"`
+	Region      string `json:"region,omitempty"`
+	CountryCode string `json:"country_code,omitempty"`
+}
+
+// locationRow is a shared location as the owners see it.
+type locationRow struct {
+	place
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
+	Accuracy  float64 `json:"accuracy,omitempty"`
+	Map       string  `json:"map"`
+	At        string  `json:"at"`
 }
 
 // self is what anyone is shown of themselves: their Telegram profile and
@@ -116,6 +152,9 @@ type self struct {
 	// Birthday is the viewer's birthday when Telegram shows it to the bot
 	// now; absent when they set none or hide it.
 	Birthday *birthday `json:"birthday,omitempty"`
+	// Place is the town and region of the location the viewer shared, when
+	// they did.
+	Place *place `json:"place,omitempty"`
 	// Owner, for one of the bot's owners alone, lets their page offer the
 	// people page.
 	Owner bool `json:"owner,omitempty"`
@@ -198,12 +237,14 @@ type ownerView struct {
 }
 
 type personView struct {
-	Owner   bool        `json:"owner"`
-	ID      string      `json:"id"`
-	Profile profile     `json:"profile"`
-	Links   []personRow `json:"links"`
-	IPs     []ipRow     `json:"ips"`
-	Devices []deviceRow `json:"devices"`
+	Owner   bool    `json:"owner"`
+	ID      string  `json:"id"`
+	Profile profile `json:"profile"`
+	// Location is where the user shared they are; absent when they never did.
+	Location *locationRow `json:"location,omitempty"`
+	Links    []personRow  `json:"links"`
+	IPs      []ipRow      `json:"ips"`
+	Devices  []deviceRow  `json:"devices"`
 }
 
 func (h *meHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -245,6 +286,12 @@ func (h *meHandler) serve(r *http.Request) (any, failure) {
 		return h.photo(r.Context(), opened.User.ID, owner, req.Photo), failure{}
 	}
 	h.opts.Visits.See(r.Context(), opened.User.ID, r)
+	if req.Location != nil {
+		if !req.Location.valid() {
+			return nil, errBadRequest
+		}
+		h.keepLocation(r.Context(), opened.User.ID, *req.Location)
+	}
 	me := h.self(r, opened.User)
 	me.Owner = owner
 	if !owner {
@@ -301,7 +348,23 @@ func (h *meHandler) self(r *http.Request, user User) self {
 		me.AccountDate = at.Format("2006-01-02")
 	}
 	me.Birthday = birthdayOf(h.birthdate(r.Context(), user.ID))
+	if l, ok, err := h.opts.Store.UserLocation(r.Context(), user.ID); err != nil {
+		h.opts.Logger.Warn("profile page could not read a location", "user_id", user.ID, "error", err)
+	} else if ok {
+		me.Place = &place{City: l.City, Region: l.Region, CountryCode: l.CountryCode}
+	}
 	return me
+}
+
+// keepLocation keeps the point userID shared, with the town and region it
+// is in, found on the server: no coordinates leave it.
+func (h *meHandler) keepLocation(ctx context.Context, userID int64, p sharedPoint) {
+	at, _ := places.Of(p.Latitude, p.Longitude)
+	l := storage.UserLocation{Latitude: p.Latitude, Longitude: p.Longitude, Accuracy: p.Accuracy,
+		City: at.City, Region: at.Region, CountryCode: at.CountryCode}
+	if err := h.opts.Store.SetUserLocation(ctx, userID, l); err != nil {
+		h.opts.Logger.Error("profile page could not keep a location", "user_id", userID, "error", err)
+	}
 }
 
 // birthdate is the birthday Telegram shows the bot of userID now, kept
@@ -361,6 +424,12 @@ func (h *meHandler) person(ctx context.Context, userID int64) (any, failure) {
 		return nil, errUnavailable
 	}
 	view := personView{Owner: true, ID: strconv.FormatInt(userID, 10), Links: []personRow{}, IPs: []ipRow{}, Devices: []deviceRow{}}
+	if l, ok, err := h.opts.Store.UserLocation(ctx, userID); err != nil {
+		h.opts.Logger.Warn("profile page could not read a location", "user_id", userID, "error", err)
+	} else if ok {
+		view.Location = &locationRow{place: place{City: l.City, Region: l.Region, CountryCode: l.CountryCode},
+			Latitude: l.Latitude, Longitude: l.Longitude, Accuracy: l.Accuracy, Map: mapLink(l.Latitude, l.Longitude), At: stamp(l.At)}
+	}
 	for _, p := range links {
 		view.Links = append(view.Links, personRowOf(p))
 	}

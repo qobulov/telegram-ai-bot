@@ -103,6 +103,7 @@ main.me {
 .tile.wide .ico { flex: none; }
 button.tile { cursor: pointer; transition: transform .2s var(--ease-out); }
 button.tile:active { transform: scale(.96); }
+button.tile:disabled { opacity: .7; cursor: progress; }
 .ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--soft); color: var(--accent); }
 .ico svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ico.gold { background: color-mix(in srgb, var(--gold) 18%, var(--card)); color: var(--gold); }

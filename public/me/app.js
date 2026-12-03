@@ -10,6 +10,9 @@
   const texts = {
     uz: {
       title: "Profil", id: "ID", language: "Til", premium: "Premium", phone: "Telefon", system: "Tizim",
+      location: "Joylashuv", locate: "Shahrimni aniqlash", locateHint: "Bosing, Telegram ruxsat so'raydi",
+      locating: "Aniqlanmoqda…", relocate: "Yangilash uchun bosing", locateDenied: "Ruxsat berilmadi. Bosing va sozlamalarda yoqing",
+      locateFailed: "Aniqlab bo'lmadi. Qayta urinib ko'ring",
       birthday: "Tug'ilgan kun", birthdayToday: "Bugun! Tug'ilgan kuningiz bilan!",
       daysLeft: (n) => n === 1 ? "Ertaga" : `${n} kun qoldi`, age: (n) => `${n} yosh`,
       monthNames: ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"],
@@ -23,6 +26,9 @@
     },
     ru: {
       title: "Профиль", id: "ID", language: "Язык", premium: "Premium", phone: "Телефон", system: "Система",
+      location: "Местоположение", locate: "Определить мой город", locateHint: "Нажмите, Telegram спросит разрешение",
+      locating: "Определяем…", relocate: "Нажмите, чтобы обновить", locateDenied: "Доступ не дан. Нажмите и включите в настройках",
+      locateFailed: "Не удалось определить. Попробуйте ещё раз",
       birthday: "День рождения", birthdayToday: "Сегодня! С днём рождения!",
       daysLeft: (n) => n === 1 ? "Завтра" : `${plural(n, "остался", "осталось", "осталось")} ${n} ${plural(n, "день", "дня", "дней")}`,
       age: (n) => `${n} ${plural(n, "год", "года", "лет")}`,
@@ -38,6 +44,9 @@
     },
     en: {
       title: "Profile", id: "ID", language: "Language", premium: "Premium", phone: "Phone", system: "System",
+      location: "Location", locate: "Find my city", locateHint: "Tap, Telegram will ask for permission",
+      locating: "Locating…", relocate: "Tap to update", locateDenied: "Access denied. Tap to allow it in settings",
+      locateFailed: "Couldn't find it. Try again",
       birthday: "Birthday", birthdayToday: "Today! Happy birthday!",
       daysLeft: (n) => n === 1 ? "Tomorrow" : `In ${n} days`, age: (n) => `${n} years old`,
       monthNames: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
@@ -59,6 +68,7 @@
   const icons = {
     id: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
     language: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+    location: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
     birthday: '<path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1M2 21h20M7 8v3M12 8v3M17 8v3M7 4h.01M12 4h.01M17 4h.01"/>',
     phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
     premium: '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/>',
@@ -181,6 +191,7 @@
     tiles.append(tile({ icon: "id", key: t.id, value: String(me.id), hint: t.tapCopy, wide: true, onTap: () => copy(String(me.id)) }));
     tiles.append(tile({ icon: "language", key: t.language, value: languageName(me.language) }));
     tiles.append(tile({ icon: "premium", key: t.premium, value: me.is_premium ? t.yes : t.no, gold: !!me.is_premium }));
+    tiles.append(locationTile(me.place));
     if (me.birthday) tiles.append(birthdayTile(me.birthday));
     const phone = me.model_name || me.model;
     if (phone) tiles.append(tile({ icon: "phone", key: t.phone, value: phone, wide: true }));
@@ -193,6 +204,93 @@
       button.append(document.createTextNode(t.people));
       button.addEventListener("click", () => location.assign("/people/"));
       tiles.append(button);
+    }
+  }
+
+  // locationTile shows the town and region the viewer shared, or offers to
+  // find them; a tap asks the phone where it is, Telegram asking the viewer
+  // first, and sends it to be placed and kept.
+  function locationTile(place) {
+    const where = place ? [place.city, place.region, place.country_code !== "UZ" ? countryName(place.country_code) : ""]
+      .filter(Boolean).join(", ") : "";
+    const node = tile({
+      icon: "location", key: t.location, value: where || t.locate,
+      hint: where ? t.relocate : t.locateHint, wide: true, onTap: () => locate(node),
+    });
+    return node;
+  }
+
+  let denied = false;
+
+  async function locate(node) {
+    const hint = node.querySelector(".hint");
+    if (node.disabled) return;
+    const lm = tg.LocationManager;
+    if (denied && lm && lm.isInited) {
+      lm.openSettings();
+      return;
+    }
+    node.disabled = true;
+    hint.textContent = t.locating;
+    try {
+      const point = await currentPoint();
+      if (!point) {
+        denied = true;
+        hint.textContent = t.locateDenied;
+        return;
+      }
+      const response = await fetch("/api/me", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...deviceHeaders() },
+        body: JSON.stringify({ init_data: tg.initData, location: point }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.error) throw new Error(data.error || "failed");
+      const me = data.self || data;
+      node.replaceWith(locationTile(me.place));
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+    } catch (error) {
+      hint.textContent = t.locateFailed;
+    } finally {
+      node.disabled = false;
+    }
+  }
+
+  // currentPoint is where the phone is, null when the viewer refuses:
+  // through Telegram's LocationManager where it has one, else the browser.
+  function currentPoint() {
+    const lm = tg.LocationManager;
+    if (lm && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0")) {
+      return new Promise((resolve, reject) => {
+        const ask = () => {
+          if (!lm.isLocationAvailable) return browserPoint().then(resolve, reject);
+          lm.getLocation((data) => resolve(data ? {
+            latitude: data.latitude, longitude: data.longitude, accuracy: data.horizontal_accuracy || 0,
+          } : null));
+        };
+        if (lm.isInited) ask(); else lm.init(ask);
+      });
+    }
+    return browserPoint();
+  }
+
+  function browserPoint() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) return reject(new Error("unavailable"));
+      navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude, accuracy: p.coords.accuracy || 0 }),
+        (e) => (e.code === 1 ? resolve(null) : reject(e)),
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+      );
+    });
+  }
+
+  function countryName(code) {
+    if (!code) return "";
+    try {
+      return new Intl.DisplayNames([lang], { type: "region" }).of(code) || code;
+    } catch (error) {
+      return code;
     }
   }
 

@@ -1,0 +1,5 @@
+places.tsv.gz and regions.tsv are made from GeoNames (https://www.geonames.org),
+licensed CC BY 4.0: cities5000 for every country but Uzbekistan, every
+populated place of UZ.txt for Uzbekistan, and admin1CodesASCII for region
+names, Uzbekistan's written in Uzbek. Rows: latitude, longitude, kind (c a
+town, p a village), name, region code.
