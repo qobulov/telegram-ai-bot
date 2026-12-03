@@ -405,6 +405,7 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 	switch req.Action {
 	case "state":
 		h.Visits.See(ctx, opened.User.ID, r)
+		h.Visits.SeeName(ctx, opened.User.ID, opened.User.Name())
 		return h.state(ctx, opened.User)
 	case "events":
 		return h.events(ctx, opened.User)

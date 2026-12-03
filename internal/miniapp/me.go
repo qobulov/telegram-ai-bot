@@ -305,6 +305,7 @@ func (h *meHandler) serve(r *http.Request) (any, failure) {
 		return h.emoji(r.Context(), req.Emoji), failure{}
 	}
 	h.opts.Visits.See(r.Context(), opened.User.ID, r)
+	h.opts.Visits.SeeName(r.Context(), opened.User.ID, opened.User.Name())
 	if req.Location != nil {
 		if !req.Location.valid() {
 			return nil, errBadRequest

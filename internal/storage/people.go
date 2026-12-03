@@ -51,11 +51,14 @@ const linkedPairs = `
 // (user_id, last_seen): the name from the latest group row or the card game,
 // and how many other accounts link to it. The list carries no more than
 // that; the column order matches scanPerson.
-const peopleColumns = `s.user_id, coalesce(nullif(n.first_name, ''), cp.name, ''), coalesce(n.username, ''),
+const peopleColumns = `s.user_id,
+		coalesce(nullif(trim(u.first_name || ' ' || u.last_name), ''), nullif(n.first_name, ''), cp.name, ''),
+		coalesce(nullif(u.username, ''), n.username, ''),
 		s.last_seen, coalesce(lk.n, 0)`
 
 const peopleJoins = `
 	FROM seen s
+	LEFT JOIN users u ON u.telegram_id = s.user_id
 	LEFT JOIN card_players cp ON cp.user_id = s.user_id
 	LEFT JOIN LATERAL (SELECT first_name, username FROM group_members WHERE user_id = s.user_id ORDER BY last_seen_at DESC LIMIT 1) n ON true
 	LEFT JOIN (SELECT a, count(*) AS n FROM links GROUP BY a) lk ON lk.a = s.user_id`
@@ -82,6 +85,7 @@ func (s *Store) People(ctx context.Context, query string, limit int) ([]Person, 
 		SELECT `+peopleColumns+peopleJoins+`
 		WHERE $1 = '' OR s.user_id = $2
 		   OR n.first_name ILIKE '%' || $1 || '%' OR n.username ILIKE '%' || $1 || '%' OR cp.name ILIKE '%' || $1 || '%'
+		   OR u.first_name ILIKE '%' || $1 || '%' OR u.last_name ILIKE '%' || $1 || '%' OR u.username ILIKE '%' || $1 || '%'
 		ORDER BY s.last_seen DESC
 		LIMIT $3`, query, id, limit)
 	if err != nil {

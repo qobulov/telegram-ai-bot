@@ -37,6 +37,12 @@ func TestClientIP(t *testing.T) {
 type fakeStore struct {
 	seen    []storage.UserIP
 	devices []storage.UserDevice
+	names   []storage.UserName
+}
+
+func (f *fakeStore) SeeUserName(_ context.Context, _ int64, n storage.UserName) error {
+	f.names = append(f.names, n)
+	return nil
 }
 
 func (f *fakeStore) SeeUserDevice(_ context.Context, _ int64, d storage.UserDevice) error {
@@ -79,6 +85,22 @@ func TestSee(t *testing.T) {
 	}
 	var none *Recorder
 	none.See(context.Background(), 7, httptest.NewRequest(http.MethodPost, "/", nil))
+}
+
+// A user's name is written once while it stays the same, and again when it
+// changes.
+func TestSeeName(t *testing.T) {
+	store := &fakeStore{}
+	r := New(store, nil, nil)
+	r.SeeName(context.Background(), 7, storage.UserName{FirstName: "Ali"})
+	r.SeeName(context.Background(), 7, storage.UserName{FirstName: "Ali"})
+	r.SeeName(context.Background(), 7, storage.UserName{FirstName: "Ali", Username: "ali"})
+	r.SeeName(context.Background(), 0, storage.UserName{FirstName: "Nobody"})
+	if len(store.names) != 2 || store.names[1].Username != "ali" {
+		t.Errorf("names = %+v", store.names)
+	}
+	var none *Recorder
+	none.SeeName(context.Background(), 7, storage.UserName{FirstName: "Ali"})
 }
 
 func TestDevice(t *testing.T) {

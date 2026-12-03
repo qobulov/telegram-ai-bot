@@ -217,6 +217,7 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 		return nil, errForged
 	}
 	h.Visits.See(r.Context(), opened.User.ID, r)
+	h.Visits.SeeName(r.Context(), opened.User.ID, opened.User.Name())
 	// The group is the one the button that opened the page was for: farosat
 	// is kept a group at a time.
 	chatID, ok := miniapp.ParseGroupParam(cmp.Or(req.Group, opened.StartParam))

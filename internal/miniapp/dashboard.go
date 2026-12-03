@@ -165,6 +165,7 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 		return nil, errNotOwner
 	}
 	h.opts.Visits.See(r.Context(), opened.User.ID, r)
+	h.opts.Visits.SeeName(r.Context(), opened.User.ID, opened.User.Name())
 	param := cmp.Or(req.Group, opened.StartParam)
 	if param == "" {
 		return h.groups(r.Context())

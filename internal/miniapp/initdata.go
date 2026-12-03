@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"telegram-ai-bot/internal/storage"
 	"time"
 )
 
@@ -37,6 +38,11 @@ type User struct {
 	Language  string `json:"language_code"`
 	IsPremium bool   `json:"is_premium"`
 	PhotoURL  string `json:"photo_url"`
+}
+
+// Name is the user's name and username as Telegram gave them.
+func (u User) Name() storage.UserName {
+	return storage.UserName{FirstName: u.FirstName, LastName: u.LastName, Username: u.Username}
 }
 
 var (

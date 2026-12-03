@@ -24,6 +24,11 @@ type Store interface {
 	SeeUserDevice(ctx context.Context, userID int64, d storage.UserDevice) error
 }
 
+// NameStore keeps users' names; a Store that is one keeps them too.
+type NameStore interface {
+	SeeUserName(ctx context.Context, userID int64, n storage.UserName) error
+}
+
 // Locate tells where an address is.
 type Locate func(ip net.IP) (geoip.Location, bool)
 
@@ -69,6 +74,27 @@ func (r *Recorder) See(ctx context.Context, userID int64, req *http.Request) {
 	}
 	r.seeAddress(ctx, userID, req)
 	r.seeDevice(ctx, userID, req)
+}
+
+// SeeName records userID's name and username as Telegram gave them to a
+// Mini App, so that the owners' list names someone who never wrote in a
+// group with the bot. A failure costs a log line only.
+func (r *Recorder) SeeName(ctx context.Context, userID int64, n storage.UserName) {
+	names, ok := r.storeNames()
+	if !ok || userID <= 0 || !r.due(seenKey{userID, "name " + n.FirstName + "\x00" + n.LastName + "\x00" + n.Username}) {
+		return
+	}
+	if err := names.SeeUserName(ctx, userID, n); err != nil {
+		r.logger.Error("could not record a user's name", "user_id", userID, "error", err)
+	}
+}
+
+func (r *Recorder) storeNames() (NameStore, bool) {
+	if r == nil {
+		return nil, false
+	}
+	names, ok := r.store.(NameStore)
+	return names, ok
 }
 
 // seeAddress records where req came from. Private and local addresses are
