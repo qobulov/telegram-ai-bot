@@ -1,4 +1,5 @@
 anchors.tsv is derived from the jobians/telegram-id-age dataset
 (https://github.com/jobians/telegram-id-age), MIT License, © 2025
-JOBIANSTECHIE. The id→date pairs were sorted by id and reduced to a
-non-decreasing-date subset so interpolation is monotonic.
+JOBIANSTECHIE. The id→date pairs were sorted by id and reduced to their
+longest non-decreasing-date subsequence, which keeps the most anchors while
+dropping the outliers, so interpolation is monotonic.
