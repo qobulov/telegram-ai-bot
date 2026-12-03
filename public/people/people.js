@@ -217,7 +217,6 @@
       addFact(dl, t.f.first, when(v.first_seen));
       addFact(dl, t.f.lastSeen, when(v.last_seen));
       item.append(dl);
-      if (v.map) item.append(mapButton(v.map));
       ips.append(item);
     }
     renderLocation(data.location);
