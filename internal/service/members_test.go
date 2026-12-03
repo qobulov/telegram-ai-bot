@@ -686,7 +686,7 @@ func (f fakeDevices) UserDevice(_ context.Context, userID int64) (storage.UserDe
 // A person's device reaches their own turns as its model and system only.
 func TestDeviceReachesThePersonsTurns(t *testing.T) {
 	f := newFixture()
-	f.opts.Devices = fakeDevices{userID: {Platform: "android", Model: "Samsung SM-A546E", OS: "Android 14", AppVersion: "8.0", TimeZone: "Europe/Berlin"}}
+	f.opts.Devices = fakeDevices{userID: {Platform: "android", Model: "Samsung SM-A546E", OS: "Android 14"}}
 	other := groupMessage("Mira, telefonim qanaqa")
 	other.From = &telegram.User{ID: 4242, FirstName: "Ann"}
 
@@ -696,7 +696,7 @@ func TestDeviceReachesThePersonsTurns(t *testing.T) {
 	if len(calls) != 2 {
 		t.Fatalf("model calls = %d", len(calls))
 	}
-	if !strings.Contains(calls[0].req.Context, `on "Samsung SM-A546E, Android 14"`) || strings.Contains(calls[0].req.Context, "Europe/Berlin") {
+	if !strings.Contains(calls[0].req.Context, `on "Samsung SM-A546E, Android 14"`) {
 		t.Errorf("context = %q", calls[0].req.Context)
 	}
 	if strings.Contains(calls[1].req.Context, "Samsung") {

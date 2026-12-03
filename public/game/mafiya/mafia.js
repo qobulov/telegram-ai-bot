@@ -573,11 +573,9 @@
   else { render(); poll(); }
 })();
 
-// Only what tells the device apart: Telegram's platform and version and the
-// time zone; the server reads the rest from the User-Agent.
+// Telegram's platform, so the device is told apart; the server reads the
+// system and model from the User-Agent.
 function deviceHeaders() {
   const app = (window.Telegram && window.Telegram.WebApp) || {};
-  let zone = "";
-  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) {}
-  return { "X-TG-Platform": app.platform || "", "X-TG-Version": app.version || "", "X-Time-Zone": zone };
+  return { "X-TG-Platform": app.platform || "" };
 }

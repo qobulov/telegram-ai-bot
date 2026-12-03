@@ -9,43 +9,28 @@ import (
 	"telegram-ai-bot/internal/storage"
 )
 
-// The headers the apps' pages send beside their requests: Telegram's
-// platform and version (Telegram.WebApp.platform and .version) and the
-// browser's time zone. Games opened through Telegram's game button have no
-// WebApp, so theirs lack the first two.
-const (
-	headerPlatform = "X-TG-Platform"
-	headerVersion  = "X-TG-Version"
-	headerTimeZone = "X-Time-Zone"
-)
+// headerPlatform is Telegram's platform (Telegram.WebApp.platform), which
+// the apps' pages send beside their requests. Games opened through
+// Telegram's game button have no WebApp, so theirs lack it.
+const headerPlatform = "X-TG-Platform"
 
 var (
 	// Telegram for Android names the phone in its WebView's agent:
 	// "Telegram-Android/11.5.3 (Samsung SM-A546E; Android 14; SDK 34; AVERAGE)".
-	telegramAndroid = regexp.MustCompile(`Telegram-Android/([\d.]+) \(([^;()]+); Android ([\d.]+)`)
+	telegramAndroid = regexp.MustCompile(`Telegram-Android/[\d.]+ \(([^;()]+); Android ([\d.]+)`)
 	android         = regexp.MustCompile(`Android ([\d.]+)(?:; ([^;)]+?))?(?: Build/[^;)]*)?\)`)
 	iosVersion      = regexp.MustCompile(`(?:iPhone )?OS (\d+(?:_\d+)*) like Mac OS X`)
-	timeZone        = regexp.MustCompile(`^[A-Za-z]+(?:/[A-Za-z0-9_+\-]+){0,2}$`)
 )
 
 // device is what req tells of the device it came from; empty when nothing.
 func device(req *http.Request) storage.UserDevice {
-	d := storage.UserDevice{
-		Platform:   clean(strings.ToLower(req.Header.Get(headerPlatform))),
-		AppVersion: clean(req.Header.Get(headerVersion)),
-	}
-	if tz := strings.TrimSpace(req.Header.Get(headerTimeZone)); len(tz) <= 40 && timeZone.MatchString(tz) {
-		d.TimeZone = tz
-	}
+	d := storage.UserDevice{Platform: clean(strings.ToLower(req.Header.Get(headerPlatform)))}
 	d.OS, d.Model = system(req.UserAgent())
 	if m := telegramAndroid.FindStringSubmatch(req.UserAgent()); m != nil {
 		if d.Platform == "" {
 			d.Platform = "android"
 		}
-		if d.AppVersion == "" {
-			d.AppVersion = m[1]
-		}
-		d.Model, d.OS = clean(m[2]), "Android "+m[3]
+		d.Model, d.OS = clean(m[1]), "Android "+m[2]
 	}
 	return d
 }

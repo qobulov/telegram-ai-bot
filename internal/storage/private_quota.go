@@ -74,7 +74,7 @@ func dailyLimit(ctx context.Context, tx pgx.Tx, q DailyQuota) (int, error) {
 		return q.Limit, nil
 	}
 	var premium bool
-	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM premium_users WHERE user_id = $1 AND until > now())`, q.UserID).Scan(&premium)
+	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE telegram_id = $1 AND premium_until > now())`, q.UserID).Scan(&premium)
 	if err != nil || !premium {
 		return q.Limit, err
 	}

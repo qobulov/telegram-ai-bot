@@ -10,7 +10,7 @@ import (
 func TestSeeUserDevice(t *testing.T) {
 	store := newTestStore(t)
 	ctx := context.Background()
-	phone := UserDevice{Platform: "android", Model: "Samsung SM-A546E", OS: "Android 14", AppVersion: "8.0", TimeZone: "Asia/Tashkent"}
+	phone := UserDevice{Platform: "android", Model: "Samsung SM-A546E", OS: "Android 14"}
 	for _, d := range []UserDevice{phone, phone, {Platform: "ios", Model: "iPhone", OS: "iOS 18.1"}} {
 		if err := store.SeeUserDevice(ctx, 7, d); err != nil {
 			t.Fatal(err)

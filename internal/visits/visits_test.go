@@ -69,7 +69,7 @@ func TestSee(t *testing.T) {
 	see(7, "192.168.1.5")
 	see(0, "8.8.8.8")
 	see(8, "213.230.64.1")
-	if len(store.seen) != 2 || !store.seen[0].Located || store.seen[0].City != "Tashkent" || store.seen[0].ISP != "Uzbektelekom" {
+	if len(store.seen) != 2 || store.seen[0].City != "Tashkent" || store.seen[0].Country != "Uzbekistan" {
 		t.Fatalf("seen = %+v", store.seen)
 	}
 	now = now.Add(61 * time.Minute)
@@ -88,18 +88,18 @@ func TestDevice(t *testing.T) {
 		want    storage.UserDevice
 	}{
 		{"Mozilla/5.0 (Linux; Android 14; SM-A546E Build/UP1A.231005.007; wv) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36 Telegram-Android/11.5.3 (Samsung SM-A546E; Android 14; SDK 34; AVERAGE)",
-			map[string]string{"X-TG-Platform": "android", "X-TG-Version": "8.0", "X-Time-Zone": "Asia/Tashkent"},
-			storage.UserDevice{Platform: "android", Model: "Samsung SM-A546E", OS: "Android 14", AppVersion: "8.0", TimeZone: "Asia/Tashkent"}},
+			map[string]string{"X-TG-Platform": "android"},
+			storage.UserDevice{Platform: "android", Model: "Samsung SM-A546E", OS: "Android 14"}},
 		{"Mozilla/5.0 (Linux; Android 14; SM-A546E Build/UP1A; wv) AppleWebKit/537.36 Telegram-Android/11.5.3 (Samsung SM-A546E; Android 14; SDK 34; AVERAGE)", nil,
-			storage.UserDevice{Platform: "android", Model: "Samsung SM-A546E", OS: "Android 14", AppVersion: "11.5.3"}},
+			storage.UserDevice{Platform: "android", Model: "Samsung SM-A546E", OS: "Android 14"}},
 		{"Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148",
-			map[string]string{"X-TG-Platform": "ios", "X-TG-Version": "8.0", "X-Time-Zone": "Europe/Moscow"},
-			storage.UserDevice{Platform: "ios", Model: "iPhone", OS: "iOS 17.5.1", AppVersion: "8.0", TimeZone: "Europe/Moscow"}},
+			map[string]string{"X-TG-Platform": "ios"},
+			storage.UserDevice{Platform: "ios", Model: "iPhone", OS: "iOS 17.5.1"}},
 		{"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36", nil,
 			storage.UserDevice{OS: "Android 10"}},
 		{"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-			map[string]string{"X-TG-Platform": "tdesktop", "X-Time-Zone": "<script>"},
-			storage.UserDevice{Platform: "tdesktop", OS: "Windows"}},
+			map[string]string{"X-TG-Platform": "tdesktop\x00"},
+			storage.UserDevice{OS: "Windows"}},
 		{"", nil, storage.UserDevice{}},
 	} {
 		r := httptest.NewRequest(http.MethodPost, "/api/cards", nil)

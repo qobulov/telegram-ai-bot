@@ -46,9 +46,10 @@ func (s *Store) RecordStarPayment(ctx context.Context, p StarPayment) (until tim
 			return err
 		}
 		return tx.QueryRow(ctx, `
-			INSERT INTO premium_users (user_id, until) VALUES ($1, now() + make_interval(days => $2))
-			ON CONFLICT (user_id) DO UPDATE SET until = greatest(premium_users.until, now()) + make_interval(days => $2)
-			RETURNING until`,
+			INSERT INTO users (telegram_id, premium_until) VALUES ($1, now() + make_interval(days => $2))
+			ON CONFLICT (telegram_id) DO UPDATE
+			SET premium_until = greatest(coalesce(users.premium_until, now()), now()) + make_interval(days => $2)
+			RETURNING premium_until`,
 			p.UserID, p.Days).Scan(&until)
 	})
 	if err != nil {
@@ -68,12 +69,15 @@ func (s *Store) PremiumUntil(ctx context.Context, userID int64) (time.Time, erro
 }
 
 func premiumUntil(ctx context.Context, db queryRower, userID int64) (time.Time, error) {
-	var until time.Time
-	err := db.QueryRow(ctx, `SELECT until FROM premium_users WHERE user_id = $1`, userID).Scan(&until)
-	if errors.Is(err, pgx.ErrNoRows) {
+	var until *time.Time
+	err := db.QueryRow(ctx, `SELECT premium_until FROM users WHERE telegram_id = $1`, userID).Scan(&until)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && until == nil) {
 		return time.Time{}, nil
 	}
-	return until, err
+	if err != nil {
+		return time.Time{}, err
+	}
+	return *until, nil
 }
 
 // LastStarPayment is the latest payment not refunded of the user with this
@@ -114,7 +118,7 @@ func (s *Store) MarkStarRefunded(ctx context.Context, chargeID string) (refunded
 			return err
 		}
 		refunded = true
-		_, err = tx.Exec(ctx, `UPDATE premium_users SET until = least(until, now()) WHERE user_id = $1`, userID)
+		_, err = tx.Exec(ctx, `UPDATE users SET premium_until = least(premium_until, now()) WHERE telegram_id = $1 AND premium_until IS NOT NULL`, userID)
 		return err
 	})
 	if err != nil {

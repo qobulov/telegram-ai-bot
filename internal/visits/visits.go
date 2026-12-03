@@ -1,8 +1,8 @@
 // Package visits records where and on what users open the bot's Mini Apps
 // and games: the address and, when the IP databases know it, its town,
-// region, country and provider; and the device, only its platform, system,
-// model, Telegram version and time zone. Every app calls Recorder.See once
-// it knows who is asking, so that it is known whichever app they open.
+// region and country; and the device, only its platform, system and model.
+// Every app calls Recorder.See once it knows who is asking, so that it is
+// known whichever app they open.
 package visits
 
 import (
@@ -147,7 +147,5 @@ func ClientIP(req *http.Request) net.IP {
 }
 
 func located(ip string, loc geoip.Location) storage.UserIP {
-	return storage.UserIP{IP: ip, Located: true, City: loc.City, Region: loc.Region, Country: loc.Country,
-		CountryCode: loc.CountryCode, Continent: loc.Continent, Latitude: loc.Latitude, Longitude: loc.Longitude,
-		ASN: int64(loc.ASN), ISP: loc.ISP}
+	return storage.UserIP{IP: ip, City: loc.City, Region: loc.Region, Country: loc.Country}
 }

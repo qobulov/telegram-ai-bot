@@ -52,7 +52,7 @@ func TestRecordStarPaymentAfterPremiumEnded(t *testing.T) {
 	store := newTestStore(t)
 	ctx := context.Background()
 	recordPayment(t, store, StarPayment{ChargeID: "ch_1", UserID: alice, Stars: 100, Days: 30})
-	if _, err := store.pool.Exec(ctx, `UPDATE premium_users SET until = now() - interval '5 days'`); err != nil {
+	if _, err := store.pool.Exec(ctx, `UPDATE users SET premium_until = now() - interval '5 days' WHERE premium_until IS NOT NULL`); err != nil {
 		t.Fatal(err)
 	}
 

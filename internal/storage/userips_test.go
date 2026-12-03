@@ -5,9 +5,35 @@ import (
 	"testing"
 )
 
-var tashkentIP = UserIP{IP: "213.230.64.1", Located: true, City: "Tashkent", Region: "Tashkent", Country: "Uzbekistan", CountryCode: "UZ", Continent: "Asia", Latitude: 41.26, Longitude: 69.21, ASN: 8193, ISP: "Uzbektelekom"}
+var tashkentIP = UserIP{IP: "213.230.64.1", City: "Tashkent", Region: "Tashkent", Country: "Uzbekistan"}
 
-func TestUserIPs(t *testing.T) {
+type ipRow struct {
+	ip, city, country string
+	fresh             bool
+}
+
+func userIPRows(t *testing.T, store *Store, userID int64) []ipRow {
+	t.Helper()
+	rows, err := store.pool.Query(context.Background(), `
+		SELECT host(ip), city, country, last_seen = first_seen FROM user_ips WHERE user_id = $1 ORDER BY ip`, userID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var out []ipRow
+	for rows.Next() {
+		var r ipRow
+		if err := rows.Scan(&r.ip, &r.city, &r.country, &r.fresh); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, r)
+	}
+	return out
+}
+
+// An address is a row a user, with where it is; seen again unlocated it
+// keeps where it was found, and another user's are apart.
+func TestSeeUserIP(t *testing.T) {
 	store := newTestStore(t)
 	ctx := context.Background()
 	for _, p := range []UserIP{{IP: "213.230.64.1"}, tashkentIP, {IP: "213.230.64.1"}, {IP: "8.8.8.8"}} {
@@ -15,83 +41,36 @@ func TestUserIPs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	got, err := store.UserIPs(ctx, 1)
-	if err != nil || len(got) != 2 {
-		t.Fatalf("addresses = %+v, %v", got, err)
+	got := userIPRows(t, store, 1)
+	if len(got) != 2 || got[0].ip != "8.8.8.8" || got[0].city != "" || got[1] != (ipRow{"213.230.64.1", "Tashkent", "Uzbekistan", false}) {
+		t.Errorf("addresses = %+v", got)
 	}
-	if got[0].IP != "8.8.8.8" || got[0].Located {
-		t.Errorf("latest = %+v", got[0])
-	}
-	// An address seen again unlocated keeps where it was found before.
-	if p := got[1]; !p.Located || p.City != "Tashkent" || p.Country != "Uzbekistan" || p.ASN != 8193 || p.ISP != "Uzbektelekom" || p.Latitude != 41.26 || p.FirstSeen.After(p.LastSeen) {
-		t.Errorf("Tashkent = %+v", p)
-	}
-	if other, _ := store.UserIPs(ctx, 2); len(other) != 0 {
+	if other := userIPRows(t, store, 2); len(other) != 0 {
 		t.Errorf("another user's addresses = %+v", other)
 	}
 }
 
-// A country, a network and an address's place are each kept once, however
-// many users come from them; user_locations gives each user's latest.
-func TestUserIPsAreNormalized(t *testing.T) {
-	store := newTestStore(t)
-	ctx := context.Background()
-	other := tashkentIP
-	other.IP = "84.54.64.1"
-	for _, v := range []struct {
-		user int64
-		ip   UserIP
-	}{{1, tashkentIP}, {2, tashkentIP}, {2, other}} {
-		if err := store.SeeUserIP(ctx, v.user, v.ip); err != nil {
-			t.Fatal(err)
-		}
-	}
-	var countries, networks, places, users int
-	if err := store.pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM countries), (SELECT count(*) FROM ip_networks),
-		(SELECT count(*) FROM ip_locations), (SELECT count(*) FROM user_ips)`).Scan(&countries, &networks, &places, &users); err != nil {
-		t.Fatal(err)
-	}
-	if countries != 1 || networks != 1 || places != 2 || users != 3 {
-		t.Errorf("countries %d, networks %d, places %d, user addresses %d", countries, networks, places, users)
-	}
-	var ip, city, country, isp string
-	if err := store.pool.QueryRow(ctx, `SELECT host(ip), city, country, isp FROM user_locations WHERE user_id = 2`).Scan(&ip, &city, &country, &isp); err != nil ||
-		ip != "84.54.64.1" || city != "Tashkent" || country != "Uzbekistan" || isp != "Uzbektelekom" {
-		t.Errorf("user 2's location = %s %s %s %s, %v", ip, city, country, isp, err)
-	}
-}
-
-// last_seen moves at most once an hour, and an address's place is looked up
-// again only when a month old.
+// Seen again within the hour from the same place, an address is not
+// written; a new place is.
 func TestUserIPWritesAreThrottled(t *testing.T) {
 	store := newTestStore(t)
 	ctx := context.Background()
 	if err := store.SeeUserIP(ctx, 1, tashkentIP); err != nil {
 		t.Fatal(err)
 	}
+	if err := store.SeeUserIP(ctx, 1, tashkentIP); err != nil {
+		t.Fatal(err)
+	}
+	if got := userIPRows(t, store, 1); len(got) != 1 || !got[0].fresh {
+		t.Errorf("after the same visit = %+v", got)
+	}
 	moved := tashkentIP
 	moved.City = "Samarkand"
 	if err := store.SeeUserIP(ctx, 1, moved); err != nil {
 		t.Fatal(err)
 	}
-	var city string
-	var fresh bool
-	store.pool.QueryRow(ctx, `SELECT l.city, u.last_seen = u.first_seen FROM ip_locations l JOIN user_ips u USING (ip)`).Scan(&city, &fresh)
-	if city != "Tashkent" || !fresh {
-		t.Errorf("within the hour: city %q, last_seen unmoved %v", city, fresh)
-	}
-	if _, err := store.pool.Exec(ctx, `UPDATE user_ips SET first_seen = now() - interval '2 hours', last_seen = now() - interval '2 hours'`); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := store.pool.Exec(ctx, `UPDATE ip_locations SET located_at = now() - interval '31 days'`); err != nil {
-		t.Fatal(err)
-	}
-	if err := store.SeeUserIP(ctx, 1, moved); err != nil {
-		t.Fatal(err)
-	}
-	store.pool.QueryRow(ctx, `SELECT l.city, u.last_seen = u.first_seen FROM ip_locations l JOIN user_ips u USING (ip)`).Scan(&city, &fresh)
-	if city != "Samarkand" || fresh {
-		t.Errorf("later: city %q, last_seen unmoved %v", city, fresh)
+	if got := userIPRows(t, store, 1); len(got) != 1 || got[0].city != "Samarkand" {
+		t.Errorf("after a new place = %+v", got)
 	}
 }
 
@@ -103,8 +82,10 @@ func TestUserPlace(t *testing.T) {
 	if _, ok, err := store.UserPlace(ctx, 1); err != nil || ok {
 		t.Fatalf("unknown user: ok %v, %v", ok, err)
 	}
-	if err := store.SeeUserIP(ctx, 1, tashkentIP); err != nil {
-		t.Fatal(err)
+	for _, p := range []UserIP{tashkentIP, {IP: "8.8.8.8"}} {
+		if err := store.SeeUserIP(ctx, 1, p); err != nil {
+			t.Fatal(err)
+		}
 	}
 	p, ok, err := store.UserPlace(ctx, 1)
 	if err != nil || !ok || p != (UserPlace{City: "Tashkent", Region: "Tashkent", Country: "Uzbekistan"}) {

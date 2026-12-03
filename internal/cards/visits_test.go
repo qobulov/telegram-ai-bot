@@ -39,10 +39,10 @@ func TestStateRecordsTheAddress(t *testing.T) {
 	if len(store.addresses) != 2 {
 		t.Fatalf("addresses = %+v", store.addresses)
 	}
-	if a := store.addresses[0]; a.IP != "213.230.64.1" || !a.Located || a.City != "Tashkent" || a.ASN != 8193 || a.ISP != "Uzbektelekom" {
+	if a := store.addresses[0]; a.IP != "213.230.64.1" || a.City != "Tashkent" {
 		t.Errorf("located = %+v", a)
 	}
-	if a := store.addresses[1]; a.IP != "8.8.4.4" || a.Located || a.City != "" {
+	if a := store.addresses[1]; a.IP != "8.8.4.4" || a.City != "" || a.Country != "" {
 		t.Errorf("unlocated = %+v", a)
 	}
 }
