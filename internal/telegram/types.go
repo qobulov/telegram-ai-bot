@@ -537,6 +537,10 @@ type Chat struct {
 	// 6 are red, orange, violet, green, cyan, blue and pink; 7 to 20 are
 	// two- and three-colour versions of them in the same order.
 	AccentColorID *int `json:"accent_color_id,omitempty"`
+	// ProfileAccentColorID is the colour of the profile's background, when
+	// its owner chose one: 0 to 6 as the name's, 7 gray, 8 to 15 two-colour
+	// versions of those eight in the same order.
+	ProfileAccentColorID *int `json:"profile_accent_color_id,omitempty"`
 	// EmojiStatusCustomEmojiID is the custom emoji beside a Premium user's
 	// name, until EmojiStatusExpirationDate (Unix time, 0 for never).
 	EmojiStatusCustomEmojiID  string `json:"emoji_status_custom_emoji_id,omitempty"`

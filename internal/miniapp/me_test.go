@@ -85,8 +85,8 @@ func (profileTelegram) GetChat(_ context.Context, chatID int64) (telegram.Chat, 
 	chat := telegram.Chat{ID: chatID, FirstName: "Bek", LastName: "Karimov", Username: "bek", Bio: "salom"}
 	if chatID == member {
 		chat.Birthdate = &telegram.Birthdate{Day: 14, Month: 3}
-		color := 10 // a two-colour green
-		chat.AccentColorID = &color
+		name, profile := 10, 12 // a two-colour green name on a two-colour cyan profile
+		chat.AccentColorID, chat.ProfileAccentColorID = &name, &profile
 		chat.EmojiStatusCustomEmojiID = "5368324170671202286"
 	} else {
 		chat.EmojiStatusCustomEmojiID, chat.EmojiStatusExpirationDate = "5368324170671202286", testNow.Unix()-1
@@ -257,7 +257,7 @@ func (fakeEmojis) CustomEmoji(_ context.Context, id string, _ int64) ([]byte, bo
 // an expired status does not, and the status's picture is served.
 func TestMeColorAndEmojiStatus(t *testing.T) {
 	_, _, got := postMe(t, meRequest{InitData: openedBy(member, testNow, "")})
-	if got["emoji_status"] != "5368324170671202286" || got["color"] != nil || got["os"] != nil {
+	if got["emoji_status"] != "5368324170671202286" || got["color"] != "#6ec9cb" || got["os"] != nil {
 		t.Errorf("emoji status = %v, color = %v, os = %v", got["emoji_status"], got["color"], got["os"])
 	}
 	if _, body, _ := postMe(t, meRequest{InitData: openedBy(owner, testNow, "")}); strings.Contains(body, "emoji_status") {
@@ -293,5 +293,23 @@ func TestMePeoplePages(t *testing.T) {
 	}
 	if p, ok := cursorPerson(after); !ok || p.UserID != member || !p.LastSeen.Equal(testNow) {
 		t.Errorf("cursor read back = %+v, %v", p, ok)
+	}
+}
+
+// The page's colour is the profile's, else the name's, else none.
+func TestColorOf(t *testing.T) {
+	green, gray, pink := 10, 15, 6
+	for _, c := range []struct {
+		name, profile *int
+		want          string
+	}{
+		{&green, &gray, "#8e98a3"},
+		{&green, nil, "#7bc862"},
+		{&pink, nil, "#ee7aae"},
+		{nil, nil, ""},
+	} {
+		if got := colorOf(telegram.Chat{AccentColorID: c.name, ProfileAccentColorID: c.profile}); got != c.want {
+			t.Errorf("colorOf(%v, %v) = %q, want %q", c.name, c.profile, got, c.want)
+		}
 	}
 }

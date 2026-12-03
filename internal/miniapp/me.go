@@ -175,6 +175,9 @@ type self struct {
 	// Place is the town and region of the location the viewer shared, when
 	// they did.
 	Place *place `json:"place,omitempty"`
+	// Color is the viewer's colour in Telegram, their profile's or else
+	// their name's, which the page mixes with the app's theme colour.
+	Color string `json:"color,omitempty"`
 	// EmojiStatus is the custom emoji beside the viewer's name, which the
 	// page asks for as an image.
 	EmojiStatus string `json:"emoji_status,omitempty"`
@@ -397,6 +400,7 @@ func (h *meHandler) self(r *http.Request, user User) self {
 	}
 	if chat, ok := h.chat(r.Context(), user.ID); ok {
 		me.Birthday = birthdayOf(h.keepBirthdate(r.Context(), user.ID, chat))
+		me.Color = colorOf(chat)
 		me.EmojiStatus = emojiStatus(chat, h.opts.Now())
 	}
 	if l, ok, err := h.opts.Store.UserLocation(r.Context(), user.ID); err != nil {
@@ -426,6 +430,22 @@ func (h *meHandler) chat(ctx context.Context, userID int64) (telegram.Chat, bool
 	}
 	chat, err := h.opts.Telegram.GetChat(ctx, userID)
 	return chat, err == nil
+}
+
+// nameColors are Telegram's colours red, orange, violet, green, cyan, blue,
+// pink and gray; a colour of two or three shades is shown by its first.
+var nameColors = [8]string{"#e17076", "#faa774", "#a695e7", "#7bc862", "#6ec9cb", "#65aadd", "#ee7aae", "#8e98a3"}
+
+// colorOf is the colour chat shows its owner by: the profile's, when they
+// chose one, or else the name's; "" with neither.
+func colorOf(chat telegram.Chat) string {
+	if id := chat.ProfileAccentColorID; id != nil && *id >= 0 && *id <= 15 {
+		return nameColors[*id%8]
+	}
+	if id := chat.AccentColorID; id != nil && *id >= 0 && *id <= 20 {
+		return nameColors[*id%7]
+	}
+	return ""
 }
 
 // emojiStatus is the custom emoji beside chat's name now; "" when there is

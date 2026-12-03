@@ -143,6 +143,12 @@
   function render(me) {
     const name = [me.first_name, me.last_name].filter(Boolean).join(" ");
     $("title").textContent = name || String(me.id);
+    // The page's colour is the viewer's Telegram colour (their profile's or
+    // name's) mixed half and half with the app theme's button colour.
+    if (/^#[0-9a-f]{6}$/i.test(me.color || "") && CSS.supports("color", "color-mix(in oklch, red, blue)")) {
+      document.documentElement.style.setProperty("--accent",
+        `color-mix(in oklch, ${me.color} 50%, var(--tg-theme-button-color, #2f80ed))`);
+    }
     if (me.emoji_status) loadEmoji(me.emoji_status);
     $("initial").textContent = (name || "?").charAt(0).toUpperCase();
     if (me.photo_url) showPhoto(me.photo_url); else loadPhoto(me.id);
