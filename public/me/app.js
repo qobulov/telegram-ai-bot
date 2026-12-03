@@ -8,13 +8,13 @@
   const texts = {
     uz: {
       eyebrow: "Profil", id: "ID", username: "Username", language: "Til", premium: "Telegram Premium",
-      phone: "Telefon", system: "Tizim", created: "Telegram'da (taxminan)", yes: "bor", no: "yo'q", people: "👥 Foydalanuvchilar",
+      phone: "Telefon", system: "Tizim", created: "Telegram'da", yes: "bor", no: "yo'q", people: "👥 Foydalanuvchilar",
       outside: "Bu sahifa Telegram ichida ochiladi. Botga /me yozing.",
       expired: "Sahifa eskirdi. Uni qaytadan oching.", failed: "Hozir ochib bo'lmadi.", retry: "Qayta urinish",
     },
     ru: {
       eyebrow: "Профиль", id: "ID", username: "Username", language: "Язык", premium: "Telegram Premium",
-      phone: "Телефон", system: "Система", created: "В Telegram (примерно)", yes: "есть", no: "нет", people: "👥 Пользователи",
+      phone: "Телефон", system: "Система", created: "В Telegram", yes: "есть", no: "нет", people: "👥 Пользователи",
       outside: "Эта страница открывается в Telegram. Напишите боту /me.",
       expired: "Страница устарела. Откройте её заново.", failed: "Сейчас не открылось.", retry: "Повторить",
     },
