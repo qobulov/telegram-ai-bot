@@ -71,7 +71,7 @@ func TestMeShowsOthersOnlyThemselves(t *testing.T) {
 		{InitData: openedBy(member, testNow, ""), User: "42"},
 	} {
 		status, body, got := postMe(t, req)
-		if status != http.StatusOK || got["first_name"] != "Ali" || got["model"] != "Samsung SM-A546E" || got["owner"] != nil {
+		if status != http.StatusOK || got["first_name"] != "Ali" || got["model"] != "Samsung SM-A546E" || got["model_name"] != "Galaxy A54 5G" || got["owner"] != nil {
 			t.Errorf("%+v: %d %s", req, status, body)
 		}
 		for _, word := range []string{"213.230", "Tashkent", "ip", "isp", "people", "map"} {
@@ -96,7 +96,7 @@ func TestMeShowsOwnersEveryone(t *testing.T) {
 	}
 	_, body, got = postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), User: "9"})
 	for _, want := range []string{`"ip":"213.230.64.1"`, `"isp":"Uzbektelekom"`, `"asn":8193`, `"map":"https://www.google.com/maps?q=41.26000,69.21000"`,
-		`"model":"Samsung SM-A546E"`, `"bio":"salom"`, `"last_name":"Karimov"`,
+		`"model":"Samsung SM-A546E"`, `"name":"Galaxy A54 5G"`, `"bio":"salom"`, `"last_name":"Karimov"`,
 		`"links":[`, `"id":"70"`, `"name":"Bek (2)"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("person lacks %s: %s", want, body)

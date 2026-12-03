@@ -20,7 +20,7 @@
       openMap: "🗺 Xaritada ochish", retry: "Qayta urinish",
       expired: "Sahifa eskirdi. Uni qaytadan oching.", failed: "Hozir ochib bo'lmadi.",
       yesterday: "Kecha",
-      f: { id: "ID", name: "Ism", username: "Username", bio: "Bio", model: "Model", system: "Tizim",
+      f: { id: "ID", name: "Ism", username: "Username", bio: "Bio", phone: "Telefon", model: "Model", system: "Tizim",
         platform: "Platforma", first: "Birinchi", lastSeen: "Oxirgi", ip: "IP", city: "Shahar",
         region: "Viloyat", country: "Davlat", continent: "Qit'a", coords: "Koordinata", asn: "ASN", isp: "Provayder" },
     },
@@ -34,7 +34,7 @@
       openMap: "🗺 Открыть на карте", retry: "Повторить",
       expired: "Страница устарела. Откройте её заново.", failed: "Сейчас не удалось открыть.",
       yesterday: "Вчера",
-      f: { id: "ID", name: "Имя", username: "Username", bio: "Био", model: "Модель", system: "Система",
+      f: { id: "ID", name: "Имя", username: "Username", bio: "Био", phone: "Телефон", model: "Модель", system: "Система",
         platform: "Платформа", first: "Первый", lastSeen: "Последний", ip: "IP", city: "Город",
         region: "Регион", country: "Страна", continent: "Континент", coords: "Координаты", asn: "ASN", isp: "Провайдер" },
     },
@@ -171,6 +171,7 @@
     for (const d of data.devices) {
       const item = document.createElement("dl");
       item.className = "facts item";
+      addFact(item, t.f.phone, d.name);
       addFact(item, t.f.model, d.model);
       addFact(item, t.f.system, d.os);
       addFact(item, t.f.platform, d.platform);

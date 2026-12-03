@@ -75,7 +75,7 @@
     add(t.username, me.username ? "@" + me.username : "");
     add(t.language, me.language);
     add(t.premium, me.is_premium ? t.yes : t.no);
-    add(t.phone, me.model);
+    add(t.phone, me.model_name || me.model);
     add(t.system, me.os);
     if (me.owner && !$("people")) {
       const button = document.createElement("button");

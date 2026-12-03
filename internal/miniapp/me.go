@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"time"
 
+	"telegram-ai-bot/internal/devicename"
 	"telegram-ai-bot/internal/storage"
 	"telegram-ai-bot/internal/visits"
 )
@@ -99,6 +100,9 @@ type self struct {
 	IsPremium bool   `json:"is_premium"`
 	PhotoURL  string `json:"photo_url,omitempty"`
 	Model     string `json:"model,omitempty"`
+	// ModelName is the phone's recognisable name (e.g. "Galaxy A54 5G") when
+	// known; the page shows it in place of the model code.
+	ModelName string `json:"model_name,omitempty"`
 	OS        string `json:"os,omitempty"`
 	// Owner, for one of the bot's owners alone, lets their page offer the
 	// people page.
@@ -134,8 +138,11 @@ type ipRow struct {
 }
 
 type deviceRow struct {
-	Platform  string `json:"platform,omitempty"`
-	Model     string `json:"model,omitempty"`
+	Platform string `json:"platform,omitempty"`
+	Model    string `json:"model,omitempty"`
+	// Name is the phone's recognisable name; the owner sees it beside the
+	// model code.
+	Name      string `json:"name,omitempty"`
 	OS        string `json:"os,omitempty"`
 	FirstSeen string `json:"first_seen"`
 	LastSeen  string `json:"last_seen"`
@@ -249,6 +256,7 @@ func (h *meHandler) self(r *http.Request, user User) self {
 		device = visits.Device(r)
 	}
 	me.Model, me.OS = device.Model, device.OS
+	me.ModelName = devicename.Name(device.Model)
 	return me
 }
 
@@ -312,7 +320,7 @@ func (h *meHandler) person(ctx context.Context, userID int64) (any, failure) {
 		view.IPs = append(view.IPs, row)
 	}
 	for _, v := range devices {
-		view.Devices = append(view.Devices, deviceRow{Platform: v.Platform, Model: v.Model, OS: v.OS,
+		view.Devices = append(view.Devices, deviceRow{Platform: v.Platform, Model: v.Model, Name: devicename.Name(v.Model), OS: v.OS,
 			FirstSeen: stamp(v.FirstSeen), LastSeen: stamp(v.LastSeen)})
 	}
 	return view, failure{}
