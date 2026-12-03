@@ -14,6 +14,7 @@ import (
 	"telegram-ai-bot/internal/devicename"
 	"telegram-ai-bot/internal/geoip"
 	"telegram-ai-bot/internal/storage"
+	"telegram-ai-bot/internal/telegram"
 	"telegram-ai-bot/internal/tgage"
 	"telegram-ai-bot/internal/visits"
 )
@@ -28,6 +29,8 @@ type PeopleStore interface {
 	PersonLinks(ctx context.Context, userID int64) ([]storage.Person, error)
 	PersonIPs(ctx context.Context, userID int64) ([]storage.IPVisit, error)
 	PersonDevices(ctx context.Context, userID int64) ([]storage.DeviceVisit, error)
+	SetBirthdate(ctx context.Context, userID int64, b storage.Birthdate) error
+	Birthdate(ctx context.Context, userID int64) (storage.Birthdate, bool, error)
 }
 
 // MeOptions configures the handler of two Mini Apps: public/me shows
@@ -110,6 +113,9 @@ type self struct {
 	// (YYYY-MM-DD), guessed from the user ID; empty when it cannot be guessed.
 	// The page marks it as an estimate — Telegram gives no real registration date.
 	AccountDate string `json:"account_date,omitempty"`
+	// Birthday is the viewer's birthday when Telegram shows it to the bot
+	// now; absent when they set none or hide it.
+	Birthday *birthday `json:"birthday,omitempty"`
 	// Owner, for one of the bot's owners alone, lets their page offer the
 	// people page.
 	Owner bool `json:"owner,omitempty"`
@@ -156,10 +162,33 @@ type deviceRow struct {
 }
 
 type profile struct {
-	FirstName string `json:"first_name,omitempty"`
-	LastName  string `json:"last_name,omitempty"`
-	Username  string `json:"username,omitempty"`
-	Bio       string `json:"bio,omitempty"`
+	FirstName string    `json:"first_name,omitempty"`
+	LastName  string    `json:"last_name,omitempty"`
+	Username  string    `json:"username,omitempty"`
+	Bio       string    `json:"bio,omitempty"`
+	Birthday  *birthday `json:"birthday,omitempty"`
+}
+
+// birthday is a birthday as the pages show it; Year is 0 when not given.
+type birthday struct {
+	Day   int `json:"day"`
+	Month int `json:"month"`
+	Year  int `json:"year,omitempty"`
+}
+
+func birthdayOf(b storage.Birthdate) *birthday {
+	if !b.Known() {
+		return nil
+	}
+	return &birthday{Day: b.Day, Month: b.Month, Year: b.Year}
+}
+
+// birthdateOf is the birthday chat tells, unknown when it tells none.
+func birthdateOf(chat telegram.Chat) storage.Birthdate {
+	if chat.Birthdate == nil {
+		return storage.Birthdate{}
+	}
+	return storage.Birthdate{Day: chat.Birthdate.Day, Month: chat.Birthdate.Month, Year: chat.Birthdate.Year}
 }
 
 type ownerView struct {
@@ -271,7 +300,25 @@ func (h *meHandler) self(r *http.Request, user User) self {
 	if at, ok := tgage.Estimate(user.ID); ok {
 		me.AccountDate = at.Format("2006-01-02")
 	}
+	me.Birthday = birthdayOf(h.birthdate(r.Context(), user.ID))
 	return me
+}
+
+// birthdate is the birthday Telegram shows the bot of userID now, kept
+// for the owners when it is there; unknown when Telegram shows none.
+func (h *meHandler) birthdate(ctx context.Context, userID int64) storage.Birthdate {
+	if h.opts.Telegram == nil {
+		return storage.Birthdate{}
+	}
+	chat, err := h.opts.Telegram.GetChat(ctx, userID)
+	if err != nil {
+		return storage.Birthdate{}
+	}
+	b := birthdateOf(chat)
+	if err := h.opts.Store.SetBirthdate(ctx, userID, b); err != nil {
+		h.opts.Logger.Warn("profile page could not keep a birthday", "user_id", userID, "error", err)
+	}
+	return b
 }
 
 // people lists, for an owner, everyone who opened the bot's apps.
@@ -322,6 +369,18 @@ func (h *meHandler) person(ctx context.Context, userID int64) (any, failure) {
 		// leaves the profile empty.
 		if chat, err := h.opts.Telegram.GetChat(ctx, userID); err == nil {
 			view.Profile = profile{FirstName: chat.FirstName, LastName: chat.LastName, Username: chat.Username, Bio: chat.Bio}
+			if b := birthdateOf(chat); b.Known() {
+				view.Profile.Birthday = birthdayOf(b)
+				if err := h.opts.Store.SetBirthdate(ctx, userID, b); err != nil {
+					h.opts.Logger.Warn("profile page could not keep a birthday", "user_id", userID, "error", err)
+				}
+			}
+		}
+	}
+	if view.Profile.Birthday == nil {
+		// One hidden since, or Telegram unreachable: what was kept.
+		if b, ok, err := h.opts.Store.Birthdate(ctx, userID); err == nil && ok {
+			view.Profile.Birthday = birthdayOf(b)
 		}
 	}
 	for _, v := range ips {

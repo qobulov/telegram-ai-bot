@@ -20,7 +20,7 @@
       openMap: "🗺 Xaritada ochish", retry: "Qayta urinish",
       expired: "Sahifa eskirdi. Uni qaytadan oching.", failed: "Hozir ochib bo'lmadi.",
       yesterday: "Kecha",
-      f: { id: "ID", name: "Ism", username: "Username", bio: "Bio", phone: "Telefon", model: "Model", system: "Tizim",
+      f: { id: "ID", name: "Ism", username: "Username", bio: "Bio", birthday: "Tug'ilgan kun", phone: "Telefon", model: "Model", system: "Tizim",
         platform: "Platforma", first: "Birinchi", lastSeen: "Oxirgi", ip: "IP", city: "Shahar",
         region: "Viloyat", country: "Davlat", continent: "Qit'a", coords: "Koordinata", asn: "ASN", provider: "Provayder", isp: "ISP (kompaniya)" },
     },
@@ -34,7 +34,7 @@
       openMap: "🗺 Открыть на карте", retry: "Повторить",
       expired: "Страница устарела. Откройте её заново.", failed: "Сейчас не удалось открыть.",
       yesterday: "Вчера",
-      f: { id: "ID", name: "Имя", username: "Username", bio: "Био", phone: "Телефон", model: "Модель", system: "Система",
+      f: { id: "ID", name: "Имя", username: "Username", bio: "Био", birthday: "День рождения", phone: "Телефон", model: "Модель", system: "Система",
         platform: "Платформа", first: "Первый", lastSeen: "Последний", ip: "IP", city: "Город",
         region: "Регион", country: "Страна", continent: "Континент", coords: "Координаты", asn: "ASN", provider: "Провайдер", isp: "ISP (компания)" },
     },
@@ -173,6 +173,7 @@
     addFact(facts, t.f.name, name);
     addFact(facts, t.f.username, profile.username ? "@" + profile.username : "");
     addFact(facts, t.f.bio, profile.bio);
+    addFact(facts, t.f.birthday, birthday(profile.birthday));
     if (!name) addFact(facts, "", t.noProfile);
 
     const links = data.links || [];
@@ -331,4 +332,11 @@
 function deviceHeaders() {
   const app = (window.Telegram && window.Telegram.WebApp) || {};
   return { "X-TG-Platform": app.platform || "" };
+}
+
+// birthday is a kept birthday as DD.MM.YYYY, or DD.MM without a year.
+function birthday(b) {
+  if (!b) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(b.day)}.${pad(b.month)}` + (b.year ? `.${b.year}` : "");
 }

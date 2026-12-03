@@ -10,6 +10,10 @@
   const texts = {
     uz: {
       title: "Profil", id: "ID", language: "Til", premium: "Premium", phone: "Telefon", system: "Tizim",
+      birthday: "Tug'ilgan kun", birthdayToday: "Bugun! Tug'ilgan kuningiz bilan!",
+      daysLeft: (n) => n === 1 ? "Ertaga" : `${n} kun qoldi`, age: (n) => `${n} yosh`,
+      monthNames: ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"],
+      date: (d, m, y) => `${d}-${m}` + (y ? `, ${y}` : ""),
       inTelegram: "Telegram'da", since: (d) => `~${d} dan beri`, newbie: "Yangi a'zo",
       years: (n) => `${n} yil`, months: (n) => `${n} oy`,
       yes: "Bor", no: "Yo'q", tapCopy: "Nusxalash uchun bosing", copied: "Nusxalandi",
@@ -19,6 +23,11 @@
     },
     ru: {
       title: "Профиль", id: "ID", language: "Язык", premium: "Premium", phone: "Телефон", system: "Система",
+      birthday: "День рождения", birthdayToday: "Сегодня! С днём рождения!",
+      daysLeft: (n) => n === 1 ? "Завтра" : `${plural(n, "остался", "осталось", "осталось")} ${n} ${plural(n, "день", "дня", "дней")}`,
+      age: (n) => `${n} ${plural(n, "год", "года", "лет")}`,
+      monthNames: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"],
+      date: (d, m, y) => `${d} ${m}` + (y ? ` ${y}` : ""),
       inTelegram: "В Telegram", since: (d) => `с ~${d}`, newbie: "Новичок",
       years: (n) => `${n} ${plural(n, "год", "года", "лет")}`,
       months: (n) => `${n} ${plural(n, "месяц", "месяца", "месяцев")}`,
@@ -29,6 +38,10 @@
     },
     en: {
       title: "Profile", id: "ID", language: "Language", premium: "Premium", phone: "Phone", system: "System",
+      birthday: "Birthday", birthdayToday: "Today! Happy birthday!",
+      daysLeft: (n) => n === 1 ? "Tomorrow" : `In ${n} days`, age: (n) => `${n} years old`,
+      monthNames: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+      date: (d, m, y) => `${m} ${d}` + (y ? `, ${y}` : ""),
       inTelegram: "On Telegram", since: (d) => `since ~${d}`, newbie: "New member",
       years: (n) => `${n} ${n === 1 ? "year" : "years"}`, months: (n) => `${n} ${n === 1 ? "month" : "months"}`,
       yes: "Yes", no: "No", tapCopy: "Tap to copy", copied: "Copied",
@@ -46,6 +59,7 @@
   const icons = {
     id: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
     language: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+    birthday: '<path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1M2 21h20M7 8v3M12 8v3M17 8v3M7 4h.01M12 4h.01M17 4h.01"/>',
     phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
     premium: '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/>',
     system: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/>',
@@ -167,6 +181,7 @@
     tiles.append(tile({ icon: "id", key: t.id, value: String(me.id), hint: t.tapCopy, wide: true, onTap: () => copy(String(me.id)) }));
     tiles.append(tile({ icon: "language", key: t.language, value: languageName(me.language) }));
     tiles.append(tile({ icon: "premium", key: t.premium, value: me.is_premium ? t.yes : t.no, gold: !!me.is_premium }));
+    if (me.birthday) tiles.append(birthdayTile(me.birthday));
     const phone = me.model_name || me.model;
     if (phone) tiles.append(tile({ icon: "phone", key: t.phone, value: phone, wide: true }));
     if (me.os) tiles.append(tile({ icon: "system", key: t.system, value: me.os, wide: true }));
@@ -179,6 +194,20 @@
       button.addEventListener("click", () => location.assign("/people/"));
       tiles.append(button);
     }
+  }
+
+  // birthdayTile shows the day, and how far off it is or that it is today;
+  // only when Telegram shows the birthday to the bot.
+  function birthdayTile(b) {
+    const days = daysUntil(b.day, b.month);
+    const hints = [days === 0 ? t.birthdayToday : t.daysLeft(days)];
+    if (b.year) hints.push(t.age(ageOn(b, new Date())));
+    const node = tile({
+      icon: "birthday", key: t.birthday, value: t.date(b.day, t.monthNames[b.month - 1], b.year),
+      hint: hints.join(" · "), wide: true, gold: days === 0,
+    });
+    if (days === 0) node.classList.add("today");
+    return node;
   }
 
   function tile({ icon, key, value, hint, wide, gold, onTap }) {
@@ -303,4 +332,25 @@ function plural(n, one, few, many) {
 function deviceHeaders() {
   const app = (window.Telegram && window.Telegram.WebApp) || {};
   return { "X-TG-Platform": app.platform || "" };
+}
+
+// daysUntil is how many days from today, the viewer's own, to the next
+// day/month; 0 is today. 29 February counts as the 28th in other years.
+function daysUntil(day, month) {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const on = (year) => {
+    const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+    return new Date(year, month - 1, month === 2 && day === 29 && !leap ? 28 : day);
+  };
+  let next = on(today.getFullYear());
+  if (next < today) next = on(today.getFullYear() + 1);
+  return Math.round((next - today) / 86400000);
+}
+
+// ageOn is how old someone born on b is on date.
+function ageOn(b, date) {
+  let age = date.getFullYear() - b.year;
+  if (date.getMonth() + 1 < b.month || (date.getMonth() + 1 === b.month && date.getDate() < b.day)) age--;
+  return age;
 }

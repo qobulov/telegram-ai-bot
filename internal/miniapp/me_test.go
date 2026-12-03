@@ -40,10 +40,22 @@ func (fakePeople) PersonDevices(context.Context, int64) ([]storage.DeviceVisit, 
 	return []storage.DeviceVisit{{UserDevice: storage.UserDevice{Platform: "android", Model: "Samsung SM-A546E", OS: "Android 14"}, LastSeen: testNow}}, nil
 }
 
+// fakePeople keeps the birthday of user 42 alone, one they hid since.
+func (fakePeople) SetBirthdate(context.Context, int64, storage.Birthdate) error { return nil }
+
+func (fakePeople) Birthdate(_ context.Context, userID int64) (storage.Birthdate, bool, error) {
+	return storage.Birthdate{Day: 9, Month: 5, Year: 1990}, userID == 42, nil
+}
+
 type profileTelegram struct{}
 
+// GetChat shows the member's birthday alone: everyone else hides theirs.
 func (profileTelegram) GetChat(_ context.Context, chatID int64) (telegram.Chat, error) {
-	return telegram.Chat{ID: chatID, FirstName: "Bek", LastName: "Karimov", Username: "bek", Bio: "salom"}, nil
+	chat := telegram.Chat{ID: chatID, FirstName: "Bek", LastName: "Karimov", Username: "bek", Bio: "salom"}
+	if chatID == member {
+		chat.Birthdate = &telegram.Birthdate{Day: 14, Month: 3}
+	}
+	return chat, nil
 }
 
 func postMe(t *testing.T, body meRequest) (int, string, map[string]any) {
@@ -154,5 +166,20 @@ func TestMePhotos(t *testing.T) {
 func TestMeTellsOwnersTheyAre(t *testing.T) {
 	if _, body, got := postMe(t, meRequest{InitData: openedBy(owner, testNow, "")}); got["owner"] != true {
 		t.Errorf("owner's profile = %s", body)
+	}
+}
+
+// A viewer sees their birthday only while Telegram shows it to the bot;
+// the owners see a kept one even after it was hidden.
+func TestMeBirthday(t *testing.T) {
+	_, _, got := postMe(t, meRequest{InitData: openedBy(member, testNow, "")})
+	if b, _ := got["birthday"].(map[string]any); b["day"] != 14.0 || b["month"] != 3.0 || b["year"] != nil {
+		t.Errorf("member's birthday = %v", got["birthday"])
+	}
+	if _, body, _ := postMe(t, meRequest{InitData: openedBy(owner, testNow, "")}); strings.Contains(body, "birthday") {
+		t.Errorf("a hidden birthday is shown: %s", body)
+	}
+	if _, body, _ := postMe(t, meRequest{InitData: openedBy(owner, testNow, ""), User: "42"}); !strings.Contains(body, `"birthday":{"day":9,"month":5,"year":1990}`) {
+		t.Errorf("the owners miss a kept birthday: %s", body)
 	}
 }

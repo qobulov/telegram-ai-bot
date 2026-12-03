@@ -530,6 +530,9 @@ type Chat struct {
 	FirstName string `json:"first_name,omitempty"`
 	LastName  string `json:"last_name,omitempty"`
 	Bio       string `json:"bio,omitempty"`
+	// Birthdate is, for a private chat from getChat, the person's birthday
+	// when they set one and their privacy settings show it to the bot.
+	Birthdate *Birthdate `json:"birthdate,omitempty"`
 	// IsForum marks a supergroup whose messages are kept in topics.
 	IsForum bool `json:"is_forum,omitempty"`
 	// getChat alone sets the rest: what members of a group may do by
@@ -709,4 +712,11 @@ type APIError struct {
 
 func (e *APIError) Error() string {
 	return fmt.Sprintf("telegram: %d %s", e.Code, e.Description)
+}
+
+// Birthdate is a person's birthday; Year is 0 when they did not give it.
+type Birthdate struct {
+	Day   int `json:"day"`
+	Month int `json:"month"`
+	Year  int `json:"year,omitempty"`
 }
