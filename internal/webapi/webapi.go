@@ -70,6 +70,9 @@ type Options struct {
 	ShazamKey string
 	Files     FileFetcher
 	SongQuota SongQuota
+	// Homes finds the town an asker shared they are in, for the weather
+	// when they name none. Nil means Tashkent then.
+	Homes Homes
 
 	BaseURLs BaseURLs
 }
@@ -243,6 +246,7 @@ type apis struct {
 	shazamKey string
 	files     FileFetcher
 	songQuota SongQuota
+	homes     Homes
 }
 
 // Tools returns the live-data tools. Football is included only when
@@ -328,6 +332,7 @@ func newAPIs(opts Options) *apis {
 		shazamKey:       opts.ShazamKey,
 		files:           opts.Files,
 		songQuota:       opts.SongQuota,
+		homes:           opts.Homes,
 	}
 }
 

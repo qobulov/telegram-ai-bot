@@ -664,8 +664,20 @@ func liveDataTools(cfg config.Config, store *storage.Store, bot Bot) []tools.Too
 		ShazamKey:       cfg.RapidAPIKey,
 		Files:           bot.Client,
 		SongQuota:       store,
+		Homes:           storeHomes{store: store},
 	}
 	return webapi.Tools(opts)
+}
+
+// storeHomes reads the town a member shared they are in from the Mini App.
+type storeHomes struct{ store *storage.Store }
+
+func (h storeHomes) Home(ctx context.Context, userID int64) (webapi.Home, bool, error) {
+	l, ok, err := h.store.UserLocation(ctx, userID)
+	if err != nil || !ok {
+		return webapi.Home{}, false, err
+	}
+	return webapi.Home{City: l.City, CountryCode: l.CountryCode, Latitude: l.Latitude, Longitude: l.Longitude}, true, nil
 }
 
 // stickerSetTool lets owners fill the bot's own sticker set from photos;

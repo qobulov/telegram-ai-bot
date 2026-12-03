@@ -1,0 +1,92 @@
+package webapi
+
+import (
+	"context"
+	"math"
+
+	"telegram-ai-bot/internal/tools"
+)
+
+// homeMatchKm is how near a geocoder's town must be to a shared point
+// abroad for its time zone to be taken.
+const homeMatchKm = 100
+
+// fallbackCity is forecast when the asker names no place and shared none.
+const fallbackCity = "Toshkent"
+
+// Home is the town a member shared they are in, from the Mini App.
+type Home struct {
+	City, CountryCode   string
+	Latitude, Longitude float64
+}
+
+// Homes finds the town a member shared they are in; found is false when
+// they never shared one.
+type Homes interface {
+	Home(ctx context.Context, userID int64) (home Home, found bool, err error)
+}
+
+// homeSpot is where to forecast when the asker names no place: the town
+// they shared they are in, or else Tashkent. note tells the model which.
+func (a *apis) homeSpot(ctx context.Context) (where spot, note string, err error) {
+	if home, found := a.callerHome(ctx); found {
+		return a.spotOfHome(ctx, home), "no place was named; this is the town the asker shared they are in", nil
+	}
+	where, err = a.findSpot(ctx, fallbackCity)
+	return where, "no place was named and the asker shared none; this is Tashkent", err
+}
+
+// callerHome is the asker's shared town. A failed lookup is as none: the
+// forecast for Tashkent is still an answer.
+func (a *apis) callerHome(ctx context.Context) (Home, bool) {
+	caller, ok := tools.CallerFrom(ctx)
+	if !ok || a.homes == nil {
+		return Home{}, false
+	}
+	home, found, err := a.homes.Home(ctx, caller.UserID)
+	if err != nil || !found || cleanText(home.City, maxPlaceName) == "" {
+		return Home{}, false
+	}
+	return home, true
+}
+
+// spotOfHome forecasts the shared point itself, named by its town. A point
+// abroad takes the time zone of the geocoder's nearest town of that name
+// in its country, or else is forecast by its name alone.
+func (a *apis) spotOfHome(ctx context.Context, home Home) spot {
+	s := spot{name: cleanText(home.City, maxPlaceName), lat: home.Latitude, lon: home.Longitude}
+	if home.CountryCode == "UZ" {
+		return s
+	}
+	results, _ := a.geocodeName(ctx, home.City)
+	best, bestKm := -1, float64(homeMatchKm)
+	for i, r := range results {
+		if r.CountryCode != home.CountryCode {
+			continue
+		}
+		if km := distanceKm(home.Latitude, home.Longitude, r.Latitude, r.Longitude); km <= bestKm {
+			best, bestKm = i, km
+		}
+	}
+	if best < 0 {
+		if found, err := a.findSpot(ctx, home.City); err == nil {
+			return found
+		}
+		return s
+	}
+	town, err := results[best].spot()
+	if err != nil {
+		return s
+	}
+	town.lat, town.lon = home.Latitude, home.Longitude
+	return town
+}
+
+// distanceKm is the great-circle distance between two points.
+func distanceKm(lat1, lon1, lat2, lon2 float64) float64 {
+	const earthKm = 6371
+	rad := math.Pi / 180
+	dLat, dLon := (lat2-lat1)*rad, (lon2-lon1)*rad
+	h := math.Sin(dLat/2)*math.Sin(dLat/2) + math.Cos(lat1*rad)*math.Cos(lat2*rad)*math.Sin(dLon/2)*math.Sin(dLon/2)
+	return 2 * earthKm * math.Asin(math.Sqrt(h))
+}

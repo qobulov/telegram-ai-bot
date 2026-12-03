@@ -393,7 +393,6 @@ func TestWeatherFailures(t *testing.T) {
 			code:     "invalid_arguments",
 			words:    []string{"no place called", "nearest town or region centre"},
 		},
-		{name: "no city", args: `{}`, code: "invalid_arguments"},
 		{name: "too many days", args: `{"city":"Toshkent","days":4}`, code: "invalid_arguments"},
 		{name: "no days", args: `{"city":"Toshkent","days":0}`, code: "invalid_arguments"},
 		{name: "a city name that is a paragraph", args: `{"city":"` + strings.Repeat("a", 101) + `"}`, code: "invalid_arguments"},

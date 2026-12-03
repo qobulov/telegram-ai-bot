@@ -101,11 +101,10 @@ func (a *apis) weatherTool() tools.Tool {
 		Schema: json.RawMessage(`{
 			"type": "object",
 			"properties": {
-				"city": {"type": "string", "description": "City name in any spelling, e.g. Toshkent, Самарканд, Moscow."},
+				"city": {"type": "string", "description": "City name in any spelling, e.g. Toshkent, Самарканд, Moscow. Leave it out when the asker names no place (\"ob-havo qanaqa\", \"какая погода\"): the tool then takes the town they shared they are in, or else Tashkent. Never guess one."},
 				"days": {"type": "integer", "minimum": 1, "maximum": 3, "description": "Days of forecast from today. Default 1."},
 				"include_air": {"type": "boolean", "description": "Also give air quality (US AQI and PM2.5): set it whenever someone asks about the air, smog or dust (\"havo iflosmi\", \"havo sifati\", \"smog\", \"чанг\", \"загрязнение воздуха\"), even without asking about the weather."}
 			},
-			"required": ["city"],
 			"additionalProperties": false
 		}`),
 		Timeout: weatherTimeout,
@@ -153,10 +152,10 @@ func (a *apis) weather(ctx context.Context, raw json.RawMessage) (any, error) {
 		days = *args.Days
 	}
 	city := strings.TrimSpace(args.City)
-	if parsePlace(city).name == "" || len([]rune(city)) > maxCityName || days < 1 || days > 3 {
+	if (city != "" && parsePlace(city).name == "") || len([]rune(city)) > maxCityName || days < 1 || days > 3 {
 		return nil, argumentError("city must be a name of at most %d characters and days 1 to 3", maxCityName)
 	}
-	where, err := a.findSpot(ctx, city)
+	where, note, err := a.spotFor(ctx, city)
 	if err != nil {
 		return nil, err
 	}
@@ -178,6 +177,9 @@ func (a *apis) weather(ctx context.Context, raw json.RawMessage) (any, error) {
 	if where.zone != nil {
 		out.Timezone = where.zone.String()
 	}
+	if note != "" {
+		out.addNote(note)
+	}
 	if args.IncludeAir {
 		answer := <-air
 		out.Air = answer.air
@@ -186,6 +188,16 @@ func (a *apis) weather(ctx context.Context, raw json.RawMessage) (any, error) {
 		}
 	}
 	return out, nil
+}
+
+// spotFor is where to forecast: the city named, or with none the asker's
+// own town, and a note saying which it is.
+func (a *apis) spotFor(ctx context.Context, city string) (spot, string, error) {
+	if city == "" {
+		return a.homeSpot(ctx)
+	}
+	where, err := a.findSpot(ctx, city)
+	return where, "", err
 }
 
 // forecast asks Open-Meteo and falls back to MET Norway when it fails or
