@@ -38,14 +38,18 @@ main.me {
 
 /* Hero */
 .hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; margin-bottom: 18px; }
+/* Only the rim turns, on its own layer: the photo never rotates. */
 .ring {
   position: relative; width: 118px; height: 118px; padding: 5px; border-radius: 50%;
-  background: conic-gradient(from 0deg, var(--accent), var(--link), color-mix(in srgb, var(--accent) 30%, var(--card)), var(--accent));
-  animation: spin 9s linear infinite;
   box-shadow: 0 12px 30px -10px var(--glow);
 }
-.ring.premium { background: conic-gradient(from 0deg, var(--gold), #ff8a00, #ffd76a, var(--gold)); }
-.ring > .avatar { animation: spin 9s linear infinite reverse; }
+.ring::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; z-index: 0;
+  background: conic-gradient(from 0deg, var(--accent), var(--link), color-mix(in srgb, var(--accent) 30%, var(--card)), var(--accent));
+  animation: spin 9s linear infinite;
+}
+.ring.premium::before { background: conic-gradient(from 0deg, var(--gold), #ff8a00, #ffd76a, var(--gold)); }
+.ring > .avatar { position: relative; z-index: 1; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .avatar {
   display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
@@ -53,7 +57,7 @@ main.me {
 }
 .initial { display: grid; place-items: center; font-size: 42px; font-weight: 700; color: var(--accent-text); background: var(--accent); }
 .star {
-  position: absolute; right: 2px; bottom: 4px; width: 32px; height: 32px; border-radius: 50%;
+  position: absolute; z-index: 2; right: 2px; bottom: 4px; width: 32px; height: 32px; border-radius: 50%;
   display: grid; place-items: center; background: var(--gold); border: 3px solid var(--bg);
   animation: pop .6s var(--spring) .5s both;
 }
