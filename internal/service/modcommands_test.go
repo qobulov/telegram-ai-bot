@@ -137,6 +137,24 @@ func TestPinAnyMessage(t *testing.T) {
 	}
 }
 
+// /del deletes the message replied to, the bot's own too, with no question
+// back.
+func TestDelDeletesTheBotsOwnMessage(t *testing.T) {
+	f := newFixture()
+	f.members.admins = map[int64]bool{userID: true}
+	runner := withToolRunner(f)
+	runner.answers["moderate"] = `{"ok":true,"result":{"done":true,"said":"Bajarildi."}}`
+	del := groupMessage("/del@MyBot")
+	del.ReplyToMessage = &telegram.Message{MessageID: 1001, From: &telegram.User{ID: botID, IsBot: true}, Chat: del.Chat, Text: "Master, my system is stubborn"}
+	sent := f.run(inGroup(del))
+	if len(runner.asked) != 1 || !strings.Contains(runner.asked[0], `"action":"delete"`) {
+		t.Fatalf("asked %v, sent %+v", runner.asked, sent)
+	}
+	if len(sent) != 1 || sent[0].text != "Bajarildi." || len(f.replier.recorded()) != 0 {
+		t.Fatalf("sent %+v, model asked %d times", sent, len(f.replier.recorded()))
+	}
+}
+
 // A moderation command with no reply asks whom, to an admin, and stays
 // silent to a member, whose command may be another bot's; a bare /mute asks
 // too, and only "/mute bot" quiets the bot.

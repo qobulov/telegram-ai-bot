@@ -43,8 +43,10 @@ func (s *Service) modRequest(in incoming) (asked incoming, action string, minute
 		return in, "", 0, "", false
 	}
 	if command := modCommands[commandName(in.text)]; onMessage(command) && repliesToAMessage(in) {
-		// "/pin" is about the message, not its author: the bot's own and
-		// the asker's own are pinned as anyone's.
+		// "/pin" and "/del" are about the message, not its author: the
+		// bot's own and the asker's own are pinned or deleted as anyone's.
+		// On 2026-12-04 "/del" replying to the bot's own message was asked
+		// back "Kimga?" instead.
 		return in, command, 0, "", true
 	}
 	asked, ok = s.withModTarget(in)
@@ -66,7 +68,7 @@ func (s *Service) modRequest(in incoming) (asked incoming, action string, minute
 // onMessage reports a command's action on the message replied to rather
 // than on its author.
 func onMessage(action string) bool {
-	return action == "pin" || action == "unpin"
+	return action == "pin" || action == "unpin" || action == "delete"
 }
 
 // repliesToAMessage reports a message replying to one that can be acted on:
