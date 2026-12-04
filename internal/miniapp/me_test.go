@@ -336,3 +336,22 @@ func TestMePersonKeptName(t *testing.T) {
 		t.Errorf("a profile Telegram gave = %v", got["profile"])
 	}
 }
+
+// A computer tells no model, so the page names its system instead of
+// showing no device at all.
+func TestMeNamesAComputerBySystem(t *testing.T) {
+	h, err := NewMeHandler(MeOptions{BotToken: testToken, Store: fakePeople{}, Telegram: profileTelegram{},
+		Owners: map[int64]bool{owner: true}, Now: func() time.Time { return testNow }, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(meRequest{InitData: openedBy(owner, testNow, "")})
+	req := httptest.NewRequest(http.MethodPost, "/api/me", strings.NewReader(string(raw)))
+	req.Header.Set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	var got map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || got["model_name"] != "macOS" || got["model"] != nil {
+		t.Errorf("answer %s: want model_name macOS and no model", rec.Body.String())
+	}
+}

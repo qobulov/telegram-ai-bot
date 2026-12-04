@@ -399,6 +399,11 @@ func (h *meHandler) self(r *http.Request, user User) self {
 	}
 	me.Model = device.Model
 	me.ModelName = devicename.Name(device.Model)
+	if me.Model == "" && me.ModelName == "" {
+		// A computer tells no model, only its system: the page names that
+		// instead of showing no device, as the owners found it did on a Mac.
+		me.ModelName = device.OS
+	}
 	if at, ok := tgage.Estimate(user.ID); ok {
 		me.AccountDate = at.Format("2006-01-02")
 	}

@@ -9,7 +9,7 @@
   const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const texts = {
     uz: {
-      title: "Profil", id: "ID", language: "Til", premium: "Premium", phone: "Telefon",
+      title: "Profil", id: "ID", language: "Til", premium: "Premium", phone: "Qurilma",
       location: "Joylashuv", locate: "Shahrimni aniqlash", locateHint: "Bosing, Telegram ruxsat so'raydi",
       locating: "Aniqlanmoqda…", relocate: "Yangilash uchun bosing", locateDenied: "Ruxsat berilmadi. Bosing va sozlamalarda yoqing",
       locateFailed: "Aniqlab bo'lmadi. Qayta urinib ko'ring",
@@ -36,7 +36,7 @@
       expired: "Sahifa eskirdi. Uni qaytadan oching.", failed: "Hozir ochib bo'lmadi.", retry: "Qayta urinish",
     },
     ru: {
-      title: "Профиль", id: "ID", language: "Язык", premium: "Premium", phone: "Телефон",
+      title: "Профиль", id: "ID", language: "Язык", premium: "Premium", phone: "Устройство",
       location: "Местоположение", locate: "Определить мой город", locateHint: "Нажмите, Telegram спросит разрешение",
       locating: "Определяем…", relocate: "Нажмите, чтобы обновить", locateDenied: "Доступ не дан. Нажмите и включите в настройках",
       locateFailed: "Не удалось определить. Попробуйте ещё раз",
@@ -65,7 +65,7 @@
       expired: "Страница устарела. Откройте её заново.", failed: "Сейчас не открылось.", retry: "Повторить",
     },
     en: {
-      title: "Profile", id: "ID", language: "Language", premium: "Premium", phone: "Phone",
+      title: "Profile", id: "ID", language: "Language", premium: "Premium", phone: "Device",
       location: "Location", locate: "Find my city", locateHint: "Tap, Telegram will ask for permission",
       locating: "Locating…", relocate: "Tap to update", locateDenied: "Access denied. Tap to allow it in settings",
       locateFailed: "Couldn't find it. Try again",
