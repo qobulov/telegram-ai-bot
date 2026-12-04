@@ -247,6 +247,9 @@ type turn struct {
 	// saidSen is set once the model called someone "sen" with no owner's
 	// form allowing it, so that the next request asks for "siz".
 	saidSen bool
+	// echoedTool is set once the model sent a tool's error message as its
+	// answer, so that it is asked once more in its own words.
+	echoedTool bool
 	// askedAgain is set once the model answered nothing and was asked
 	// again; emptyReason is why it stopped, as the provider said; and
 	// noPictures once the provider's filter refused the turn with its
@@ -310,6 +313,15 @@ func (a *Agent) runFull(ctx context.Context, t *turn) (Answer, error) {
 				}
 			}
 			if !writesToolCall(reply.Content, definitions) {
+				if echoesToolError(t.messages, reply.Content) {
+					if t.echoedTool {
+						// Asked once more, it copied the message again:
+						// the chat gets a plain line, not the tool's words.
+						return finish(t, ai.Message{Role: ai.RoleAssistant, Content: notDoneLine})
+					}
+					t.echoedTool = true
+					continue
+				}
 				if !t.saidSen && usesSen(reply.Content) && !senAllowed(t) {
 					t.saidSen = true
 					continue
@@ -386,6 +398,9 @@ func (a *Agent) prompt(t *turn) []ai.Message {
 	}
 	if t.saidSen {
 		system += "\n\n" + sizNote
+	}
+	if t.echoedTool {
+		system += "\n\n" + echoedToolNote
 	}
 	messages = append(messages, ai.Message{Role: ai.RoleSystem, Content: system})
 	messages = append(messages, t.history...)
