@@ -11,17 +11,18 @@ import (
 	"telegram-ai-bot/internal/telegram"
 )
 
-// The Farosat Mini App, as the owners asked on 2026-11-27: a member's
-// galaxies and the shop where grams are bought with Stars, a group at a
-// time. In a group its button sends "/start farosat_g<chat>" to the private
+// The Farosat Mini App, as the owners asked on 2026-11-27: the shop where
+// grams are bought with Stars, a group at a time. Its galaxies were taken
+// off the page on 2026-12-04, as the owners asked; a galaxy bought before
+// still has its payment handled here. In a group its button sends "/start farosat_g<chat>" to the private
 // chat, where the app opens for that group.
 
 // farosatStart starts the /start payload a group's button sends.
 const farosatStart = "farosat_"
 
 const (
-	textFarosatAppButton = "🌌 Farosat ilovasi"
-	textFarosatApp       = "🌌 Farosat ilovasi: galaktikalaringiz va farosat do'koni."
+	textFarosatAppButton = "🧠 Farosat do'koni"
+	textFarosatApp       = "🧠 Farosat do'koni: guruhdagi farosatingizga Telegram Stars bilan gramm qo'shing."
 	textFarosatBought    = "🧠 **+%d gram** farosat qo'shildi!\n⚖️ Hozir: **%d gram**"
 	textFarosatNotSaved  = "To'lov qabul qilindi, lekin grammni yozib bo'lmadi: egalariga yozing, qo'shib berishadi yoki pulni qaytarishadi."
 	textFarosatOff       = "Farosat do'koni hozir yopiq."

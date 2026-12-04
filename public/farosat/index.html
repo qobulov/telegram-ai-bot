@@ -3,83 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="dark">
-  <title>Farosat</title>
+  <title>Farosat do'koni</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="/write-access.js?v=1" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="/stats/style.css">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
-  <canvas id="sky" aria-hidden="true"></canvas>
-  <main id="app">
-    <header class="top">
-      <p class="eyebrow">Farosat koinoti</p>
-      <h1>Galaktikalar</h1>
-      <dl class="stats" id="tally" aria-live="polite"></dl>
-    </header>
+  <main id="app" class="shop">
+    <section id="state" class="state" role="status">Yuklanmoqda…</section>
 
-    <nav class="tabs" role="tablist">
-      <button type="button" role="tab" id="tabGalaxies" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4.5 15.5C3 13 5.5 8 10 6s9-1.5 9.5 1.5M19.5 8.5C21 11 18.5 16 14 18s-9 1.5-9.5-1.5"/></svg>Galaktikalar</button>
-      <button type="button" role="tab" id="tabShop" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Do'kon</button>
-    </nav>
+    <div id="page" hidden>
+      <header class="balance" id="balance">
+        <p class="label">Farosatingiz</p>
+        <p class="grams"><span id="grams">0</span> <small>gram</small></p>
+        <p class="place" id="place" hidden></p>
+      </header>
+
+      <section aria-labelledby="packsTitle">
+        <h2 class="title" id="packsTitle">Paket tanlang</h2>
+        <div class="packs" id="packs" role="radiogroup" aria-labelledby="packsTitle"></div>
+        <p class="after" id="after" aria-live="polite"></p>
+      </section>
+
+      <section class="how" aria-labelledby="howTitle">
+        <h2 class="title" id="howTitle">Qanday ishlaydi</h2>
+        <ul>
+          <li><span class="ico" aria-hidden="true">⭐</span><span><b>1 Star = 1 gram.</b> To'lov Telegram Stars orqali.</span></li>
+          <li><span class="ico" aria-hidden="true">👥</span><span>Gramm shu guruhdagi farosatingizga qo'shiladi va reytingda hisoblanadi.</span></li>
+          <li><span class="ico" aria-hidden="true">⚡</span><span>To'lovdan keyin bir necha soniyada qo'shiladi, bot ham xabar beradi.</span></li>
+        </ul>
+      </section>
+    </div>
 
     <p class="toast" id="toast" role="status" hidden></p>
-    <section id="state" class="state" role="status" hidden></section>
-
-    <section id="galaxies" class="view">
-      <div class="tools">
-        <label class="visually-hidden" for="filter">Saralash</label>
-        <select id="filter"></select>
-        <label class="visually-hidden" for="search">Qidirish</label>
-        <input id="search" type="search" placeholder="Qidirish…" autocomplete="off">
-        <button type="button" class="here" id="here"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 1 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>Men turgan joy</button>
-      </div>
-      <div class="stage" id="galaxyStage">
-        <button type="button" class="nav prev" id="prev" aria-label="Oldingi galaktika">‹</button>
-        <span class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <canvas id="galaxy" aria-label="Galaktika"></canvas>
-        <p class="lock-badge" id="lockBadge" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Yopiq</p>
-        <p class="space-name" id="spaceName"></p>
-        <button type="button" class="space-open" id="spaceOpen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Kosmosda ochish</button>
-        <button type="button" class="space-close" id="spaceClose" aria-label="Yopish" hidden>✕</button>
-        <button type="button" class="nav next" id="next" aria-label="Keyingi galaktika">›</button>
-      </div>
-      <article class="card" id="card">
-        <div class="card-head">
-          <span class="meta" id="meta">#1</span>
-          <span class="chip" id="chip">Ochilgan</span>
-        </div>
-        <h2 id="name">Somon yo'li</h2>
-        <p class="sub" id="sub"></p>
-        <p class="fact" id="fact"></p>
-        <div class="progress" id="progress" hidden>
-          <div class="bar"><span id="barFill"></span></div>
-          <p id="need"></p>
-          <button type="button" class="open-buy" id="openBuy">⭐ Stars bilan ochish</button>
-        </div>
-      </article>
-      <p class="credit">Galaktika ma'lumotlari: <a href="https://spacecatalog.org" target="_blank" rel="noopener">SpaceCatalog.org</a> · <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener">OpenNGC</a> (CC BY-SA 4.0)</p>
-    </section>
-
-    <section id="shop" class="view" hidden>
-      <p class="shop-lead">Farosat do'koni · <b>1 ⭐ = 1 gram</b></p>
-      <div class="stage shop-stage" id="shopStage">
-        <button type="button" class="nav prev" id="packPrev" aria-label="Oldingi paket">‹</button>
-        <canvas id="crystal" role="button" tabindex="0" aria-label="Paketni sotib olish"></canvas>
-        <button type="button" class="nav next" id="packNext" aria-label="Keyingi paket">›</button>
-      </div>
-      <div class="pack-info" id="packInfo">
-        <span class="tier" id="packTier">Uchqun</span>
-        <strong class="pack-grams"><span id="packGrams">50</span> <small>gram</small></strong>
-        <div class="dots" id="packDots"></div>
-      </div>
-      <div class="packs" id="packs" hidden></div>
-      <p class="shop-note">Gramm shu guruhdagi farosatingizga qo'shiladi va reytingda hisoblanadi. To'lov Telegram Stars orqali, gramm bir necha soniyada qo'shiladi.</p>
-    </section>
   </main>
-  <script src="app.js?v=9"></script>
+
+  <div class="paybar" id="paybar" hidden>
+    <button type="button" class="pay" id="pay">Sotib olish</button>
+  </div>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
