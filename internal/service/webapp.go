@@ -114,6 +114,9 @@ func (s *Service) gamesMenu(in incoming) outcome {
 	}
 	if s.opts.Game != nil && s.opts.GameTable != nil {
 		text += helpPages[lang]
+		if !in.group && s.opts.MeURL != "" {
+			text += helpMe[lang]
+		}
 	}
 	if s.opts.Cards != nil {
 		text += "\n\n" + textGamesCards.to(in)

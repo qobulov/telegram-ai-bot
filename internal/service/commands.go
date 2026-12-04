@@ -1715,7 +1715,7 @@ func (s *Service) runCommand(ctx context.Context, in incoming) string {
 		if section, ok := helpSectionNames[strings.ToLower(strings.TrimSpace(commandArgument(in.text)))]; ok {
 			return helpSections[section].to(in)
 		}
-		abilities := Abilities{Listen: s.canListen(), Football: s.opts.FootballEnabled, Pages: s.opts.StatsURL != ""}
+		abilities := Abilities{Listen: s.canListen(), Football: s.opts.FootballEnabled, Pages: s.opts.StatsURL != "", Me: !in.group && s.opts.MeURL != ""}
 		help := HelpTextIn(languageOf(in), abilities)
 		if !in.group {
 			help = PrivateHelpTextIn(languageOf(in), abilities)

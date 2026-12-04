@@ -209,3 +209,26 @@ func TestMeOpensTheProfileAndThePeopleForOwners(t *testing.T) {
 		t.Errorf("another's buttons = %+v; want only the profile", other)
 	}
 }
+
+// /help and /games list /me in a private chat, where its page opens, and
+// not in a group, as the owners asked.
+func TestHelpListsMeOnlyInAPrivateChat(t *testing.T) {
+	f := newFixture()
+	f.opts.MeURL, f.opts.StatsURL = "https://maria.example/me/", "https://maria.example/stats/"
+	f.opts.Game, f.opts.GameTable = fakeGameLinks{}, &fakeGameTable{}
+	sent := f.run(textFrom(userID, "/help"), textFrom(userID, "/games"))
+	group := f.run(inGroup(groupMessage("/help")), inGroup(groupMessage("/games")))[len(sent):]
+	if len(sent) != 2 || len(group) != 2 {
+		t.Fatalf("private %+v, group %+v", sent, group)
+	}
+	for _, m := range sent {
+		if !strings.Contains(m.text, "/me — ") {
+			t.Errorf("private %q lists no /me", m.text)
+		}
+	}
+	for _, m := range group {
+		if strings.Contains(m.text, "/me") || !strings.Contains(m.text, "/woodcutter") {
+			t.Errorf("group %q: want the games and no /me", m.text)
+		}
+	}
+}
