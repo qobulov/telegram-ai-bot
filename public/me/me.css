@@ -1,5 +1,5 @@
 /* The profile page: soft, raised cards in the viewer's own Telegram theme,
-   a slow aurora behind, and motion that tells what arrives. Everything moving
+   a slow light in the profile's colours behind, and motion that tells what arrives. Everything moving
    stops under prefers-reduced-motion and shows its final state. */
 
 :root {
@@ -23,21 +23,70 @@ main.me {
   padding-bottom: calc(28px + var(--tg-safe-area-inset-bottom, 0px) + env(safe-area-inset-bottom));
 }
 
-/* Aurora: three blurred blobs of the accent colour drifting slowly. */
-.aurora { position: fixed; inset: 0 0 auto 0; height: 340px; overflow: hidden; z-index: 0; pointer-events: none; }
-.aurora span {
-  position: absolute; width: 260px; height: 260px; border-radius: 50%;
-  background: var(--glow); filter: blur(60px); opacity: .7;
-  animation: drift 14s ease-in-out infinite alternate;
+/* Backdrop: soft light in the profile's own colour, the theme's link colour
+   and the season's (depth.js sets --season), drifting slowly, under a fine
+   grain, fading into the page toward the bottom so the cards stay easy to
+   read. It slides against the card's lean (--px, --py), being far behind. */
+.backdrop {
+  position: fixed; inset: -40px; z-index: 0; pointer-events: none; overflow: hidden;
 }
-.aurora span:nth-child(1) { left: -60px; top: -80px; }
-.aurora span:nth-child(2) { right: -70px; top: -40px; animation-duration: 18s; animation-delay: -6s;
-  background: color-mix(in srgb, var(--link) 30%, transparent); }
-.aurora span:nth-child(3) { left: 30%; top: 60px; width: 200px; height: 200px; animation-duration: 22s; animation-delay: -11s; opacity: .45; }
-@keyframes drift { to { transform: translate3d(40px, 30px, 0) scale(1.15); } }
+.backdrop span {
+  position: absolute; border-radius: 50%; filter: blur(56px); will-change: transform;
+  translate: calc(var(--px, 0px) * var(--depth, 1)) calc(var(--py, 0px) * var(--depth, 1));
+  animation: drift 20s ease-in-out infinite alternate;
+}
+.backdrop span:nth-child(1) { --depth: 1.4; width: 75vw; height: 75vw; left: -18vw; top: -12vw;
+  background: color-mix(in srgb, var(--accent) 85%, transparent); }
+.backdrop span:nth-child(2) { --depth: 1; width: 65vw; height: 65vw; right: -20vw; top: 22vh;
+  background: color-mix(in srgb, var(--season, var(--link)) 75%, transparent); animation-duration: 26s; animation-delay: -9s; }
+.backdrop span:nth-child(3) { --depth: .7; width: 70vw; height: 70vw; left: -10vw; top: 58vh;
+  background: color-mix(in srgb, var(--link) 60%, transparent); animation-duration: 31s; animation-delay: -17s; }
+.backdrop span:nth-child(4) { --depth: 1.2; width: 45vw; height: 45vw; right: 5vw; top: -6vw;
+  background: color-mix(in srgb, var(--season, var(--link)) 60%, transparent); opacity: .9; animation-duration: 23s; animation-delay: -4s; }
+/* A fine grain keeps the gradients from banding and gives them paper. */
+.backdrop::after {
+  content: ""; position: absolute; inset: 0; opacity: .08; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.backdrop::before {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(to bottom, transparent 55%, color-mix(in srgb, var(--bg) 40%, transparent) 100%);
+}
+@keyframes drift {
+  50% { transform: translate3d(6vw, 4vh, 0) scale(1.12); }
+  to { transform: translate3d(-4vw, 7vh, 0) scale(.94); }
+}
 
-/* Hero */
-.hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; margin-bottom: 18px; }
+/* Hero: a card that leans toward a finger or the way the phone is held
+   (depth.js sets --rx and --ry), with a sheen where the light falls and the
+   photo standing out from it. */
+.hero { margin-bottom: 18px; perspective: 900px; }
+.card3d {
+  position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+  padding: 22px 16px 18px; border-radius: 28px; touch-action: pan-y;
+  transform-style: preserve-3d;
+  /* depth.js moves it on a spring of its own, every frame: no transition. */
+  transform: translate3d(var(--dx, 0px), var(--dy, 0px), 0) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+/* The card's face is its own layer: a blur on the card itself would flatten
+   the photo and name onto it. */
+.card3d::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: var(--card); box-shadow: var(--raise);
+}
+.card3d::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), color-mix(in srgb, #fff 22%, transparent), transparent 55%);
+  mix-blend-mode: soft-light;
+}
+.card3d .ring { transform: translateZ(40px); }
+.card3d .name { transform: translateZ(26px); }
+.card3d .chips { transform: translateZ(18px); }
+
+/* Weather: the season's snow, rain, leaves or fireflies, over the page but
+   never in the way of a finger. */
+.weather { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; opacity: 0; transition: opacity 1.5s ease; }
+.weather.on { opacity: 1; }
 /* Only the rim turns, on its own layer: the photo never rotates. */
 .ring {
   position: relative; width: 118px; height: 118px; padding: 5px; border-radius: 50%;
@@ -72,8 +121,44 @@ main.me {
 }
 .handle:active { transform: scale(.95); }
 
-/* Clay card */
+/* Chips: the handle, the language and Premium in one row under the name. */
+.chips { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 999px;
+  background: var(--soft); color: var(--hint); font-size: 13px; font-weight: 600;
+}
+.chip svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chip.gold { background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); }
+.chip.gold svg { fill: currentColor; }
+
+/* Glass card: the backdrop shows through, blurred and brightened, under a thin
+   bright rim and a sheen that moves with the card's lean (--mx, --my).
+   Without backdrop-filter the card stays solid. */
 .clay { background: var(--card); border-radius: 22px; box-shadow: var(--raise); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .clay, .card3d::before {
+    background:
+      radial-gradient(circle at var(--mx, 30%) var(--my, 0%), color-mix(in srgb, #fff 11%, transparent), transparent 60%),
+      linear-gradient(160deg, color-mix(in srgb, #fff 9%, transparent), transparent 45%),
+      color-mix(in srgb, var(--card) 68%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 32%, transparent),
+      inset 0 0 0 1px color-mix(in srgb, #fff 10%, transparent),
+      inset 0 -1px 0 color-mix(in srgb, #000 12%, transparent),
+      var(--raise);
+  }
+}
+
+/* The ratings are read line by line: their glass is nearly solid. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .clay.ratings { background: color-mix(in srgb, var(--card) 90%, transparent); }
+}
+
+/* The info blocks lean as the profile card does, flat, by depth.js's
+   --rx and --ry. Their entrance moves them by translate and scale, so that
+   it leaves transform to the lean. */
+#age, #tiles > .tile { transform: translate3d(var(--dx, 0px), var(--dy, 0px), 0) perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
 
 /* Age */
 .age { padding: 18px 18px 16px; margin-bottom: 14px; text-align: center; }
@@ -103,8 +188,8 @@ main.me {
 }
 .tile.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; min-height: 0; }
 .tile.wide .ico { flex: none; }
-button.tile { cursor: pointer; transition: transform .2s var(--ease-out); }
-button.tile:active { transform: scale(.96); }
+button.tile { cursor: pointer; transition: scale .2s var(--ease-out); }
+button.tile:active { scale: .96; }
 button.tile:disabled { opacity: .7; cursor: progress; }
 .ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--soft); color: var(--accent); }
 .ico svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -181,8 +266,8 @@ button.tile:disabled { opacity: .7; cursor: progress; }
 }
 
 /* Entrance: each part rises in turn. */
-.rise { opacity: 0; transform: translateY(14px) scale(.98); animation: rise .6s var(--ease-out) forwards; animation-delay: calc(var(--i, 0) * 70ms); }
-@keyframes rise { to { opacity: 1; transform: none; } }
+.rise { opacity: 0; translate: 0 14px; scale: .98; animation: rise .6s var(--ease-out) forwards; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes rise { to { opacity: 1; translate: none; scale: none; } }
 @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
 
 /* Toast */
@@ -213,5 +298,6 @@ button.tile:disabled { opacity: .7; cursor: progress; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .rise { opacity: 1; transform: none; }
+  .rise { opacity: 1; translate: none; scale: none; }
+  .card3d, #age, #tiles > .tile { transform: none; }
 }

@@ -162,6 +162,7 @@
       handle.onclick = () => copy("@" + me.username);
     }
 
+    renderChips(me);
     renderAge(me.account_date);
     renderTiles(me);
 
@@ -173,6 +174,7 @@
     }
     $("skeleton").hidden = true;
     $("profile").hidden = false;
+    window.dispatchEvent(new Event("me:shown"));
     loadRatings();
   }
 
@@ -447,12 +449,29 @@
     requestAnimationFrame(step);
   }
 
+  // renderChips puts the language and Premium beside the handle, small: they
+  // are facts about the viewer, not worth a block each.
+  function renderChips(me) {
+    const chips = $("chips");
+    chips.querySelectorAll(".chip").forEach((chip) => chip.remove());
+    const add = (icon, text, gold, label) => {
+      if (!text) return;
+      const chip = document.createElement("span");
+      chip.className = "chip" + (gold ? " gold" : "");
+      chip.title = label;
+      chip.setAttribute("aria-label", label + ": " + text);
+      chip.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[icon]}</svg>`;
+      chip.append(document.createTextNode(text));
+      chips.append(chip);
+    };
+    add("language", languageName(me.language), false, t.language);
+    if (me.is_premium) add("premium", t.premium, true, t.premium);
+  }
+
   function renderTiles(me) {
     const tiles = $("tiles");
     tiles.replaceChildren();
     tiles.append(tile({ icon: "id", key: t.id, value: String(me.id), hint: t.tapCopy, wide: true, onTap: () => copy(String(me.id)) }));
-    tiles.append(tile({ icon: "language", key: t.language, value: languageName(me.language) }));
-    tiles.append(tile({ icon: "premium", key: t.premium, value: me.is_premium ? t.yes : t.no, gold: !!me.is_premium }));
     tiles.append(locationTile(me.place));
     if (me.birthday) tiles.append(birthdayTile(me.birthday));
     const phone = me.model_name || me.model;
