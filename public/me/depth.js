@@ -54,7 +54,7 @@
       s.vy += ((pull.y - s.y) * STIFF - s.vy * DAMP) * dt;
       s.x += s.vx * dt;
       s.y += s.vy * dt;
-      if (Math.abs(pull.x - s.x) + Math.abs(pull.y - s.y) + Math.abs(s.vx) + Math.abs(s.vy) > 0.004) moving = true;
+      if (Math.abs(pull.x - s.x) + Math.abs(pull.y - s.y) + Math.abs(s.vx) + Math.abs(s.vy) > 0.01) moving = true;
       el.style.setProperty("--rx", (-s.y * max).toFixed(2) + "deg");
       el.style.setProperty("--ry", (s.x * max).toFixed(2) + "deg");
       el.style.setProperty("--mx", (50 + s.x * 40).toFixed(1) + "%");
@@ -105,8 +105,13 @@
   function tiltBlocks() {
     followFingers(document.getElementById("profile") || document.body);
     followGravity((x, y) => {
-      gravity.x = Math.max(-1, Math.min(1, x));
-      gravity.y = Math.max(-1, Math.min(1, y));
+      x = Math.max(-1, Math.min(1, x));
+      y = Math.max(-1, Math.min(1, y));
+      // A hand is never still: a change too small to see wakes nothing, so a
+      // phone held still lets the page rest instead of drawing all the time.
+      if (Math.abs(x - gravity.x) + Math.abs(y - gravity.y) < 0.02) return;
+      gravity.x = x;
+      gravity.y = y;
       wake();
     });
   }
@@ -269,14 +274,16 @@
     const dark = 0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2] < 0.5;
     let w = 0, h = 0;
     const size = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      // Soft dots need no sharp pixels: one canvas pixel to a CSS pixel
+      // draws a quarter of what a 2x screen would ask.
+      const ratio = 1;
       w = innerWidth; h = innerHeight;
       canvas.width = w * ratio; canvas.height = h * ratio;
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     };
     size();
     window.addEventListener("resize", size);
-    const count = innerWidth < 500 ? kind.count : Math.round(kind.count * 1.6);
+    const count = innerWidth < 500 ? Math.round(kind.count * 0.7) : kind.count;
     const parts = Array.from({ length: count }, () => kind.born(w, h, false));
 
     const FRAME = 1000 / 30;
