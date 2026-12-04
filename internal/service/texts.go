@@ -343,12 +343,13 @@ type Abilities struct {
 	Pages    bool
 }
 
-// helpPages are the games' commands, in each language, listed after /about
+// helpPages are the games' commands, and /me's profile page with them as
+// the owners asked, in each language, listed after /about and in /games
 // when the pages are on. /stats, for the owners alone, is not listed.
 var helpPages = map[string]string{
-	"uz": "\n/woodcutter — O'tinchi: daraxtni chop, shoxlardan qoch\n/2048 — 2048: plitkalarni surib, bir xillarini qo'shing\n/snake — Kosmik ilon: sayyoralarni yeb, o'sing\n/boss — Dev jangi: guruh bilan birga devni uring\n/mafia — Mafia: guruh bilan, yashirin rollar, 5+ kishi",
-	"ru": "\n/woodcutter — «Дровосек»: руби дерево, уворачивайся от веток\n/2048 — 2048: сдвигайте плитки, соединяйте одинаковые\n/snake — «Космическая змейка»: ешь планеты и расти\n/boss — «Битва с дэвом»: бейте дэва всей группой\n/mafia — «Мафия»: всей группой, тайные роли, от 5 человек",
-	"en": "\n/woodcutter — the woodcutter: chop the tree, dodge the branches\n/2048 — 2048: slide the tiles, join the equal ones\n/snake — the space snake: eat planets and grow\n/boss — the boss raid: hit the giant with the whole group\n/mafia — Mafia: with the group, secret roles, 5 or more",
+	"uz": "\n/woodcutter — O'tinchi: daraxtni chop, shoxlardan qoch\n/2048 — 2048: plitkalarni surib, bir xillarini qo'shing\n/snake — Kosmik ilon: sayyoralarni yeb, o'sing\n/boss — Dev jangi: guruh bilan birga devni uring\n/mafia — Mafia: guruh bilan, yashirin rollar, 5+ kishi\n/me — Profilim: Telegram profilingiz va reytinglar (shaxsiy chatda)",
+	"ru": "\n/woodcutter — «Дровосек»: руби дерево, уворачивайся от веток\n/2048 — 2048: сдвигайте плитки, соединяйте одинаковые\n/snake — «Космическая змейка»: ешь планеты и расти\n/boss — «Битва с дэвом»: бейте дэва всей группой\n/mafia — «Мафия»: всей группой, тайные роли, от 5 человек\n/me — «Мой профиль»: ваш профиль Telegram и рейтинги (в личном чате)",
+	"en": "\n/woodcutter — the woodcutter: chop the tree, dodge the branches\n/2048 — 2048: slide the tiles, join the equal ones\n/snake — the space snake: eat planets and grow\n/boss — the boss raid: hit the giant with the whole group\n/mafia — Mafia: with the group, secret roles, 5 or more\n/me — my profile: your Telegram profile and the ratings (in a private chat)",
 }
 
 // HelpText describes the bot's commands and what it can do with these
