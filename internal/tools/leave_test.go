@@ -67,16 +67,17 @@ func leave(registry *Registry, caller Caller, sink *Sink, args string) envelope 
 
 // Asked in a group, the bot says goodbye, leaves and ends the turn with
 // nothing more; from a private chat it leaves a group or channel it knows
-// by chat_id. It leaves only when the owner's own words ask it to, and is
-// no tool of a member's.
+// by chat_id. It leaves whenever the model takes an owner's words for the
+// order, "Kick yourself" too, and is no tool of a member's.
 func TestLeaveTool(t *testing.T) {
 	telegram := &fakeLeaver{}
 	registry := mustRegistry(t, LeaveTool(LeaveOptions{Groups: &groupsWithStatus{}, Channels: fakeChannels{}, Telegram: telegram}))
 	owner := Caller{UserID: userID, ChatID: groupC, Owner: true, UpdateID: 1}
 
-	owner.Words = "Maria, salom"
-	if env := leave(registry, owner, &Sink{}, `{}`); env.OK || len(telegram.left) != 0 {
-		t.Fatalf("left unasked: %+v", env)
+	kicked := &fakeLeaver{}
+	owner.Words = "Kick yourself"
+	if env := leave(mustRegistry(t, LeaveTool(LeaveOptions{Groups: &groupsWithStatus{}, Telegram: kicked})), owner, &Sink{}, `{}`); !env.OK || len(kicked.left) != 1 {
+		t.Fatalf("an owner's order in other words: %+v, left %v", env, kicked.left)
 	}
 
 	owner.Words = "Maria bu guruhdan chiqib ket"

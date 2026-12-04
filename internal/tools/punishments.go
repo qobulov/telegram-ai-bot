@@ -123,11 +123,11 @@ func setPunishment(ctx context.Context, opts PunishmentsOptions, caller Caller, 
 	var p storage.Punishment
 	switch args.Punishment {
 	case "ban":
-		if !askedFor(caller.Words, actionBan) {
+		if !caller.obeys() && !askedFor(caller.Words, actionBan) {
 			return nil, &DeniedError{Message: notAsked}
 		}
 	case "mute":
-		if !askedFor(caller.Words, actionMute) {
+		if !caller.obeys() && !askedFor(caller.Words, actionMute) {
 			return nil, &DeniedError{Message: notAsked}
 		}
 		p.MuteHours = cmp.Or(args.MuteHours, defaultMuteHours)

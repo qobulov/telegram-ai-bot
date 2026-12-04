@@ -88,12 +88,12 @@ func runJoinCaptcha(ctx context.Context, opts JoinCaptchaOptions, raw json.RawMe
 		}
 		return map[string]bool{"on": on}, nil
 	case "on":
-		if !says(caller.Words, captchaWords) {
+		if !caller.obeys() && !says(caller.Words, captchaWords) {
 			return nil, &DeniedError{Message: notAskedCaptcha}
 		}
 		return captchaSetOn(ctx, opts, caller)
 	case "off":
-		if !says(caller.Words, captchaWords) || !says(caller.Words, captchaOffWords) {
+		if !caller.obeys() && (!says(caller.Words, captchaWords) || !says(caller.Words, captchaOffWords)) {
 			return nil, &DeniedError{Message: notAskedCaptcha}
 		}
 		return captchaSetOff(ctx, opts, caller.ChatID)

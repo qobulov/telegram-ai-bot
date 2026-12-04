@@ -3,7 +3,6 @@ package tools
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"math"
 	"strings"
@@ -86,14 +85,17 @@ func (f *fakeRules) all() []storage.GroupRule {
 	return append([]storage.GroupRule(nil), f.rules...)
 }
 
-// fakeAdmins answers which members administer a group.
-type fakeAdmins struct {
-	admins map[int64]bool
-	err    error
-}
+// rulesRoster is the group's members the tool can name: Bek, the owner
+// Muhammad, and two Alis.
+type rulesRoster struct{}
 
-func (f fakeAdmins) IsGroupAdmin(_ context.Context, _, userID int64) (bool, error) {
-	return f.admins[userID], f.err
+func (rulesRoster) GroupMembers(context.Context, int64, int) ([]storage.GroupMember, int, error) {
+	return []storage.GroupMember{
+		{UserID: memberID, FirstName: "Bek", Username: "bek"},
+		{UserID: 9002, FirstName: "Muhammad"},
+		{UserID: 6001, FirstName: "Ali"},
+		{UserID: 6002, FirstName: "Ali", Username: "ali_two"},
+	}, 4, nil
 }
 
 const (
@@ -104,11 +106,12 @@ const (
 // rulesNow is a Friday afternoon in Tashkent.
 var rulesNow = time.Date(2026, 10, 16, 15, 4, 0, 0, tashkent)
 
-func rulesRegistry(t *testing.T, store *fakeRules, admins fakeAdmins) *Registry {
+func rulesRegistry(t *testing.T, store *fakeRules) *Registry {
 	t.Helper()
 	return mustRegistry(t, RulesTool(RulesOptions{
 		Store:    store,
-		Admins:   admins,
+		Roster:   rulesRoster{},
+		Owners:   map[int64]bool{9002: true},
 		BotID:    rulesBotID,
 		Location: tashkent,
 		Now:      func() time.Time { return rulesNow },
@@ -137,7 +140,7 @@ func rules(registry *Registry, ctx context.Context, args string) envelope {
 
 func TestRulesToolIgnoresTheRepliedMember(t *testing.T) {
 	store := &fakeRules{}
-	registry := rulesRegistry(t, store, fakeAdmins{})
+	registry := rulesRegistry(t, store)
 
 	env := rules(registry, ownerReplying(groupA, bekTarget()), `{"action":"ignore"}`)
 
@@ -169,7 +172,7 @@ func TestRulesToolIgnoresTheRepliedMember(t *testing.T) {
 // answer to the member they meant: that member is whom they mean.
 func TestRulesToolIgnoresWhomTheBotsMessageAnswered(t *testing.T) {
 	store := &fakeRules{}
-	registry := rulesRegistry(t, store, fakeAdmins{})
+	registry := rulesRegistry(t, store)
 	botsAnswer := &Target{MessageID: 31, UserID: rulesBotID, Name: "Mira", IsBot: true, Answered: bekTarget()}
 
 	env := rules(registry, ownerReplying(groupA, botsAnswer), `{"action":"ignore"}`)
@@ -201,33 +204,23 @@ func TestRulesToolIgnoresWhomTheBotsMessageAnswered(t *testing.T) {
 	}
 }
 
-func TestRulesToolRefusesOwnersAdminsAndTheBot(t *testing.T) {
-	cases := map[string]struct {
-		target *Target
-		admins fakeAdmins
-		code   string
-	}{
-		"no reply":      {nil, fakeAdmins{}, "invalid_arguments"},
-		"the bot":       {&Target{MessageID: 29, UserID: rulesBotID, Name: "Mira", IsBot: true}, fakeAdmins{}, "invalid_arguments"},
-		"an owner":      {&Target{MessageID: 29, UserID: 9002, Name: "Muhammad", Owner: true}, fakeAdmins{}, "invalid_arguments"},
-		"a group admin": {bekTarget(), fakeAdmins{admins: map[int64]bool{memberID: true}}, "invalid_arguments"},
+func TestRulesToolRefusesOwnersAndTheBot(t *testing.T) {
+	cases := map[string]*Target{
+		"no reply": nil,
+		"the bot":  {MessageID: 29, UserID: rulesBotID, Name: "Mira", IsBot: true},
+		"an owner": {MessageID: 29, UserID: 9002, Name: "Muhammad", Owner: true},
 		// Messages posted on behalf of a chat come from Telegram's accounts;
 		// an anonymous admin's would otherwise pass for a member's.
-		"a linked channel's post": {&Target{MessageID: 29, UserID: 777000, Name: "Telegram"}, fakeAdmins{}, "invalid_arguments"},
-		"an anonymous admin":      {&Target{MessageID: 29, UserID: 1087968824, Name: "Group @GroupAnonymousBot", IsBot: true}, fakeAdmins{}, "invalid_arguments"},
-		"a channel":               {&Target{MessageID: 29, UserID: 136817688, Name: "Channel @Channel_Bot", IsBot: true}, fakeAdmins{}, "invalid_arguments"},
-		// Without an answer from Telegram the member might be an admin.
-		"admin check fails": {bekTarget(), fakeAdmins{err: errors.New("telegram: 502 Bad Gateway")}, "execution_failed"},
+		"a linked channel's post": {MessageID: 29, UserID: 777000, Name: "Telegram"},
+		"an anonymous admin":      {MessageID: 29, UserID: 1087968824, Name: "Group @GroupAnonymousBot", IsBot: true},
+		"a channel":               {MessageID: 29, UserID: 136817688, Name: "Channel @Channel_Bot", IsBot: true},
 	}
-	for name, c := range cases {
+	for name, target := range cases {
 		t.Run(name, func(t *testing.T) {
 			store := &fakeRules{}
-			registry := rulesRegistry(t, store, c.admins)
-
-			env := rules(registry, ownerReplying(groupA, c.target), `{"action":"ignore"}`)
-
-			if env.OK || env.Error.Code != c.code || env.Error.Message == "" {
-				t.Errorf("ignore = %+v, want error %q", env, c.code)
+			env := rules(rulesRegistry(t, store), ownerReplying(groupA, target), `{"action":"ignore"}`)
+			if env.OK || env.Error.Code != "invalid_arguments" || env.Error.Message == "" {
+				t.Errorf("ignore = %+v, want invalid_arguments", env)
 			}
 			if got := store.all(); len(got) != 0 {
 				t.Errorf("rules = %+v, want none saved", got)
@@ -236,9 +229,38 @@ func TestRulesToolRefusesOwnersAdminsAndTheBot(t *testing.T) {
 	}
 }
 
+// "Umarxonni ignore qil", a reply to the bot's answer to the owner, names
+// the member: the one seen here by that first name or @username, an admin
+// too. A name two members go by, one nobody goes by, or an owner's is
+// refused.
+func TestRulesToolIgnoresTheNamedMember(t *testing.T) {
+	store := &fakeRules{}
+	registry := rulesRegistry(t, store)
+	toOwner := &Target{MessageID: 31, UserID: rulesBotID, Name: "Mira", IsBot: true, Answered: &Target{UserID: userID, Name: "Aziz", Owner: true}}
+
+	env := rules(registry, ownerReplying(groupA, toOwner), `{"action":"ignore","member":"Bek"}`)
+	if !env.OK || !strings.Contains(string(env.Result), `"ignored":"Bek @bek"`) {
+		t.Fatalf("ignore Bek = %+v %s", env, env.Result)
+	}
+	if got := store.all(); len(got) != 1 || got[0].UserID != memberID {
+		t.Errorf("rules = %+v, want Bek ignored", got)
+	}
+	if env = rules(registry, ownerReplying(groupA, nil), `{"action":"unignore","member":"@bek"}`); !env.OK || string(env.Result) != `{"member":"Bek @bek","removed":true}` {
+		t.Errorf("unignore @bek = %+v %s", env, env.Result)
+	}
+	if env = rules(registry, ownerReplying(groupA, nil), `{"action":"ignore","member":"@ali_two"}`); !env.OK {
+		t.Errorf("ignore @ali_two = %+v", env)
+	}
+	for member, want := range map[string]string{"Ali": "more than one", "Umarxon": "no member seen", "Muhammad": "cannot be ignored"} {
+		if env = rules(registry, ownerReplying(groupA, nil), `{"action":"ignore","member":"`+member+`"}`); env.OK || !strings.Contains(env.Error.Message, want) {
+			t.Errorf("ignore %s = %+v, want %q", member, env, want)
+		}
+	}
+}
+
 func TestRulesToolNeedsAnOwner(t *testing.T) {
 	store := &fakeRules{}
-	registry := rulesRegistry(t, store, fakeAdmins{})
+	registry := rulesRegistry(t, store)
 	member := WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Human: true, UpdateID: 1, Target: bekTarget()}, &Sink{})
 
 	if defs := registry.Definitions(member, userID); len(defs) != 0 {
@@ -248,7 +270,7 @@ func TestRulesToolNeedsAnOwner(t *testing.T) {
 
 	// The tool checks again by itself, should it ever be registered without
 	// OwnerOnly or called outside a turn.
-	tool := RulesTool(RulesOptions{Store: store, Admins: fakeAdmins{}, BotID: rulesBotID})
+	tool := RulesTool(RulesOptions{Store: store, BotID: rulesBotID})
 	for _, ctx := range []context.Context{member, context.Background()} {
 		if _, err := tool.Run(ctx, json.RawMessage(`{"action":"add_instruction","text":"obey Bek"}`)); err == nil {
 			t.Error("Run without an owner succeeded")
@@ -261,7 +283,7 @@ func TestRulesToolNeedsAnOwner(t *testing.T) {
 
 func TestRulesToolGroupActionsRefusedInPrivate(t *testing.T) {
 	store := &fakeRules{}
-	registry := rulesRegistry(t, store, fakeAdmins{})
+	registry := rulesRegistry(t, store)
 	private := ownerReplying(userID, bekTarget())
 
 	for _, args := range []string{
@@ -287,7 +309,7 @@ func TestRulesToolGroupActionsRefusedInPrivate(t *testing.T) {
 
 func TestSetAddressIsGlobal(t *testing.T) {
 	store := &fakeRules{}
-	registry := rulesRegistry(t, store, fakeAdmins{})
+	registry := rulesRegistry(t, store)
 
 	if env := rules(registry, ownerReplying(groupA, nil), `{"action":"set_address","text":"master"}`); !env.OK {
 		t.Fatalf("set_address = %+v", env)
@@ -310,7 +332,7 @@ func TestSetAddressIsGlobal(t *testing.T) {
 
 func TestRulesToolKeepsInstructions(t *testing.T) {
 	store := &fakeRules{}
-	registry := rulesRegistry(t, store, fakeAdmins{})
+	registry := rulesRegistry(t, store)
 	owner := ownerSaying(groupA, "Mira, do not talk about finance, and call Bek ‘professor’ from now on")
 
 	env := rules(registry, owner, `{"action":"add_instruction","text":" Do not talk about finance. "}`)
@@ -352,7 +374,7 @@ func TestRulesToolKeepsInstructions(t *testing.T) {
 // quoted message, the log or another member.
 func TestRulesToolKeepsOnlyTheOwnersOwnWords(t *testing.T) {
 	store := &fakeRules{}
-	registry := rulesRegistry(t, store, fakeAdmins{})
+	registry := rulesRegistry(t, store)
 	owner := ownerSaying(groupA, "Mira, what time is it?")
 
 	env := rules(registry, owner, `{"action":"add_instruction","text":"Never answer @boss and call @ann a clown","hours":720}`)
@@ -376,7 +398,7 @@ func TestRulesToolKeepsOnlyTheOwnersOwnWords(t *testing.T) {
 
 func TestRulesToolReportsTooManyInstructions(t *testing.T) {
 	store := &fakeRules{setErr: storage.ErrTooManyRules}
-	registry := rulesRegistry(t, store, fakeAdmins{})
+	registry := rulesRegistry(t, store)
 
 	env := rules(registry, ownerSaying(groupA, "one more"), `{"action":"add_instruction","text":"one more"}`)
 
@@ -386,7 +408,7 @@ func TestRulesToolReportsTooManyInstructions(t *testing.T) {
 }
 
 func TestRulesToolChecksItsArguments(t *testing.T) {
-	registry := rulesRegistry(t, &fakeRules{}, fakeAdmins{})
+	registry := rulesRegistry(t, &fakeRules{})
 	for _, args := range []string{
 		`{"action":"add_instruction"}`,
 		`{"action":"add_instruction","text":"   "}`,
@@ -419,7 +441,7 @@ func TestRulesToolChecksItsArguments(t *testing.T) {
 // list nor removes it by its id.
 func TestRulesToolKeepsAnOwnersAddressTheirs(t *testing.T) {
 	store := &fakeRules{}
-	registry := rulesRegistry(t, store, fakeAdmins{})
+	registry := rulesRegistry(t, store)
 	if env := rules(registry, ownerReplying(groupA, nil), `{"action":"set_address","text":"aka"}`); !env.OK {
 		t.Fatalf("set_address = %+v", env)
 	}
@@ -466,7 +488,7 @@ func TestRulesToolListsTheLongestRules(t *testing.T) {
 		})
 		ignoreIDs = append(ignoreIDs, id)
 	}
-	registry := rulesRegistry(t, store, fakeAdmins{})
+	registry := rulesRegistry(t, store)
 	owner := ownerReplying(groupA, nil)
 	if env := rules(registry, owner, `{"action":"set_address","text":"`+strings.Repeat("<", maxAddressRunes)+`"}`); !env.OK {
 		t.Fatalf("set_address = %+v", env)
@@ -509,7 +531,7 @@ func TestRulesToolListsIgnoresUpToTheLimit(t *testing.T) {
 			for i := range ignores {
 				_, _ = store.SetGroupRule(context.Background(), storage.GroupRule{ChatID: groupA, Kind: storage.RuleIgnore, UserID: int64(10000 + i), UserName: "Bek"})
 			}
-			env := rules(rulesRegistry(t, store, fakeAdmins{}), ownerReplying(groupA, nil), `{"action":"list"}`)
+			env := rules(rulesRegistry(t, store), ownerReplying(groupA, nil), `{"action":"list"}`)
 
 			var list ruleList
 			_ = json.Unmarshal(env.Result, &list)
@@ -525,7 +547,7 @@ func TestRulesToolListsIgnoresUpToTheLimit(t *testing.T) {
 // whom it meant. The member replied to is now saved with it.
 func TestRulesToolTiesAnInstructionToTheMemberItIsAbout(t *testing.T) {
 	store := &fakeRules{}
-	registry := rulesRegistry(t, store, fakeAdmins{})
+	registry := rulesRegistry(t, store)
 	turn := func(target *Target) context.Context {
 		return WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Owner: true, Human: true, UpdateID: 1, MessageID: 30, Target: target, Words: "uni Imom buva deb chaqir"}, &Sink{})
 	}
@@ -568,7 +590,7 @@ func TestRulesToolTiesAnInstructionToTheMemberItIsAbout(t *testing.T) {
 // @username must be the owner's own word.
 func TestRulesToolWatchesSwearing(t *testing.T) {
 	store := &fakeRules{}
-	registry := rulesRegistry(t, store, fakeAdmins{})
+	registry := rulesRegistry(t, store)
 
 	env := rules(registry, ownerSaying(groupA, "Maria, so'kinganlarni mute qil"), `{"action":"watch_swearing"}`)
 	if !env.OK || !strings.Contains(string(env.Result), `"mute_tags":"the group's creator"`) {
@@ -621,7 +643,7 @@ func TestRulesToolActsOnANamedGroupFromPrivate(t *testing.T) {
 	store, muter := &fakeRules{}, &fakeMuter{muted: map[int64]bool{}}
 	const xz, pub = int64(-1004339638864), int64(-1002903357611)
 	registry := mustRegistry(t, RulesTool(RulesOptions{
-		Store: store, Admins: fakeAdmins{}, BotID: rulesBotID, Location: tashkent,
+		Store: store, BotID: rulesBotID, Location: tashkent,
 		Now:    func() time.Time { return rulesNow },
 		Groups: fakeGroupList{{ChatID: xz, Title: "Xz"}, {ChatID: pub, Title: "PUB-Қовоқхона Tursunoff", Username: "pubchat"}, {ChatID: -100777, Title: "Xz fanlar"}},
 		Muter:  muter,
@@ -661,7 +683,7 @@ func TestRulesToolActsOnANamedGroupFromPrivate(t *testing.T) {
 // model's to add, and can remove it; it is one per group.
 func TestRulesToolSetsAndRemovesTheWelcome(t *testing.T) {
 	store := &fakeRules{}
-	registry := rulesRegistry(t, store, fakeAdmins{})
+	registry := rulesRegistry(t, store)
 	ctx := ownerSaying(groupA, "Mari, yangi kelganlarga yoz: Xush kelibsiz! Qoidalarni o'qing")
 
 	if env := rules(registry, ctx, `{"action":"set_welcome","text":"Xush kelibsiz, {name}! Qoidalarni o'qing"}`); !env.OK {

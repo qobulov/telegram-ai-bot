@@ -133,7 +133,7 @@ func (m *Moderation) runTopic(ctx context.Context, topics ForumTopics, raw json.
 	if !known {
 		return nil, &ArgumentError{Message: "action must be one of the tool's actions"}
 	}
-	if !topicAsked(caller.Words, args.Action) {
+	if !caller.obeys() && !topicAsked(caller.Words, args.Action) {
 		return nil, &DeniedError{Message: notAsked}
 	}
 	if !caller.Forum {

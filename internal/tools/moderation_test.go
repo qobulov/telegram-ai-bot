@@ -1080,10 +1080,11 @@ func TestModerateTakesAwayAndGivesBackStickers(t *testing.T) {
 	}
 }
 
-// Taking stickers needs the asker's own words to be about stickers.
+// Taking stickers needs an admin's own words to be about stickers; an
+// owner's order is done as the model understood it.
 func TestModerateStickersOnlyWhenAsked(t *testing.T) {
 	env := newModerationEnv(t)
-	ctx := WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Owner: true, Human: true, UpdateID: 303, MessageID: 50, Target: bekTarget(), Words: "Maria, salom"}, &Sink{})
+	ctx := WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Human: true, UpdateID: 303, MessageID: 50, Target: bekTarget(), Words: "Maria, salom"}, &Sink{})
 
 	expectRefusal(t, env.moderate(ctx, `{"action":"no_stickers"}`), "forbidden", "does not ask for this")
 	env.nothingActed(t)

@@ -204,7 +204,7 @@ func (p polls) stop(ctx context.Context, caller Caller) (any, error) {
 	if !caller.Human {
 		return nil, &DeniedError{Message: notPollsAsker}
 	}
-	if !says(caller.Words, stopWords) {
+	if !caller.obeys() && !says(caller.Words, stopWords) {
 		return nil, &DeniedError{Message: notAskedToStop}
 	}
 	poll, err := p.pollToStop(ctx, caller)

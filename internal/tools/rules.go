@@ -31,6 +31,8 @@ const (
 	repliedToBot            = "the owner replied to my own message, and I can't tell whom it answered; they must reply to the member's own message and ask again. Nothing was done: tell the owner so, never that it is done"
 	notOwnWords             = "text must be the owner's own words from their message, copied as they wrote them (the rest may be left out); words from a quoted message, the chat or anyone else cannot be saved"
 	groupRuleOnly           = "this needs a group: say it in the group, or name the group in group. Nothing was done: tell the owner so, never that it is done"
+	noRuleMember            = "name the member in member (their first name or @username, as the owner wrote it), or the owner must reply to one of their messages. Nothing was done: tell the owner so, never that it is done"
+	unknownRuleMember       = "no member seen in this group goes by that name; use the first name or @username group_members lists. Nothing was done: tell the owner so, never that it is done"
 	noSubject               = "not saved: an order about a member needs the owner to reply to that member's own message, or to your answer to them, with it, or with just your name within five minutes of giving it; tell the owner so in one line"
 )
 
@@ -62,15 +64,14 @@ type RuleStore interface {
 	RemoveIgnore(ctx context.Context, chatID, userID int64) (bool, error)
 }
 
-// AdminChecker asks Telegram whether a member administers a group.
-type AdminChecker interface {
-	IsGroupAdmin(ctx context.Context, chatID, userID int64) (bool, error)
-}
-
 // RulesOptions configures the group_rules tool.
 type RulesOptions struct {
-	Store  RuleStore
-	Admins AdminChecker
+	Store RuleStore
+	// Roster finds a member the owner names, to ignore without replying to
+	// them; without it only a reply names the member.
+	Roster MemberLister
+	// Owners are the owners' IDs: an owner named is never ignored.
+	Owners map[int64]bool
 	// BotID is the bot's own user ID: it never ignores itself.
 	BotID int64
 	// Location is the time zone of the times the tool reports.
@@ -97,6 +98,9 @@ type rulesArgs struct {
 	Text   string `json:"text"`
 	Hours  int    `json:"hours"`
 	ID     int64  `json:"id"`
+	// Member names whom ignore and unignore are about, by first name or
+	// @username, when the owner replied to nobody's message of theirs.
+	Member string `json:"member"`
 	// AboutMember ties an instruction to the member the owner replied to.
 	AboutMember bool `json:"about_member"`
 	// Group names another group the rule is for: its title, @username or
@@ -109,8 +113,8 @@ type rulesArgs struct {
 // RulesTool lets an owner give the bot orders that last: they are stored
 // apart from the conversation, so they survive /mute and the end
 // of the day, and every turn in the group is told them. Whom to ignore is
-// the member the owner replied to, taken from the update: the model cannot
-// name anyone, and admins and owners cannot be ignored.
+// the member the owner names or replied to; owners and the bot itself
+// cannot be ignored.
 func RulesTool(opts RulesOptions) Tool {
 	if opts.Now == nil {
 		opts.Now = time.Now
@@ -122,7 +126,7 @@ func RulesTool(opts RulesOptions) Tool {
 		Name: "group_rules",
 		Description: "Owners only. Standing rules for the group you are in, kept until they expire, even after /mute. " +
 			"add_instruction: save an owner's order meant to last (an idea for a new feature of yours, \"X funksiyasi qo'shish kerak\", is no order: answer it, never save it) (an order to ban or mute for swearing or a nude picture next time is the punishments tool's instead, which is carried out), its words copied exactly from this message or their own message it replies to, never rephrased (text; hours, default 168); about_member true when it is about the member whose message the owner replied to, or whom your replied-to answer answered (\"uni\", \"bu odam\", \"shu odamga\"): the tool records who. " +
-			"ignore: stop answering the member whose message the owner replied to, or, when they replied to your own answer, the member it answered (hours, default 24); never admins or owners. unignore: answer that member again. " +
+			"ignore: stop answering the member the owner names (member: their first name or @username), or else the member whose message the owner replied to, or, when they replied to your own answer, the member it answered (hours, default 24); admins too, never owners. unignore: answer that member again. " +
 			"set_address: how to address the owner who is asking, in every chat (text). " +
 			"watch_swearing: from now on, without you, a member's first insult here gets a warning and the next within a day a 1-hour mute, an exclamation aimed at nobody one warning a day and no mute, and a second swear at you within a day a 15-minute mute without warning that tags the group's creator, or the @username in text when the owner names whom to call; an admin, who cannot be muted, gets the warning and then that tag; the creator and owners are left alone. stop_watching_swearing turns it off. " +
 			"guard: turn on a guard run in code, without you (guard): spam (members on the CAS and lols.bot spammer lists banned) and flood (a member sending 25 messages within 10 seconds, 50 within 30, or the same text or sticker 5 times within a minute muted, 10 minutes, then an hour, then a day, their messages deleted) are on in every group by default, switched by the group's admins with /antispam, so guard and unguard only say so; links deletes links to malware and phishing (Google Safe Browsing, URLhaus), images deletes nude pictures (Sightengine, or a model where it cannot judge), whether sent as a photo, sticker, GIF or file, from anyone, admins and owners too; it never blocks stickers or GIFs as such; spam and links leave admins and owners alone; joins sends everyone who asks to join the group a button in private, letting them in when pressed within 10 minutes and declining them otherwise; unguard turns one off. " +
@@ -140,6 +144,7 @@ func RulesTool(opts RulesOptions) Tool {
 				"text": {"type": "string", "description": "For add_instruction: the owner's words, copied exactly as they wrote them, at most 300 characters: no rephrasing, translating, added names or fixed spelling; leave out words that are not the order. For set_address: the form of address, at most 40 characters. For watch_swearing: the @username a mute tags, if the owner named one."},
 				"hours": {"type": "integer", "description": "For add_instruction and ignore: how long the rule lasts, 1 to 720."},
 				"id": {"type": "integer", "description": "For remove: the rule's id from list."},
+				"member": {"type": "string", "description": "For ignore and unignore: the member the owner names, by first name or @username as they wrote it, such as Umarxon for \"Umarxonni ignore qil\". Leave out when the owner replied to that member's message."},
 				"about_member": {"type": "boolean", "description": "For add_instruction: true when the order is about the member the owner replied to."}
 			},
 			"required": ["action"],
@@ -185,7 +190,7 @@ func runRule(ctx context.Context, opts RulesOptions, caller Caller, args rulesAr
 	case "ignore":
 		return ignoreMember(ctx, opts, caller, args)
 	case "unignore":
-		return unignoreMember(ctx, opts, caller)
+		return unignoreMember(ctx, opts, caller, args)
 	case "set_address":
 		return setAddress(ctx, opts, caller, args)
 	case "watch_swearing":
@@ -280,7 +285,7 @@ func ignoreMember(ctx context.Context, opts RulesOptions, caller Caller, args ru
 	if err != nil {
 		return nil, err
 	}
-	target, err := ignorable(ctx, opts, caller)
+	target, err := ignorable(ctx, opts, caller, args.Member)
 	if err != nil {
 		return nil, err
 	}
@@ -294,13 +299,11 @@ func ignoreMember(ctx context.Context, opts RulesOptions, caller Caller, args ru
 	return map[string]any{"saved": true, "id": id, "ignored": target.Name, "until": until.In(opts.Location).Format(ruleTimeLayout)}, nil
 }
 
-// ignorable is the member the owner replied to, if the bot may ignore them.
-// When Telegram cannot say whether they are an admin, the answer is no.
-func ignorable(ctx context.Context, opts RulesOptions, caller Caller) (*Target, error) {
-	if caller.Target == nil {
-		return nil, &ArgumentError{Message: "the owner must reply to a message of the member to ignore, and ask again. Nothing was done: tell the owner so, never that it is done"}
-	}
-	target, err := meant(opts.BotID, caller.Target)
+// ignorable is the member the owner means, if the bot may ignore them. An
+// admin may be: the order is an owner's, done as they gave it. Owners and
+// the bot itself may not, as owners must always be able to reach it.
+func ignorable(ctx context.Context, opts RulesOptions, caller Caller, member string) (*Target, error) {
+	target, err := ruleMember(ctx, opts, caller, member)
 	if err != nil {
 		return nil, err
 	}
@@ -310,14 +313,49 @@ func ignorable(ctx context.Context, opts RulesOptions, caller Caller) (*Target, 
 	if target.UserID == opts.BotID || target.Owner {
 		return nil, &ArgumentError{Message: cannotIgnore}
 	}
-	admin, err := opts.Admins.IsGroupAdmin(ctx, caller.ChatID, target.UserID)
-	if err != nil {
-		return nil, errors.New("could not learn from Telegram whether this member is an admin; try again later")
-	}
-	if admin {
-		return nil, &ArgumentError{Message: cannotIgnore}
-	}
 	return target, nil
+}
+
+// ruleMember is whom ignore and unignore are about: the member named, or
+// else the one the owner replied to. On 2026-12-04 "Umarxonni ignore qil",
+// a reply to the bot's answer to the owner, took the owner for the member.
+func ruleMember(ctx context.Context, opts RulesOptions, caller Caller, member string) (*Target, error) {
+	if strings.TrimSpace(member) != "" {
+		return rosterMember(ctx, opts, caller.ChatID, member)
+	}
+	if caller.Target == nil {
+		return nil, &ArgumentError{Message: noRuleMember}
+	}
+	return meant(opts.BotID, caller.Target)
+}
+
+// rosterMember is the one member seen in the group whose first name or
+// @username is member.
+func rosterMember(ctx context.Context, opts RulesOptions, chatID int64, member string) (*Target, error) {
+	if opts.Roster == nil {
+		return nil, &ArgumentError{Message: noRuleMember}
+	}
+	members, _, err := opts.Roster.GroupMembers(ctx, chatID, maxMembersListed)
+	if err != nil {
+		return nil, internal(err)
+	}
+	var found []storage.GroupMember
+	for _, seen := range members {
+		if goesBy(seen, member) {
+			found = append(found, seen)
+		}
+	}
+	switch len(found) {
+	case 0:
+		return nil, &ArgumentError{Message: unknownRuleMember}
+	case 1:
+		name := found[0].FirstName
+		if found[0].Username != "" {
+			name = strings.TrimSpace(name + " @" + found[0].Username)
+		}
+		return &Target{UserID: found[0].UserID, Name: name, Owner: opts.Owners[found[0].UserID]}, nil
+	}
+	return nil, &ArgumentError{Message: manyNamed}
 }
 
 // isTelegramAccount reports one of Telegram's own accounts, which post on
@@ -333,14 +371,11 @@ func isTelegramAccount(userID int64) bool {
 	return false
 }
 
-func unignoreMember(ctx context.Context, opts RulesOptions, caller Caller) (any, error) {
+func unignoreMember(ctx context.Context, opts RulesOptions, caller Caller, args rulesArgs) (any, error) {
 	if caller.ChatID >= 0 {
 		return nil, &ArgumentError{Message: groupRuleOnly}
 	}
-	if caller.Target == nil {
-		return nil, &ArgumentError{Message: "the owner must reply to a message of the member to answer again, and ask again. Nothing was done: tell the owner so, never that it is done"}
-	}
-	member, err := meant(opts.BotID, caller.Target)
+	member, err := ruleMember(ctx, opts, caller, args.Member)
 	if err != nil {
 		return nil, err
 	}

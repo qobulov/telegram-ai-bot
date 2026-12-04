@@ -88,11 +88,11 @@ func (o *order) setLinkArgs(args moderationArgs) error {
 	o.invite = inviteRequest{memberLimit: args.MemberLimit, joinRequest: args.JoinRequest, link: normalLink(args.Link)}
 	switch o.action {
 	case actionRevokeLink:
-		if !says(o.caller.Words, revokeWords) {
+		if !o.caller.obeys() && !says(o.caller.Words, revokeWords) {
 			return &DeniedError{Message: notAsked}
 		}
 	case actionEditLink:
-		if !says(o.caller.Words, editWords) {
+		if !o.caller.obeys() && !says(o.caller.Words, editWords) {
 			return &DeniedError{Message: notAsked}
 		}
 		if o.invite.memberLimit == nil && o.invite.joinRequest == nil && o.minutes == 0 && strings.TrimSpace(args.Text) == "" {

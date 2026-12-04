@@ -455,7 +455,7 @@ func (m *Moderation) runOrder(ctx context.Context, raw json.RawMessage) (any, er
 	}
 	// "1 daqiqaga ban ber": a ban for a while is, in these groups, a mute.
 	timedBan := args.Action == actionMute && args.Minutes > 0 && askedFor(caller.Words, actionBan)
-	if !askedFor(caller.Words, args.Action) && !timedBan {
+	if !caller.obeys() && !askedFor(caller.Words, args.Action) && !timedBan {
 		return nil, &DeniedError{Message: notAsked}
 	}
 	if args.Action == actionUndo {
@@ -699,7 +699,7 @@ func (m *Moderation) named(ctx context.Context, caller Caller, member, action st
 	words := wordsOf(caller.Words)
 	if chosen.Username == "" || !slices.Contains(words, strings.ToLower(chosen.Username)) {
 		first := firstName(chosen.FirstName)
-		if !namedBy(words, first) {
+		if !caller.obeys() && !namedBy(words, first) {
 			return Target{}, &DeniedError{Message: unnamedMember}
 		}
 		for _, seen := range members {

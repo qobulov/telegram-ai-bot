@@ -97,7 +97,7 @@ func runLeave(ctx context.Context, opts LeaveOptions, raw json.RawMessage) (any,
 	switch {
 	case !ok || !caller.Owner:
 		return nil, errors.New("only the bot's owners may make it leave")
-	case !askedToLeave(caller.Words):
+	case !caller.obeys() && !askedToLeave(caller.Words):
 		return nil, &DeniedError{Message: leaveNotAsked}
 	}
 	here := args.ChatID == 0 || args.ChatID == caller.ChatID

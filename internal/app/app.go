@@ -548,7 +548,8 @@ func builtinTools(cfg config.Config, store *storage.Store, bot Bot, moderate too
 			}),
 			tools.RulesTool(tools.RulesOptions{
 				Store:    store,
-				Admins:   groupMembers{client: bot.Client, botID: bot.User.ID},
+				Roster:   store,
+				Owners:   cfg.OwnerIDs,
 				BotID:    bot.User.ID,
 				Location: cfg.Location,
 				Groups:   store,

@@ -59,6 +59,13 @@ type Caller struct {
 	Language string
 }
 
+// obeys reports whether an order of the caller's is carried out as the
+// model understood it, without its words being checked for the order: the
+// owners asked on 2026-12-04 that their orders be done without conditions,
+// after "Kick yourself" was refused for not saying "chiqib ket". Admins'
+// orders are still checked, as the model can take their chatter for one.
+func (c Caller) obeys() bool { return c.Owner }
+
 // Sound is a Telegram file with sound in it. Size is zero when Telegram did
 // not say.
 type Sound struct {

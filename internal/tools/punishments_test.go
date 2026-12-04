@@ -84,10 +84,15 @@ func TestPunishmentNeedsTheAskersWords(t *testing.T) {
 		"yana so'kinsa mute qil":         `{"action":"set","punish_for":"swearing","punishment":"mute","mute_hours":721}`,
 		"yana so'kinsa ban qil, iltimos": `{"action":"set","punish_for":"spam","punishment":"ban"}`,
 	} {
-		if env := punishments(registry, punisher(userID, true, bekTarget(), words), args); env.OK {
+		if env := punishments(registry, punisher(creatorID, false, bekTarget(), words), args); env.OK {
 			t.Errorf("%q, %s: saved", words, args)
 		}
 	}
+	// An owner's order is done as the model understood it.
+	if env := punishments(registry, punisher(userID, true, bekTarget(), "bu bola yomon"), `{"action":"set","punish_for":"swearing","punishment":"ban","about_member":true}`); !env.OK {
+		t.Errorf("an owner's order in other words: %+v", env)
+	}
+	store.rules = nil
 	owner := &Target{MessageID: 29, UserID: memberID, Name: "Boss", Owner: true}
 	if env := punishments(registry, punisher(creatorID, false, owner, "yana so'kinsa ban qil"), `{"action":"set","punish_for":"swearing","punishment":"ban","about_member":true}`); env.OK {
 		t.Errorf("an owner was given a punishment: %s", env.Result)
