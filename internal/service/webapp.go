@@ -40,28 +40,19 @@ func (s *Service) statsCommand(in incoming) outcome {
 	return outcome{text: textStatsPrivate.to(in), buttons: [][]telegram.Button{{button}}}
 }
 
-// meStart is the /start payload of the group's /me link.
-const meStart = "me"
-
 var (
 	textMe           = localText{uz: "👤 Telegram profilingiz", ru: "👤 Ваш профиль Telegram", en: "👤 Your Telegram profile"}
 	textMeButton     = localText{uz: "👤 Profilni ochish", ru: "👤 Открыть профиль", en: "👤 Open the profile"}
-	textMeInGroup    = localText{uz: "👤 Profilingiz bot bilan shaxsiy chatda ochiladi:", ru: "👤 Профиль открывается в личном чате с ботом:", en: "👤 Your profile opens in a private chat with the bot:"}
 	textPeopleButton = localText{uz: "👥 Foydalanuvchilar", ru: "👥 Пользователи", en: "👥 Users"}
 )
 
 // meCommand answers /me in a private chat with a button that opens the
 // profile page, one's own Telegram profile and phone, and for the owners a
 // second one to the page of everyone who opened the bot's apps. A Mini App
-// button works only in a private chat, so in a group, where /help lists /me
-// too, it answers with a link to the private chat that sends "/start me".
+// button works only in a private chat, so in a group /me gets no answer.
 func (s *Service) meCommand(in incoming) outcome {
 	if in.group {
-		if s.opts.MeURL == "" || s.opts.Bot.Username == "" {
-			return outcome{}
-		}
-		link := telegram.Button{Text: textMeButton.to(in), URL: "https://t.me/" + s.opts.Bot.Username + "?start=" + meStart}
-		return outcome{text: textMeInGroup.to(in), buttons: [][]telegram.Button{{link}}}
+		return outcome{}
 	}
 	if s.opts.MeURL == "" {
 		return say(textUnknown.to(in))
@@ -114,9 +105,6 @@ func (s *Service) gamesMenu(in incoming) outcome {
 	}
 	if s.opts.Game != nil && s.opts.GameTable != nil {
 		text += helpPages[lang]
-		if !in.group && s.opts.MeURL != "" {
-			text += helpMe[lang]
-		}
 	}
 	if s.opts.Cards != nil {
 		text += "\n\n" + textGamesCards.to(in)

@@ -178,28 +178,16 @@ func TestPlayPressOpensTheGameForThePresser(t *testing.T) {
 
 // /me opens the profile page for anyone in a private chat; an owner gets,
 // besides, the page of everyone who opened the bot's apps, and in a group
-// /me answers with a link to the private chat, whose /start opens the profile.
+// /me gets no answer.
 func TestMeOpensTheProfileAndThePeopleForOwners(t *testing.T) {
 	f := newFixture()
 	f.opts.MeURL, f.opts.PeopleURL = "https://maria.example/me/", "https://maria.example/people/"
 	f.opts.OwnerIDs = map[int64]bool{userID: true}
-	f.opts.Bot.Username = "testbot"
 
-	sent := f.run(textFrom(userID, "/me"), textFrom(userID+1, "/me"))
-	group := f.run(inGroup(groupMessage("/me")))[2:] // f.run returns all sent so far
-	again := f.run(textFrom(userID+1, "/start me"))[3:]
+	sent := f.run(textFrom(userID, "/me"), textFrom(userID+1, "/me"), inGroup(groupMessage("/me")))
 
-	if len(sent) != 2 || len(group) != 1 || len(again) != 1 {
-		t.Fatalf("sent = %+v, group = %+v, /start = %+v; want two private answers, a link in the group and the profile on /start", sent, group, again)
-	}
-	if link := group[0].buttons; len(link) != 1 || link[0][0].URL != "https://t.me/testbot?start=me" || link[0][0].WebApp != nil {
-		t.Errorf("group's buttons = %+v; want a link to the private chat", link)
-	}
-	if b := again[0].buttons; len(b) != 1 || b[0][0].WebApp == nil || b[0][0].WebApp.URL != f.opts.MeURL {
-		t.Errorf("/start me buttons = %+v; want the profile", b)
-	}
-	if sent[0].chatID != userID {
-		sent[0], sent[1] = sent[1], sent[0]
+	if len(sent) != 2 {
+		t.Fatalf("sent = %+v; want two private answers and none in the group", sent)
 	}
 	owner, other := sent[0].buttons, sent[1].buttons
 	if len(owner) != 2 || owner[0][0].WebApp.URL != f.opts.MeURL || owner[1][0].WebApp.URL != f.opts.PeopleURL {
@@ -207,28 +195,5 @@ func TestMeOpensTheProfileAndThePeopleForOwners(t *testing.T) {
 	}
 	if len(other) != 1 || other[0][0].WebApp.URL != f.opts.MeURL {
 		t.Errorf("another's buttons = %+v; want only the profile", other)
-	}
-}
-
-// /help and /games list /me in a private chat, where its page opens, and
-// not in a group, as the owners asked.
-func TestHelpListsMeOnlyInAPrivateChat(t *testing.T) {
-	f := newFixture()
-	f.opts.MeURL, f.opts.StatsURL = "https://maria.example/me/", "https://maria.example/stats/"
-	f.opts.Game, f.opts.GameTable = fakeGameLinks{}, &fakeGameTable{}
-	sent := f.run(textFrom(userID, "/help"), textFrom(userID, "/games"))
-	group := f.run(inGroup(groupMessage("/help")), inGroup(groupMessage("/games")))[len(sent):]
-	if len(sent) != 2 || len(group) != 2 {
-		t.Fatalf("private %+v, group %+v", sent, group)
-	}
-	for _, m := range sent {
-		if !strings.Contains(m.text, "/me — ") {
-			t.Errorf("private %q lists no /me", m.text)
-		}
-	}
-	for _, m := range group {
-		if strings.Contains(m.text, "/me") || !strings.Contains(m.text, "/woodcutter") {
-			t.Errorf("group %q: want the games and no /me", m.text)
-		}
 	}
 }
