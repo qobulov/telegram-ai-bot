@@ -178,16 +178,28 @@ func TestPlayPressOpensTheGameForThePresser(t *testing.T) {
 
 // /me opens the profile page for anyone in a private chat; an owner gets,
 // besides, the page of everyone who opened the bot's apps, and in a group
-// /me gets no answer.
+// /me answers with a link to the private chat, whose /start opens the profile.
 func TestMeOpensTheProfileAndThePeopleForOwners(t *testing.T) {
 	f := newFixture()
 	f.opts.MeURL, f.opts.PeopleURL = "https://maria.example/me/", "https://maria.example/people/"
 	f.opts.OwnerIDs = map[int64]bool{userID: true}
+	f.opts.Bot.Username = "testbot"
 
-	sent := f.run(textFrom(userID, "/me"), textFrom(userID+1, "/me"), inGroup(groupMessage("/me")))
+	sent := f.run(textFrom(userID, "/me"), textFrom(userID+1, "/me"))
+	group := f.run(inGroup(groupMessage("/me")))[2:] // f.run returns all sent so far
+	again := f.run(textFrom(userID+1, "/start me"))[3:]
 
-	if len(sent) != 2 {
-		t.Fatalf("sent = %+v; want two private answers and none in the group", sent)
+	if len(sent) != 2 || len(group) != 1 || len(again) != 1 {
+		t.Fatalf("sent = %+v, group = %+v, /start = %+v; want two private answers, a link in the group and the profile on /start", sent, group, again)
+	}
+	if link := group[0].buttons; len(link) != 1 || link[0][0].URL != "https://t.me/testbot?start=me" || link[0][0].WebApp != nil {
+		t.Errorf("group's buttons = %+v; want a link to the private chat", link)
+	}
+	if b := again[0].buttons; len(b) != 1 || b[0][0].WebApp == nil || b[0][0].WebApp.URL != f.opts.MeURL {
+		t.Errorf("/start me buttons = %+v; want the profile", b)
+	}
+	if sent[0].chatID != userID {
+		sent[0], sent[1] = sent[1], sent[0]
 	}
 	owner, other := sent[0].buttons, sent[1].buttons
 	if len(owner) != 2 || owner[0][0].WebApp.URL != f.opts.MeURL || owner[1][0].WebApp.URL != f.opts.PeopleURL {

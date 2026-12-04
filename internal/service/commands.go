@@ -849,6 +849,9 @@ func (s *Service) respond(ctx context.Context, in incoming, rules []storage.Grou
 		if out, ok := s.startFarosat(in); ok {
 			return out
 		}
+		if !in.group && strings.TrimSpace(commandArgument(in.text)) == meStart {
+			return s.meCommand(in)
+		}
 	}
 	switch {
 	case !in.group && commandName(in.text) == "/start" && len(s.opts.RequiredChannels) > 0:
