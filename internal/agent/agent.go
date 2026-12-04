@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -54,7 +55,9 @@ const toolLimitResult = `{"ok":false,"error":{"code":"tool_limit","message":"The
 
 // Store is the conversation persistence the agent needs.
 type Store interface {
-	History(ctx context.Context, scope storage.Scope, limit int) ([]ai.Message, error)
+	// History returns the recent messages and, at the same index, when each
+	// was saved.
+	History(ctx context.Context, scope storage.Scope, limit int) ([]ai.Message, []time.Time, error)
 	SaveTurn(ctx context.Context, turn storage.Turn) (answerID int64, err error)
 	UpdateProcessed(ctx context.Context, updateID int64) (bool, error)
 }
@@ -189,14 +192,17 @@ func (a *Agent) Reply(ctx context.Context, req Request) (Answer, error) {
 	if req.Fixed != nil {
 		return a.saveFixed(ctx, req)
 	}
-	history, err := a.opts.Store.History(ctx, req.Scope, a.opts.MaxHistory)
+	history, saved, err := a.opts.Store.History(ctx, req.Scope, a.opts.MaxHistory)
 	if err != nil {
 		return Answer{}, err
+	}
+	if !req.Group {
+		req.Context = withLastExchange(req.Context, saved, time.Now())
 	}
 
 	t := &turn{
 		req:      req,
-		history:  sanitize(history),
+		history:  sanitize(markGaps(history, saved)),
 		messages: []ai.Message{{Role: ai.RoleUser, Content: req.Text}},
 	}
 	answer, err := a.run(ctx, t)

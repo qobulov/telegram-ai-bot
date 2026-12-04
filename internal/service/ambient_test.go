@@ -96,6 +96,22 @@ func (m *memoryLog) AuthorMessageCount(_ context.Context, chatID, authorID int64
 	return n, nil
 }
 
+func (m *memoryLog) AuthorTextsSince(_ context.Context, chatID, authorID int64, since time.Time, limit int) ([]string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.failWith != nil {
+		return nil, m.failWith
+	}
+	var out []string
+	for i := len(m.messages) - 1; i >= 0 && len(out) < limit; i-- {
+		msg := m.messages[i]
+		if msg.ChatID == chatID && msg.AuthorID == authorID && !msg.SentAt.Before(since) {
+			out = append(out, msg.Text)
+		}
+	}
+	return out, nil
+}
+
 func (m *memoryLog) texts(chatID int64) []string {
 	m.mu.Lock()
 	defer m.mu.Unlock()

@@ -114,7 +114,8 @@ func TestMLBBPatchVersion(t *testing.T) {
 	if env = run(t, u.options(), "mlbb_news", `{"action":"patch","version":"2.2.16"}`); !env.OK || !strings.Contains(env.raw, `"notes":false`) {
 		t.Errorf("2.2.16, its notes missing = %s", env.raw)
 	}
-	if env = run(t, u.options(), "mlbb_news", `{"action":"patch","version":"9.9.9"}`); !env.OK || !strings.Contains(env.raw, `"known":false`) || !strings.Contains(env.raw, `"latest":"2.2.23"`) {
+	if env = run(t, u.options(), "mlbb_news", `{"action":"patch","version":"9.9.9"}`); !env.OK || !strings.Contains(env.raw, `"known":false`) || !strings.Contains(env.raw, `"latest":"2.2.23"`) ||
+		strings.Contains(env.raw, "No such patch") || !strings.Contains(env.raw, "MLBB 9.9.9 patch notes") {
 		t.Errorf("9.9.9 = %s", env.raw)
 	}
 }

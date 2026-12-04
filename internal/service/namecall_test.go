@@ -1,10 +1,13 @@
 package service
 
 import (
+	"context"
 	"strings"
 	"testing"
 
+	"telegram-ai-bot/internal/storage"
 	"telegram-ai-bot/internal/telegram"
+	"telegram-ai-bot/internal/tools"
 )
 
 // A message of nothing but the bot's name gets a short line with no model
@@ -81,5 +84,106 @@ func TestBareNameLanguageInPrivate(t *testing.T) {
 	}))
 	if len(sent) != 1 || !uzbek[sent[0].text] {
 		t.Errorf("sent %+v, want Uzbek", sent)
+	}
+}
+
+// A name typed in Cyrillic in a group is answered in the language of its
+// sender's last lines in that group, whatever the app: a Russian writer
+// with an Uzbek app gets Russian, an Uzbek writer typing Cyrillic with a
+// Russian app gets Uzbek in Cyrillic. Calls, pictures and whom a reply
+// answers do not count, nor lines in another group; with no lines the app
+// decides as before.
+func TestCyrillicNameCallFollowsTheSendersLines(t *testing.T) {
+	lines := func(language string) map[string]bool {
+		set := map[string]bool{}
+		for _, l := range nameCallLines {
+			set[l.inLanguage(language)] = true
+		}
+		return set
+	}
+	for _, c := range []struct {
+		name, app string
+		logged    []storage.GroupMessage
+		want      string
+	}{
+		{"Russian writer, Uzbek app", "uz", []storage.GroupMessage{
+			{ChatID: groupID, AuthorID: userID, Text: "привет как дела"},
+			{ChatID: groupID, AuthorID: userID, Text: "<photo>"},
+			{ChatID: groupID, AuthorID: userID, Text: "Мира"},
+		}, "ru"},
+		{"Russian writer, English app", "en", []storage.GroupMessage{
+			{ChatID: groupID, AuthorID: userID, Text: "(to Ann @ann) ты где сегодня"},
+		}, "ru"},
+		{"Uzbek Cyrillic writer, Russian app", "ru", []storage.GroupMessage{
+			{ChatID: groupID, AuthorID: userID, Text: "бугун кўчага чиқдим"},
+			{ChatID: groupID, AuthorID: userID, Text: "нима гап"},
+		}, tools.LanguageUzbekCyrillic},
+		{"no lines, Russian app", "ru", nil, "ru"},
+		{"lines only elsewhere, Uzbek app", "uz", []storage.GroupMessage{
+			{ChatID: groupID - 1, AuthorID: userID, Text: "привет как дела"},
+			{ChatID: groupID, AuthorID: userID + 1, Text: "привет как дела"},
+		}, "uz"},
+	} {
+		f := newFixture()
+		f.opts.WakeWords = []string{"mira", "мира"}
+		for _, m := range c.logged {
+			if err := f.chatLog.AppendGroupMessage(context.Background(), m); err != nil {
+				t.Fatal(err)
+			}
+		}
+		msg := groupMessage("Мира")
+		msg.From.LanguageCode = c.app
+		sent := f.run(inGroup(msg))
+		if len(sent) != 1 || !lines(c.want)[sent[0].text] {
+			t.Errorf("%s: sent %+v, want a line in %s", c.name, sent, c.want)
+		}
+	}
+}
+
+// A call name saved in Latin letters is written in Cyrillic when the call
+// is answered in Uzbek Cyrillic, so that the line keeps to one script; in
+// Russian it stays as the member saved it.
+func TestCyrillicNameCallWritesTheCallNameInCyrillic(t *testing.T) {
+	for _, c := range []struct {
+		name, app string
+		logged    []storage.GroupMessage
+		want      string
+	}{
+		{"Uzbek Cyrillic writer", "ru", []storage.GroupMessage{
+			{ChatID: groupID, AuthorID: userID, Text: "бугун кўчага чиқдим"},
+			{ChatID: groupID, AuthorID: userID, Text: "нима гап"},
+		}, "қироличам"},
+		{"Russian writer", "uz", []storage.GroupMessage{
+			{ChatID: groupID, AuthorID: userID, Text: "привет как дела"},
+		}, "qirolicham"},
+	} {
+		f := newFixture()
+		f.opts.WakeWords = []string{"mira", "мира"}
+		f.opts.Profiles = fakeProfileBook{userID: {CallName: "qirolicham"}}
+		for _, m := range c.logged {
+			if err := f.chatLog.AppendGroupMessage(context.Background(), m); err != nil {
+				t.Fatal(err)
+			}
+		}
+		msg := groupMessage("Мира")
+		msg.From.LanguageCode = c.app
+		sent := f.run(inGroup(msg))
+		if len(sent) != 1 || !strings.Contains(sent[0].text, c.want) {
+			t.Errorf("%s: sent %+v, want the call name as %q", c.name, sent, c.want)
+		}
+	}
+}
+
+// What a reply's log line says before the member's words is taken off.
+func TestWithoutAddressee(t *testing.T) {
+	for line, want := range map[string]string{
+		"(to Ann @ann) ты где":           "ты где",
+		"(to Mira @mira «a) b») как так": "как так",
+		"привет (to me)":                 "привет (to me)",
+		"(to You) нима гап":              "нима гап",
+	} {
+		if got := withoutAddressee(line); got != want {
+			t.Errorf("withoutAddressee(%q) = %q, want %q", line, got, want)
+		}
 	}
 }

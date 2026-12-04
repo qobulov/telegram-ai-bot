@@ -216,8 +216,8 @@ func (fullPathSkipped) Complete(context.Context, ai.Request) (ai.Message, error)
 // evalStore holds one case's history and keeps nothing.
 type evalStore struct{ history []ai.Message }
 
-func (s *evalStore) History(context.Context, storage.Scope, int) ([]ai.Message, error) {
-	return s.history, nil
+func (s *evalStore) History(context.Context, storage.Scope, int) ([]ai.Message, []time.Time, error) {
+	return s.history, nil, nil
 }
 
 func (s *evalStore) SaveTurn(context.Context, storage.Turn) (int64, error) { return 1, nil }

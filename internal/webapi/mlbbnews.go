@@ -154,6 +154,18 @@ func patchVersion(version string) string {
 	return strings.TrimPrefix(version, "v")
 }
 
+// unknownPatch answers a version MLBBDex does not list. Its list is not
+// the game's: it lacks test and Advanced Server patches and some old ones
+// (2.2.22), and told "no such patch" the model denied 2.2.36 to a player
+// and made up a 2.2.33. So the model is sent to the asker's own words or a
+// web search instead.
+func unknownPatch(version, latest string) map[string]any {
+	return map[string]any{"version": version, "known": false, "latest": latest,
+		"note": "MLBBDex has no notes for " + version + ". That does not mean the patch does not exist: it may be a test or Advanced Server patch, or one MLBBDex never listed. " +
+			"Never say it does not exist, and name no other version number. If the user's photo or an earlier message shows these notes, answer from that. " +
+			"Otherwise call web_search with \"MLBB " + version + " patch notes\" this turn and say the result is unofficial."}
+}
+
 // patchAsk is what mlbb_news is asked of a patch: a hero's changes, a
 // version, a part of its notes.
 type patchAsk struct {
@@ -174,8 +186,7 @@ func (a *apis) mlbbPatch(ctx context.Context, ask patchAsk) (any, error) {
 	if version != "" {
 		i := slices.IndexFunc(patches, func(p dexPatchEntry) bool { return strings.EqualFold(p.Version, version) })
 		if i < 0 {
-			return map[string]any{"version": version, "known": false, "latest": patches[0].Version,
-				"note": "No such patch: say so, and that the latest is " + patches[0].Version + "."}, nil
+			return unknownPatch(version, patches[0].Version), nil
 		}
 		patches, searched = patches[i:], patches[i:i+1]
 	}

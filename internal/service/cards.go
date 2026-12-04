@@ -42,15 +42,26 @@ func siteOf(page string) string {
 // name, which is outside data, as a mark of its own.
 var cardMarks = strings.NewReplacer("*", "", "`", "", "[", "(", "]", ")")
 
-// isCardDraw reports a message asking for a card: /card anywhere, or the
+// cardWords are the messages, whole, that ask for a card in a private chat.
+// People send these bare, typos included, and the model only answered them
+// with "send /card" at the cost of a full turn. The set is exact on purpose:
+// a looser match would also take "car", "cart" or "care".
+var cardWords = map[string]bool{
+	"card": true, "cards": true, "carf": true, "csrd": true,
+	"karta": true, "kartalar": true, "karta olish": true, "kartochka": true, "top kart": true,
+	"карта": true, "карт": true, "карты": true, "карточки": true, "получить карту": true,
+	"anime card": true, "anime cards": true, "карты аниме": true,
+}
+
+// isCardDraw reports a message asking for a card: /card anywhere, or a card
 // word alone in a private chat. Cards open in the Mini App alone, so it
 // answers with the app's button.
 func isCardDraw(in incoming) bool {
 	if commandName(in.text) == "/card" {
 		return true
 	}
-	word := strings.ToLower(strings.TrimSpace(in.text))
-	return !in.group && (word == "karta" || word == "карта" || word == "получить карту")
+	words := strings.Join(strings.Fields(strings.ToLower(in.text)), " ")
+	return !in.group && cardWords[words]
 }
 
 // spaced writes n with its thousands apart, "12 300", as the cards do.

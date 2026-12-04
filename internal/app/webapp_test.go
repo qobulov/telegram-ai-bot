@@ -19,6 +19,7 @@ import (
 	"telegram-ai-bot/internal/config"
 	"telegram-ai-bot/internal/game"
 	"telegram-ai-bot/internal/miniapp"
+	"telegram-ai-bot/internal/storage"
 )
 
 type fakeMenuSetter struct {
@@ -54,6 +55,44 @@ func TestPagesNeedTheirAddress(t *testing.T) {
 	}
 	if _, err := NewStats(context.Background(), config.Config{TelegramToken: "1:test"}, slog.Default()); !errors.Is(err, errNoPages) || !strings.Contains(err.Error(), "WEBAPP_URL") {
 		t.Errorf("NewStats: %v", err)
+	}
+}
+
+// A serverless instance builds every handler on its one store and closes a
+// handler a minute after the owners' settings replace it: what is built on
+// a store it was given must leave that store open for the next handler.
+func TestBuiltOnAStoreLeavesItOpen(t *testing.T) {
+	env := startWebhook(t)
+	env.baseEnv["WEBAPP_URL"] = "https://maria.example"
+	env.baseEnv["CRON_SECRET"] = "cron-test-secret-0123"
+	cfg := env.config(t)
+	ctx := context.Background()
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+
+	hook, err := NewWebhookOn(ctx, cfg, env.store, logger)
+	if err != nil {
+		t.Fatalf("NewWebhookOn: %v", err)
+	}
+	hook.Close()
+	job, err := NewCleanupOn(cfg, env.store, logger)
+	if err != nil {
+		t.Fatalf("NewCleanupOn: %v", err)
+	}
+	job.Close()
+	// NewMeOn is left out: it starts the process's profile refresher.
+	pages := map[string]func(context.Context, config.Config, *storage.Store, *slog.Logger) (*Endpoint, error){
+		"stats": NewStatsOn, "game": NewGameOn, "cards": NewCardsOn, "kassa": NewKassaOn,
+		"farosat": NewFarosatOn, "raid": NewRaidOn, "mafia": NewMafiaOn,
+	}
+	for name, build := range pages {
+		endpoint, err := build(ctx, cfg, env.store, logger)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		endpoint.Close()
+	}
+	if err := env.store.Ping(ctx); err != nil {
+		t.Fatalf("the store was closed with a handler built on it: %v", err)
 	}
 }
 

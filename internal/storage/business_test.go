@@ -208,7 +208,7 @@ func TestBusinessConversationIsApartFromThePrivateOne(t *testing.T) {
 	}
 	mustSave(t, store, businessCustomer, 2, turn("salom Mari", "salom!"))
 
-	history, err := store.History(ctx, business, 10)
+	history, _, err := store.History(ctx, business, 10)
 	if err != nil || len(history) != 2 || history[0].Content != "narxi?" {
 		t.Fatalf("business history = %+v, %v", history, err)
 	}

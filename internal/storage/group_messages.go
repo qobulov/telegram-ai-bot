@@ -121,6 +121,27 @@ func (s *Store) AuthorMessageIDs(ctx context.Context, chatID, authorID int64, si
 	return ids, nil
 }
 
+// AuthorTextsSince returns the texts of up to limit of the newest messages
+// one member wrote in a group at or after since, newest first: what a name
+// call typed in Cyrillic reads to tell the language its sender writes. The
+// (chat_id, created_at) index keeps the read to the chat's rows since then,
+// so since also bounds the scan for a member who has not written lately.
+func (s *Store) AuthorTextsSince(ctx context.Context, chatID, authorID int64, since time.Time, limit int) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT text FROM group_messages
+		WHERE chat_id = $1 AND created_at >= $3 AND author_id = $2
+		ORDER BY created_at DESC, id DESC
+		LIMIT $4`, chatID, authorID, since, limit)
+	if err != nil {
+		return nil, fmt.Errorf("storage: read an author's texts: %w", err)
+	}
+	texts, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("storage: read an author's texts: %w", err)
+	}
+	return texts, nil
+}
+
 // AuthorMessageCount counts one member's logged messages in a group, up to
 // limit: whether they wrote at least that many is all the newcomer guard
 // asks, so the count stops there.

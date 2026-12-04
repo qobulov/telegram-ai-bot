@@ -198,7 +198,7 @@ func TestWebhookAnswersBeforeResponding(t *testing.T) {
 	if len(sent) != 1 || sent[0]["text"] != "webhook answer" || sent[0]["chat_id"] != float64(hookUser) {
 		t.Fatalf("messages sent before the response = %v", sent)
 	}
-	history, err := env.store.History(context.Background(), storage.Scope{ChatID: hookUser, UserID: hookUser}, 10)
+	history, _, err := env.store.History(context.Background(), storage.Scope{ChatID: hookUser, UserID: hookUser}, 10)
 	if err != nil || len(history) != 2 {
 		t.Errorf("saved history = %+v, err = %v", history, err)
 	}
@@ -360,6 +360,95 @@ func TestWebhookNeedsASecret(t *testing.T) {
 	}
 }
 
+// The menus, rights and profile texts are set on Telegram beside the build:
+// a slow Telegram must not hold the first update of a new instance.
+func TestWebhookDoesNotWaitForTelegramSetup(t *testing.T) {
+	env := startWebhook(t)
+	asked := make(chan struct{}, 1)
+	release := make(chan struct{})
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/setMyCommands") {
+			select {
+			case asked <- struct{}{}:
+			default:
+			}
+			<-release
+		}
+		env.apis.telegram(w, r)
+	}))
+	t.Cleanup(slow.Close)
+	// Cleanups run last first: the held calls are let go before the server
+	// waits for them to end.
+	t.Cleanup(func() { close(release) })
+	env.baseEnv["TELEGRAM_API_URL"] = slow.URL
+
+	cfg := env.config(t)
+	type result struct {
+		hook *Webhook
+		err  error
+	}
+	built := make(chan result, 1)
+	go func() {
+		hook, err := NewWebhook(context.Background(), cfg, slog.New(slog.NewTextHandler(io.Discard, nil)))
+		built <- result{hook, err}
+	}()
+
+	select {
+	case got := <-built:
+		if got.err != nil {
+			t.Fatalf("NewWebhook: %v", got.err)
+		}
+		t.Cleanup(got.hook.Close)
+	case <-time.After(5 * time.Second):
+		t.Fatal("NewWebhook waited for Telegram's menus to be set")
+	}
+	select {
+	case <-asked:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the menus were never set")
+	}
+}
+
+// The webhook's update kinds are the one setting the bot cannot work
+// without, so they are set before the first update, whatever the menus are
+// doing: an instance frozen after a quick first answer would otherwise wake
+// past the setup's deadline and never receive a new kind such as a button
+// press.
+func TestWebhookSetsItsUpdateKindsBeforeTheFirstUpdate(t *testing.T) {
+	env := startWebhook(t)
+	release := make(chan struct{})
+	setAgain := make(chan struct{}, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/setMyCommands"):
+			<-release
+		case strings.HasSuffix(r.URL.Path, "/getWebhookInfo"):
+			_, _ = io.WriteString(w, `{"ok":true,"result":{"url":"https://maria.example/api/webhook","allowed_updates":["message"]}}`)
+			return
+		case strings.HasSuffix(r.URL.Path, "/setWebhook"):
+			select {
+			case setAgain <- struct{}{}:
+			default:
+			}
+		}
+		env.apis.telegram(w, r)
+	}))
+	t.Cleanup(server.Close)
+	t.Cleanup(func() { close(release) })
+	env.baseEnv["TELEGRAM_API_URL"] = server.URL
+
+	hook, err := NewWebhook(context.Background(), env.config(t), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatalf("NewWebhook: %v", err)
+	}
+	t.Cleanup(hook.Close)
+	select {
+	case <-setAgain:
+	default:
+		t.Fatal("the webhook was built before its update kinds were set again")
+	}
+}
+
 const cronSecret = "a-long-random-cron-secret"
 
 func TestCleanupEndpointExpiresOldHistory(t *testing.T) {
@@ -399,7 +488,7 @@ func TestCleanupEndpointExpiresOldHistory(t *testing.T) {
 	if resp.Code != http.StatusOK || !strings.Contains(resp.Body.String(), `"messages":2`) {
 		t.Errorf("status = %d, body = %s", resp.Code, resp.Body.String())
 	}
-	history, _ := env.store.History(ctx, storage.Scope{ChatID: hookUser, UserID: hookUser}, 10)
+	history, _, _ := env.store.History(ctx, storage.Scope{ChatID: hookUser, UserID: hookUser}, 10)
 	if len(history) != 0 {
 		t.Errorf("history after cleanup = %+v", history)
 	}

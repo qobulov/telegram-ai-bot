@@ -24,7 +24,10 @@ const (
 	// groupAbilities tells the model, every group turn, what it can and
 	// cannot do. Without it the model claimed things it has no means to do
 	// or know: messages "sent to all groups", groups "joined", photos "seen".
-	groupAbilities = "You can reply here, react with one emoji, and use your tools. You cannot see read receipts, who is online or the full member list (group_admins lists the admins, group_members the members you have seen, catch_up the day's messages for a recap, group_stats who wrote the most), read other chats or private chats except through your tools, open links, join groups, or remember anything older than the messages below unless a rule says so."
+	// It once said the bot remembers nothing older than the group's recent
+	// lines, which its own replayed conversation contradicts; that is
+	// marked with the hours or days that passed in it instead.
+	groupAbilities = "You can reply here, react with one emoji, and use your tools. You cannot see read receipts, who is online or the full member list (group_admins lists the admins, group_members the members you have seen, catch_up the day's messages for a recap, group_stats who wrote the most), read other chats or private chats except through your tools, open links or join groups. Your earlier talk here comes back to you as the conversation before this message, marked where hours or days passed in it; anything older you know only from a rule or a tool."
 	rightsUnknown  = "Your admin rights here are unknown."
 	notAnAdmin     = "You are not an admin here."
 	// noToolRights is said of a bot that is an admin, but holds none of the
@@ -119,7 +122,9 @@ type ProfileBook interface {
 // profileLine tells the model how to talk to the person writing: by the
 // name they or an owner asked for in every chat, unless an owner's own form
 // of address wins; "siz", for everyone, is the persona's, even for someone
-// who swore at the bot, as the owners decided on 2026-11-21. It is "" when there is nothing to tell.
+// who swore at the bot, as the owners decided on 2026-11-21. The name says
+// how to call them, not that every reply must: told it as a must, the model
+// opened or ended most replies with it. It is "" when there is nothing to tell.
 func (s *Service) profileLine(ctx context.Context, in incoming, rules []storage.GroupRule) string {
 	if in.fromBot {
 		return ""
@@ -128,7 +133,7 @@ func (s *Service) profileLine(ctx context.Context, in incoming, rules []storage.
 	defer cancel()
 	var lines []string
 	if name := s.callName(ctx, in); name != "" && s.addressFor(rules, in) == "" {
-		lines = append(lines, `[In every chat, the person writing is to be called "`+inQuotes(name)+`".]`)
+		lines = append(lines, `[If you use the name of the person writing, in any chat, it is "`+inQuotes(name)+`"; most replies use no name, and never open or end one with it.]`)
 	}
 	if place := s.placeOf(ctx, in); place != "" {
 		lines = append(lines, `[The person writing is roughly in "`+inQuotes(place)+`", judged from where they last opened one of the bot's apps or games. When they ask about the weather, the time or anything local without naming a place, answer for this place, passing its town to get_weather. Do not bring it up otherwise. You do not know their IP address or any address of theirs: never give or guess one.]`)

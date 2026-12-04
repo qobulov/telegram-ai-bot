@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"telegram-ai-bot/internal/telegram"
@@ -98,5 +99,50 @@ func TestTeamsLobby(t *testing.T) {
 	f.run(press(5, "j"))
 	if last := buttons.answers[len(buttons.answers)-1]; !strings.Contains(last.text, "yopilgan") {
 		t.Errorf("an old lobby's press = %+v", last)
+	}
+}
+
+// lockWatchingMembers is a group with one admin that notes being asked
+// while a lobby is locked.
+type lockWatchingMembers struct {
+	fakeMembers
+	lobbies     *memoryLobbies
+	askedLocked atomic.Bool
+}
+
+func (m *lockWatchingMembers) IsGroupAdmin(ctx context.Context, chatID, userID int64) (bool, error) {
+	if !m.lobbies.mu.TryLock() {
+		m.askedLocked.Store(true)
+	} else {
+		m.lobbies.mu.Unlock()
+	}
+	return m.fakeMembers.IsGroupAdmin(ctx, chatID, userID)
+}
+
+// A group admin may split a lobby someone else opened, and Telegram is
+// asked about the admin before the lobby is locked, not while it is.
+func TestTeamsSplitByGroupAdmin(t *testing.T) {
+	f := newFixture()
+	lobbies := &memoryLobbies{}
+	members := &lockWatchingMembers{fakeMembers: fakeMembers{admins: map[int64]bool{groupAdminID: true}}, lobbies: lobbies}
+	f.opts.Teams, f.opts.Buttons, f.opts.Members = lobbies, &fakeButtons{}, members
+	chat := telegram.Chat{ID: groupID, Type: telegram.ChatTypeSupergroup}
+	f.run(inGroup(groupMessage("/teams")))
+	token := lobbies.lobby(groupID).Token
+	press := func(id int64, action string) telegram.Update {
+		return pressUpdate(int(id), &telegram.User{ID: id, FirstName: "P"}, chat, "", teamsData+action+":"+token)
+	}
+	for id := userID + 1; id <= userID+9; id++ {
+		f.run(press(id, "j"))
+	}
+	f.run(press(groupAdminID, "s"))
+	if l := lobbies.lobby(groupID); !l.Split {
+		t.Fatalf("a group admin's split was refused: %+v", l)
+	}
+	if members.calls != 1 {
+		t.Errorf("Telegram was asked %d times whether the presser is an admin, want 1", members.calls)
+	}
+	if members.askedLocked.Load() {
+		t.Error("Telegram was asked about the admin while the lobby was locked")
 	}
 }

@@ -135,8 +135,8 @@ func TestMemberInfoPhoto(t *testing.T) {
 			t.Errorf("note = %q, want the kindness rule", note)
 		}
 	}
-	if eyes.looked != 1 {
-		t.Errorf("the same photo was looked at %d times, want once", eyes.looked)
+	if eyes.looked.Load() != 1 {
+		t.Errorf("the same photo was looked at %d times, want once", eyes.looked.Load())
 	}
 	mine := WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Human: true}, &Sink{})
 	got, err := tool.Run(mine, json.RawMessage(`{"photo":true}`))

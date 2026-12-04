@@ -189,7 +189,12 @@ func TestMeOpensTheProfileAndThePeopleForOwners(t *testing.T) {
 	if len(sent) != 2 {
 		t.Fatalf("sent = %+v; want two private answers and none in the group", sent)
 	}
+	// The two private chats are answered at the same time, so the answers
+	// are told apart by their chat, not by the order they went out in.
 	owner, other := sent[0].buttons, sent[1].buttons
+	if sent[0].chatID != userID {
+		owner, other = other, owner
+	}
 	if len(owner) != 2 || owner[0][0].WebApp.URL != f.opts.MeURL || owner[1][0].WebApp.URL != f.opts.PeopleURL {
 		t.Errorf("owner's buttons = %+v", owner)
 	}

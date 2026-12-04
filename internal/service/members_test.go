@@ -188,11 +188,11 @@ func TestProfileReachesThePersonsTurns(t *testing.T) {
 	if len(calls) != 2 {
 		t.Fatalf("model calls = %d", len(calls))
 	}
-	want := `[In every chat, the person writing is to be called "Aziz aka".]`
+	want := `[If you use the name of the person writing, in any chat, it is "Aziz aka"; most replies use no name, and never open or end one with it.]`
 	if !strings.Contains(calls[0].req.Context, want) {
 		t.Errorf("context = %q, want %q", calls[0].req.Context, want)
 	}
-	if strings.Contains(calls[1].req.Context, "Aziz aka") || strings.Contains(calls[1].req.Context, "In every chat, the person writing") {
+	if strings.Contains(calls[1].req.Context, "Aziz aka") || strings.Contains(calls[1].req.Context, "If you use the name of the person writing") {
 		t.Errorf("another member's turn carries the profile: %q", calls[1].req.Context)
 	}
 }
@@ -238,6 +238,50 @@ func TestTalksElsewhereComeOnlyWhereNobodyElseReads(t *testing.T) {
 			got := strings.Contains(ctx, "qiz bilan qanday yarashsa") && strings.Contains(ctx, "«Do'stlar»") && strings.Contains(ctx, "Aybingni tan ol")
 			if got != c.want || counter.asked != c.wantAsks {
 				t.Errorf("recalled = %v (asked count %d times), want %v (%d)\ncontext: %q", got, counter.asked, c.want, c.wantAsks, ctx)
+			}
+		})
+	}
+}
+
+type countingExchanges struct{ asked int }
+
+func (f *countingExchanges) ExchangesElsewhere(context.Context, int64, int64, time.Time, int) ([]storage.Exchange, error) {
+	f.asked++
+	return nil, nil
+}
+
+// Where small groups are answered only as private chats are, a member with no
+// private chat reaches the model only in a group bigger than two, so the
+// talks elsewhere are not read for them at all; an owner's, or anyone's when
+// private chats are open, still are.
+func TestTalksElsewhereAreNotReadWhereTheSettingsRuleThemOut(t *testing.T) {
+	for name, c := range map[string]struct {
+		mode      string
+		owner     bool
+		wantReads int
+	}{
+		"member, owners only": {"owners", false, 0},
+		"member, private off": {"off", false, 0},
+		"owner, owners only":  {"owners", true, 1},
+		"member, private on":  {"on", false, 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture()
+			book := &countingExchanges{}
+			f.opts.Exchanges = book
+			f.opts.PrivateChats = c.mode
+			f.opts.MinGroupMembers = 6
+			f.opts.OwnerUsernames = []string{ownerUsername}
+			f.opts.MemberCount = &fakeCounter{count: 6}
+			msg := groupMessage("Mira, esingdami narigi gruppadagi gaplar")
+			if c.owner {
+				fromOwner(msg)
+			}
+			if sent := f.run(inGroup(msg)); len(sent) != 1 {
+				t.Fatalf("answers = %d, want 1", len(sent))
+			}
+			if book.asked != c.wantReads {
+				t.Errorf("talks elsewhere read %d times, want %d", book.asked, c.wantReads)
 			}
 		})
 	}

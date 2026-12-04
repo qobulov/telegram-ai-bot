@@ -36,7 +36,7 @@ type MemberCounter interface {
 // its own, so that what is said in one group never reaches another. It is
 // "" when there is nothing to recall or it cannot be told who reads.
 func (s *Service) talksElsewhere(ctx context.Context, in incoming) string {
-	if s.opts.Exchanges == nil || in.fromBot {
+	if s.opts.Exchanges == nil || in.fromBot || s.othersMustRead(in) {
 		return ""
 	}
 	ctx, cancel := context.WithTimeout(ctx, logTimeout)
@@ -62,6 +62,19 @@ func (s *Service) talksElsewhere(ctx context.Context, in incoming) string {
 		lines = append(lines, line)
 	}
 	return strings.Join(append(lines, elsewhereFooter), "\n")
+}
+
+// othersMustRead reports a group turn that, by the settings alone, cannot be
+// in a group of just the person and the bot, so that the talks need not be
+// read: when small groups are answered only as private chats are and the
+// person has no private chat, a group of two was already turned away before
+// the model was asked (see isPrivateInDisguise). It asks Telegram nothing,
+// as a count on every group turn would cost more than the read it saves.
+func (s *Service) othersMustRead(in incoming) bool {
+	if !in.group || s.opts.MinGroupMembers <= 2 {
+		return false
+	}
+	return (s.opts.PrivateChats == "owners" || s.opts.PrivateChats == "off") && !s.answersPrivately(in.msg.From)
 }
 
 // MinGroupMembers (in Options) is the smallest group answered as a group,

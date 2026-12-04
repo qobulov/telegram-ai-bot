@@ -55,6 +55,8 @@ type ChatLog interface {
 	GroupContextSince(ctx context.Context, chatID int64, since time.Time, limit int) ([]storage.GroupMessage, error)
 	// AuthorMessageCount counts a member's logged messages, up to limit.
 	AuthorMessageCount(ctx context.Context, chatID, authorID int64, limit int) (int, error)
+	// AuthorTextsSince returns a member's newest logged texts, newest first.
+	AuthorTextsSince(ctx context.Context, chatID, authorID int64, since time.Time, limit int) ([]string, error)
 }
 
 // ambient keeps the log of each group, so the bot can follow the

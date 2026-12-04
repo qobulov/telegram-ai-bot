@@ -984,6 +984,8 @@ func TestPersonaCoversWhatWentWrongInTheGroup(t *testing.T) {
 		"says you are rude",
 		"Do not start a reply the way your recent replies started",
 		"Never open or end a reply with the person's name out of habit",
+		"Most replies use no name at all",
+		"do not open replies with it out of habit",
 		"Banter stays under about 15 words",
 		"A plain question gets a plain answer first, even in the middle of an argument",
 		"If you are not sure of a date, a number or a fact, do not give one",

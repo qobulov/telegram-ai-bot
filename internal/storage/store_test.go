@@ -91,7 +91,7 @@ func mustSave(t *testing.T, store *Store, userID, updateID int64, msgs []ai.Mess
 
 func mustHistory(t *testing.T, store *Store, userID int64, limit int) []ai.Message {
 	t.Helper()
-	history, err := store.History(context.Background(), private(userID), limit)
+	history, _, err := store.History(context.Background(), private(userID), limit)
 	if err != nil {
 		t.Fatalf("History: %v", err)
 	}
@@ -177,6 +177,31 @@ func TestHistoryReturnsNewestMessagesOldestFirst(t *testing.T) {
 		if got[i].Content != content {
 			t.Errorf("history[%d] = %q, want %q", i, got[i].Content, content)
 		}
+	}
+}
+
+func TestHistoryTellsWhenEachMessageWasSaved(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	mustSave(t, store, alice, 1, turn("q1", "a1"))
+	mustSave(t, store, alice, 2, turn("q2", "a2"))
+	// The first turn was three days before the second.
+	if _, err := store.pool.Exec(ctx, `UPDATE messages SET created_at = created_at - interval '3 days' WHERE update_id = 1 OR content = 'a1'`); err != nil {
+		t.Fatalf("age the first turn: %v", err)
+	}
+
+	history, saved, err := store.History(ctx, private(alice), 20)
+	if err != nil {
+		t.Fatalf("History: %v", err)
+	}
+	if len(history) != 4 || len(saved) != len(history) {
+		t.Fatalf("history = %+v, saved = %v", history, saved)
+	}
+	if !saved[0].Equal(saved[1]) || !saved[2].Equal(saved[3]) {
+		t.Errorf("a turn's messages were saved at different times: %v", saved)
+	}
+	if gap := saved[2].Sub(saved[1]); gap < 71*time.Hour || gap > 73*time.Hour {
+		t.Errorf("gap between the turns = %v, want about 72h", gap)
 	}
 }
 
@@ -393,7 +418,7 @@ func saveIn(t *testing.T, store *Store, scope Scope, updateID int64, msgs []ai.M
 
 func historyIn(t *testing.T, store *Store, scope Scope) []ai.Message {
 	t.Helper()
-	history, err := store.History(context.Background(), scope, 20)
+	history, _, err := store.History(context.Background(), scope, 20)
 	if err != nil {
 		t.Fatalf("History: %v", err)
 	}

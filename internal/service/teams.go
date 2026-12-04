@@ -91,6 +91,10 @@ func (s *Service) pressedTeams(q *telegram.CallbackQuery) {
 	ctx, cancel := context.WithTimeout(context.Background(), sendTimeout)
 	defer cancel()
 	action, token, _ := strings.Cut(strings.TrimPrefix(q.Data, teamsData), ":")
+	// Whether the presser is an admin is asked of Telegram before the lobby
+	// is locked, so a slow getChatMember never holds the row lock and the
+	// connection while it waits; it costs one call when the opener splits.
+	admin := action == "s" && !s.isOwner(q.From) && s.adminPressed(ctx, q)
 	var lobby teamLobby
 	err := s.opts.Teams.ChangeTeamLobby(ctx, q.Message.Chat.ID, func(state []byte) ([]byte, error) {
 		if err := json.Unmarshal(state, &lobby); err != nil {
@@ -99,7 +103,7 @@ func (s *Service) pressedTeams(q *telegram.CallbackQuery) {
 		if lobby.Token == "" || lobby.Token != token {
 			return nil, errTeamsRefused{textTeamsClosed.inLanguage(appLanguage(q.From))}
 		}
-		if reason := s.teamsPress(ctx, q, &lobby, action); reason != "" {
+		if reason := s.teamsPress(q, &lobby, action, admin); reason != "" {
 			return nil, errTeamsRefused{reason}
 		}
 		return json.Marshal(lobby)
@@ -126,8 +130,9 @@ func (s *Service) answerTeams(ctx context.Context, q *telegram.CallbackQuery, re
 	}
 }
 
-// teamsPress changes the lobby as action asks, or says why it may not.
-func (s *Service) teamsPress(ctx context.Context, q *telegram.CallbackQuery, lobby *teamLobby, action string) string {
+// teamsPress changes the lobby as action asks, or says why it may not;
+// admin tells whether the presser is one of the group's admins.
+func (s *Service) teamsPress(q *telegram.CallbackQuery, lobby *teamLobby, action string, admin bool) string {
 	lang := appLanguage(q.From)
 	in := slices.IndexFunc(lobby.Players, func(p teamPlayer) bool { return p.ID == q.From.ID })
 	switch action {
@@ -147,7 +152,7 @@ func (s *Service) teamsPress(ctx context.Context, q *telegram.CallbackQuery, lob
 		lobby.Players = slices.Delete(lobby.Players, in, in+1)
 		lobby.unsplit()
 	case "s":
-		if q.From.ID != lobby.Owner && !s.isOwner(q.From) && !s.adminPressed(ctx, q) {
+		if q.From.ID != lobby.Owner && !s.isOwner(q.From) && !admin {
 			return textTeamsOwnerOnly.inLanguage(lang)
 		}
 		if len(lobby.Players) < 2*teamSize {

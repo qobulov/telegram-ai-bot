@@ -64,12 +64,32 @@ func ship(ctx context.Context, opts MemberInfoOptions, avatars *avatarDescriptio
 		location = time.UTC
 	}
 	today := time.Now().In(location)
+	first, second := shipBoth(ctx, opts, avatars, caller.ChatID, a, b, today)
 	return map[string]any{
 		"percent": shipPercent(a, b, today),
-		"first":   shipFacts(ctx, opts, avatars, caller.ChatID, a, today),
-		"second":  shipFacts(ctx, opts, avatars, caller.ChatID, b, today),
+		"first":   first,
+		"second":  second,
 		"note":    shipNote,
 	}, nil
+}
+
+// shipBoth are the facts of the two members, gathered at the same time:
+// looking at each one's photo takes seconds, and the turn waited for one
+// look after the other.
+func shipBoth(ctx context.Context, opts MemberInfoOptions, avatars *avatarDescriptions, chatID, a, b int64, today time.Time) (map[string]any, map[string]any) {
+	second := make(chan map[string]any, 1)
+	go func() {
+		// The registry turns a tool's panic into an error only on the
+		// tool's own goroutine; one here would stop the bot instead.
+		defer func() {
+			if recover() != nil {
+				second <- map[string]any{}
+			}
+		}()
+		second <- shipFacts(ctx, opts, avatars, chatID, b, today)
+	}()
+	first := shipFacts(ctx, opts, avatars, chatID, a, today)
+	return first, <-second
 }
 
 // shipPair is the two members to match: two tagged, else one tagged or

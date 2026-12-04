@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"telegram-ai-bot/internal/ai"
 	"telegram-ai-bot/internal/storage"
@@ -22,7 +23,11 @@ func request(updateID int64, text string) Request {
 
 // memoryStore is an in-memory Store keyed by conversation scope.
 type memoryStore struct {
-	history   map[storage.Scope][]ai.Message
+	history map[storage.Scope][]ai.Message
+	// saved, when set for a scope, is when each of its messages was saved.
+	// Left unset, History gives no times, and the history is replayed as
+	// it is.
+	saved     map[storage.Scope][]time.Time
 	processed map[int64]bool
 	turns     []storage.Turn
 	saveErr   error
@@ -33,12 +38,15 @@ func newMemoryStore() *memoryStore {
 	return &memoryStore{history: map[storage.Scope][]ai.Message{}, processed: map[int64]bool{}}
 }
 
-func (s *memoryStore) History(_ context.Context, scope storage.Scope, limit int) ([]ai.Message, error) {
-	all := s.history[scope]
+func (s *memoryStore) History(_ context.Context, scope storage.Scope, limit int) ([]ai.Message, []time.Time, error) {
+	all, saved := s.history[scope], s.saved[scope]
 	if len(all) > limit {
 		all = all[len(all)-limit:]
 	}
-	return append([]ai.Message(nil), all...), nil
+	if len(saved) > limit {
+		saved = saved[len(saved)-limit:]
+	}
+	return append([]ai.Message(nil), all...), append([]time.Time(nil), saved...), nil
 }
 
 func (s *memoryStore) SaveTurn(_ context.Context, turn storage.Turn) (int64, error) {
@@ -49,6 +57,12 @@ func (s *memoryStore) SaveTurn(_ context.Context, turn storage.Turn) (int64, err
 	s.turns = append(s.turns, turn)
 	s.processed[turn.UpdateID] = true
 	s.history[turn.Scope] = append(s.history[turn.Scope], turn.Messages...)
+	if saved, ok := s.saved[turn.Scope]; ok {
+		for range turn.Messages {
+			saved = append(saved, time.Now())
+		}
+		s.saved[turn.Scope] = saved
+	}
 	return int64(9000 + s.saves), nil
 }
 

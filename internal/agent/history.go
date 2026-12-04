@@ -1,6 +1,8 @@
 package agent
 
 import (
+	"fmt"
+	"time"
 	"unicode/utf8"
 
 	"telegram-ai-bot/internal/ai"
@@ -93,4 +95,67 @@ func cutResult(msg ai.Message) ai.Message {
 	}
 	msg.Content = string([]rune(msg.Content)[:maxHistoryResultRunes]) + cutResultNote
 	return msg
+}
+
+// quietGap is the silence after which the model is told how much time
+// passed: replayed as it is, a history days old reads as a moment ago, and
+// the model took a bare "Hmm" or "250" for an answer to a question asked
+// the day before.
+const quietGap = 6 * time.Hour
+
+// markGaps puts "[2 days later]" in front of the first user message after a
+// silence of quietGap or more between two stored messages. The gap is taken
+// from the saved times alone, never from the clock, so that a turn's history
+// reads the same in every later turn and the beginning of the prompt stays
+// cached. saved gives when each message was saved, at the same index; when
+// it does not match history, history is returned as it is. Only the copy
+// sent to the model is marked: what is stored keeps the plain text.
+func markGaps(history []ai.Message, saved []time.Time) []ai.Message {
+	if len(saved) != len(history) {
+		return history
+	}
+	marked := append([]ai.Message(nil), history...)
+	var quietSince time.Time
+	for i := 1; i < len(marked); i++ {
+		if quietSince.IsZero() && saved[i].Sub(saved[i-1]) >= quietGap {
+			quietSince = saved[i-1]
+		}
+		if quietSince.IsZero() || marked[i].Role != ai.RoleUser {
+			continue
+		}
+		marked[i].Content = "[" + timeSpan(saved[i].Sub(quietSince)) + " later]\n" + marked[i].Content
+		quietSince = time.Time{}
+	}
+	return marked
+}
+
+// withLastExchange adds to a private chat's context how long ago the last
+// stored message was, when it was quietGap or more before now. The context
+// is sent with this turn only and is never cached, so the clock may be read
+// here. The note goes in front: the context ends with the language to
+// answer in, which has to come right before the message, as the model
+// drifted into the chat's language otherwise, and an English note after it
+// pulled short reopeners towards English.
+func withLastExchange(turnContext string, saved []time.Time, now time.Time) string {
+	if len(saved) == 0 || saved[len(saved)-1].IsZero() {
+		return turnContext
+	}
+	quiet := now.Sub(saved[len(saved)-1])
+	if quiet < quietGap {
+		return turnContext
+	}
+	note := "[Your last exchange here was " + timeSpan(quiet) + " ago; treat this message as new unless it clearly continues it.]"
+	if turnContext == "" {
+		return note
+	}
+	return note + "\n\n" + turnContext
+}
+
+// timeSpan says a span of quietGap or more in whole hours under two days,
+// in whole days from there.
+func timeSpan(d time.Duration) string {
+	if d < 48*time.Hour {
+		return fmt.Sprintf("%d hours", int(d/time.Hour))
+	}
+	return fmt.Sprintf("%d days", int(d/(24*time.Hour)))
 }

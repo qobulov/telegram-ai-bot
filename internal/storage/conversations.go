@@ -62,13 +62,17 @@ type Turn struct {
 // the prompt begins the same way for several turns in a row and the
 // provider can answer its beginning from its cache, which is faster and
 // cheaper. A small limit is kept exactly.
-func (s *Store) History(ctx context.Context, scope Scope, limit int) ([]ai.Message, error) {
+//
+// The second slice gives when each message was saved, at the same index.
+// It is kept apart from the messages, which are sent to the provider as
+// they are, so that the agent can tell the model how old the history is.
+func (s *Store) History(ctx context.Context, scope Scope, limit int) ([]ai.Message, []time.Time, error) {
 	step := max(limit/2, 1)
 	fewest := max(limit-step/2, 1)
 	rows, err := s.pool.Query(ctx, `
-		SELECT role, content, tool_calls, tool_call_id
+		SELECT role, content, tool_calls, tool_call_id, created_at
 		FROM (
-			SELECT m.id, m.role, m.content, m.tool_calls, m.tool_call_id,
+			SELECT m.id, m.role, m.content, m.tool_calls, m.tool_call_id, m.created_at,
 			       row_number() OVER (ORDER BY m.id) AS n, count(*) OVER () AS total
 			FROM messages m
 			JOIN conversations c ON c.id = m.conversation_id
@@ -77,34 +81,47 @@ func (s *Store) History(ctx context.Context, scope Scope, limit int) ([]ai.Messa
 		WHERE n > greatest(total - $3, 0) / $4 * $4
 		ORDER BY id`, scope.ChatID, nonZero(scope.UserID), fewest, step)
 	if err != nil {
-		return nil, fmt.Errorf("storage: load history: %w", err)
+		return nil, nil, fmt.Errorf("storage: load history: %w", err)
 	}
-	history, err := pgx.CollectRows(rows, scanMessage)
+	stored, err := pgx.CollectRows(rows, scanStoredMessage)
 	if err != nil {
-		return nil, fmt.Errorf("storage: load history: %w", err)
+		return nil, nil, fmt.Errorf("storage: load history: %w", err)
 	}
-	return history, nil
+	history := make([]ai.Message, len(stored))
+	saved := make([]time.Time, len(stored))
+	for i, row := range stored {
+		history[i], saved[i] = row.msg, row.at
+	}
+	return history, saved, nil
 }
 
-func scanMessage(row pgx.CollectableRow) (ai.Message, error) {
+// storedMessage is one row of a conversation: the message and when it was
+// saved.
+type storedMessage struct {
+	msg ai.Message
+	at  time.Time
+}
+
+func scanStoredMessage(row pgx.CollectableRow) (storedMessage, error) {
 	var (
-		msg        ai.Message
+		stored     storedMessage
 		toolCalls  []byte
 		toolCallID *string
 	)
-	if err := row.Scan(&msg.Role, &msg.Content, &toolCalls, &toolCallID); err != nil {
-		return ai.Message{}, err
+	msg := &stored.msg
+	if err := row.Scan(&msg.Role, &msg.Content, &toolCalls, &toolCallID, &stored.at); err != nil {
+		return storedMessage{}, err
 	}
 	if toolCallID != nil {
 		msg.ToolCallID = *toolCallID
 	}
 	if toolCalls == nil {
-		return msg, nil
+		return stored, nil
 	}
 	if err := json.Unmarshal(toolCalls, &msg.ToolCalls); err != nil {
-		return ai.Message{}, fmt.Errorf("decode stored tool calls: %w", err)
+		return storedMessage{}, fmt.Errorf("decode stored tool calls: %w", err)
 	}
-	return msg, nil
+	return stored, nil
 }
 
 // SaveTurn stores one complete turn in a single statement, so the history

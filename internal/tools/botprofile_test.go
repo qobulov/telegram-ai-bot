@@ -9,6 +9,7 @@ import (
 	"image/color"
 	"image/png"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -28,10 +29,11 @@ func (f *fakeBotAccount) Photo(context.Context) ([]byte, string, bool, error) {
 	return f.avatar, "photo-1", f.avatar != nil, nil
 }
 
-type fakeEyes struct{ looked int }
+// fakeEyes counts its looks atomically, as ship looks at two photos at once.
+type fakeEyes struct{ looked atomic.Int32 }
 
 func (f *fakeEyes) Complete(_ context.Context, req ai.Request) (ai.Message, error) {
-	f.looked++
+	f.looked.Add(1)
 	if len(req.Messages) != 1 || len(req.Messages[0].Parts) != 1 {
 		return ai.Message{}, errors.New("no picture")
 	}
@@ -92,8 +94,8 @@ func TestBotProfileSaysWhatThePhotoShows(t *testing.T) {
 			t.Fatalf("show = %+v", env)
 		}
 	}
-	if eyes.looked != 1 {
-		t.Errorf("the photo was looked at %d times, want once", eyes.looked)
+	if eyes.looked.Load() != 1 {
+		t.Errorf("the photo was looked at %d times, want once", eyes.looked.Load())
 	}
 
 	account.avatar = nil

@@ -124,6 +124,31 @@ func TestAuthorMessageCountStopsAtTheLimit(t *testing.T) {
 	}
 }
 
+// A name call reads one member's newest texts in one group, newest first,
+// up to its limit and no older than since.
+func TestAuthorTextsSince(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	for i, m := range []GroupMessage{
+		{ChatID: -1, MessageID: 20, AuthorID: 7, AuthorName: "Sam", Text: "birinchi"},
+		{ChatID: -1, MessageID: 21, AuthorID: 8, AuthorName: "Ann", Text: "boshqa odam"},
+		{ChatID: -2, MessageID: 22, AuthorID: 7, AuthorName: "Sam", Text: "boshqa guruh"},
+		{ChatID: -1, MessageID: 23, AuthorID: 7, AuthorName: "Sam", Text: "ikkinchi"},
+		{ChatID: -1, MessageID: 24, AuthorID: 7, AuthorName: "Sam", Text: "uchinchi"},
+	} {
+		if err := store.AppendGroupMessage(ctx, m); err != nil {
+			t.Fatalf("message %d: %v", i, err)
+		}
+	}
+	texts, err := store.AuthorTextsSince(ctx, -1, 7, time.Now().Add(-time.Hour), 2)
+	if err != nil || !slices.Equal(texts, []string{"uchinchi", "ikkinchi"}) {
+		t.Errorf("texts = %q %v, want the newest two, newest first", texts, err)
+	}
+	if texts, _ := store.AuthorTextsSince(ctx, -1, 7, time.Now().Add(time.Hour), 5); len(texts) != 0 {
+		t.Errorf("texts since a later time = %q, want none", texts)
+	}
+}
+
 // A message the swear guard caught is known in every version; another
 // message, or another kind of action on it, is not.
 func TestSwornInFindsACaughtMessage(t *testing.T) {

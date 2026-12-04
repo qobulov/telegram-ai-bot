@@ -3,9 +3,12 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"telegram-ai-bot/internal/ai"
 	"telegram-ai-bot/internal/storage"
 )
 
@@ -54,5 +57,40 @@ func TestShip(t *testing.T) {
 	twice := WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Human: true, Mentions: []Mention{{UserID: otherID}, {UserID: otherID}}}, &Sink{})
 	if _, err := tool.Run(twice, json.RawMessage(`{}`)); err == nil {
 		t.Error("one member matched with themselves")
+	}
+}
+
+// pairedEyes answers a look only once a second look has begun, or after
+// two seconds, so ship is quick only if it looks at both photos at once.
+type pairedEyes struct {
+	looks *atomic.Int32
+	both  chan struct{}
+}
+
+func (e pairedEyes) Complete(_ context.Context, _ ai.Request) (ai.Message, error) {
+	if e.looks.Add(1) == 2 {
+		close(e.both)
+	}
+	select {
+	case <-e.both:
+	case <-time.After(2 * time.Second):
+	}
+	return ai.Message{Content: "A cat."}, nil
+}
+
+func TestShipLooksAtBothPhotosAtOnce(t *testing.T) {
+	tool := ShipTool(MemberInfoOptions{Store: fakeMemberInfo{}, Telegram: fakeGroupInfo{},
+		Tokens: func(p storage.CardPlayer, _ time.Time) int { return p.Tokens },
+		Photo: func(_ context.Context, id int64) ([]byte, string, bool, error) {
+			return []byte("JPEG"), fmt.Sprint("photo", id), true, nil
+		},
+		Eyes: pairedEyes{looks: &atomic.Int32{}, both: make(chan struct{})}})
+	replied := WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Human: true, Target: &Target{UserID: 3}}, &Sink{})
+	start := time.Now()
+	if _, err := tool.Run(replied, json.RawMessage(`{}`)); err != nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(start); took > time.Second {
+		t.Errorf("ship took %v: the photos were looked at one after the other", took)
 	}
 }

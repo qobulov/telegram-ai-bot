@@ -54,20 +54,20 @@ func farosatPage(cfg config.Config) string {
 // NewFarosat builds the Farosat Mini App's API: a member's farosat in a
 // group, the galaxies it opens and the invoices for its packs.
 func NewFarosat(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Endpoint, error) {
+	return onOwnStore(ctx, cfg, logger, NewFarosatOn)
+}
+
+// NewFarosatOn is NewFarosat on a store the caller keeps open.
+func NewFarosatOn(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (*Endpoint, error) {
 	if cfg.WebAppURL == "" {
 		return nil, errNoPages
 	}
-	store, err := storage.Open(ctx, cfg.DatabaseURL)
-	if err != nil {
-		return nil, err
-	}
 	if err := store.CheckSchema(ctx); err != nil {
-		store.Close()
 		return nil, err
 	}
 	client := telegram.NewClient(telegram.Options{Token: cfg.TelegramToken, BaseURL: cfg.TelegramAPIURL, Logger: logger})
 	handler := farosat.NewHandler(farosat.Options{BotToken: cfg.TelegramToken, Store: store, Invoices: client, Visits: newVisits(store, logger), Logger: logger})
-	return &Endpoint{Handler: handler, Close: store.Close}, nil
+	return &Endpoint{Handler: handler, Close: leaveStore}, nil
 }
 
 // kassaPage is the Kassa Mini App's page, "" when WEBAPP_URL is not set.
@@ -81,19 +81,19 @@ func kassaPage(cfg config.Config) string {
 // NewKassa builds the Kassa Mini App's API: each user's cash book, kept in
 // the database.
 func NewKassa(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Endpoint, error) {
+	return onOwnStore(ctx, cfg, logger, NewKassaOn)
+}
+
+// NewKassaOn is NewKassa on a store the caller keeps open.
+func NewKassaOn(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (*Endpoint, error) {
 	if cfg.WebAppURL == "" {
 		return nil, errNoPages
 	}
-	store, err := storage.Open(ctx, cfg.DatabaseURL)
-	if err != nil {
-		return nil, err
-	}
 	if err := store.CheckSchema(ctx); err != nil {
-		store.Close()
 		return nil, err
 	}
 	handler := kassa.NewHandler(kassa.Options{BotToken: cfg.TelegramToken, Store: store, Sessions: newGame(cfg), Visits: newVisits(store, logger), Logger: logger})
-	return &Endpoint{Handler: handler, Close: store.Close}, nil
+	return &Endpoint{Handler: handler, Close: leaveStore}, nil
 }
 
 // cardsPage is the Kartalar Mini App's page, "" when WEBAPP_URL is not set.
@@ -107,15 +107,15 @@ func cardsPage(cfg config.Config) string {
 // NewCards builds the Kartalar Mini App's API: the player's collection,
 // draws and the table, kept in the database.
 func NewCards(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Endpoint, error) {
+	return onOwnStore(ctx, cfg, logger, NewCardsOn)
+}
+
+// NewCardsOn is NewCards on a store the caller keeps open.
+func NewCardsOn(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (*Endpoint, error) {
 	if cfg.WebAppURL == "" {
 		return nil, errNoPages
 	}
-	store, err := storage.Open(ctx, cfg.DatabaseURL)
-	if err != nil {
-		return nil, err
-	}
 	if err := store.CheckSchema(ctx); err != nil {
-		store.Close()
 		return nil, err
 	}
 	client := telegram.NewClient(telegram.Options{Token: cfg.TelegramToken, BaseURL: cfg.TelegramAPIURL, Logger: logger})
@@ -125,7 +125,7 @@ func NewCards(ctx context.Context, cfg config.Config, logger *slog.Logger) (*End
 	}
 	handler := cards.NewHandler(cards.Options{BotToken: cfg.TelegramToken, Store: store, Logger: logger, Notify: notify, Invoices: client,
 		Unlimited: func(userID int64) bool { return cfg.OwnerIDs[userID] }, Visits: newVisits(store, logger)})
-	return &Endpoint{Handler: handler, Close: store.Close}, nil
+	return &Endpoint{Handler: handler, Close: leaveStore}, nil
 }
 
 // mePage is the profile page, "" when WEBAPP_URL is not set.
@@ -185,8 +185,43 @@ func SetMenuApp(ctx context.Context, setter MenuAppSetter, cfg config.Config, lo
 // Endpoint is one of the pages' API functions.
 type Endpoint struct {
 	Handler http.Handler
-	// Close releases what the endpoint holds.
+	// Close releases what the endpoint holds. Built on a store it was
+	// given, it holds nothing to release: the store is its caller's.
 	Close func()
+}
+
+// leaveStore is the Close of what is built on a store it was given. A
+// serverless instance gives every handler it builds its one store, and
+// closes a handler a minute after the owners' settings replace it, while
+// the new one still uses the store.
+func leaveStore() {}
+
+// onOwnStore builds a page's endpoint on a store of its own, which the
+// endpoint's Close closes. Without WEBAPP_URL it refuses before it
+// connects.
+func onOwnStore(ctx context.Context, cfg config.Config, logger *slog.Logger, build func(context.Context, config.Config, *storage.Store, *slog.Logger) (*Endpoint, error)) (*Endpoint, error) {
+	if cfg.WebAppURL == "" {
+		return nil, errNoPages
+	}
+	store, err := storage.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return nil, err
+	}
+	endpoint, err := build(ctx, cfg, store, logger)
+	if err != nil {
+		store.Close()
+		return nil, err
+	}
+	endpoint.Close = closeBoth(endpoint.Close, store.Close)
+	return endpoint, nil
+}
+
+// closeBoth closes first, then second.
+func closeBoth(first, second func()) func() {
+	return func() {
+		first()
+		second()
+	}
 }
 
 // errNoPages is why the pages' functions do not start without WEBAPP_URL:
@@ -196,22 +231,14 @@ var errNoPages = errors.New("WEBAPP_URL is required for the dashboard and the ga
 // NewStats builds the dashboard's API: it checks the schema and asks
 // Telegram who the bot is, whose own messages are not counted.
 func NewStats(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Endpoint, error) {
+	return onOwnStore(ctx, cfg, logger, NewStatsOn)
+}
+
+// NewStatsOn is NewStats on a store the caller keeps open.
+func NewStatsOn(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (*Endpoint, error) {
 	if cfg.WebAppURL == "" {
 		return nil, errNoPages
 	}
-	store, err := storage.Open(ctx, cfg.DatabaseURL)
-	if err != nil {
-		return nil, err
-	}
-	handler, err := newStats(ctx, cfg, store, logger)
-	if err != nil {
-		store.Close()
-		return nil, err
-	}
-	return &Endpoint{Handler: handler, Close: store.Close}, nil
-}
-
-func newStats(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (http.Handler, error) {
 	if err := store.CheckSchema(ctx); err != nil {
 		return nil, err
 	}
@@ -219,7 +246,7 @@ func newStats(ctx context.Context, cfg config.Config, store *storage.Store, logg
 	if err != nil {
 		return nil, err
 	}
-	return miniapp.NewHandler(miniapp.Options{
+	handler, err := miniapp.NewHandler(miniapp.Options{
 		BotToken: cfg.TelegramToken,
 		BotID:    bot.User.ID,
 		Store:    store,
@@ -229,26 +256,22 @@ func newStats(ctx context.Context, cfg config.Config, store *storage.Store, logg
 		Visits:   newVisits(store, logger),
 		Logger:   logger,
 	})
+	if err != nil {
+		return nil, err
+	}
+	return &Endpoint{Handler: handler, Close: leaveStore}, nil
 }
 
 // NewMe builds the profile page's API.
 func NewMe(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Endpoint, error) {
+	return onOwnStore(ctx, cfg, logger, NewMeOn)
+}
+
+// NewMeOn is NewMe on a store the caller keeps open.
+func NewMeOn(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (*Endpoint, error) {
 	if cfg.WebAppURL == "" {
 		return nil, errNoPages
 	}
-	store, err := storage.Open(ctx, cfg.DatabaseURL)
-	if err != nil {
-		return nil, err
-	}
-	handler, err := newMe(ctx, cfg, store, logger)
-	if err != nil {
-		store.Close()
-		return nil, err
-	}
-	return &Endpoint{Handler: handler, Close: store.Close}, nil
-}
-
-func newMe(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (http.Handler, error) {
 	if err := store.CheckSchema(ctx); err != nil {
 		return nil, err
 	}
@@ -260,7 +283,7 @@ func newMe(ctx context.Context, cfg config.Config, store *storage.Store, logger 
 		refresher := showcase.Refresher{Store: store, Reader: bot.Client, Now: time.Now, Logger: logger}
 		go refresher.Keep(context.Background(), showcaseEvery)
 	})
-	return miniapp.NewMeHandler(miniapp.MeOptions{
+	handler, err := miniapp.NewMeHandler(miniapp.MeOptions{
 		BotToken: cfg.TelegramToken,
 		Store:    store,
 		Telegram: bot.Client,
@@ -271,23 +294,27 @@ func newMe(ctx context.Context, cfg config.Config, store *storage.Store, logger 
 		Visits:   newVisits(store, logger),
 		Logger:   logger,
 	})
+	if err != nil {
+		return nil, err
+	}
+	return &Endpoint{Handler: handler, Close: leaveStore}, nil
 }
 
 // NewGame builds the games' API: Telegram keeps each game message's
 // scores, and the database each player's in each game and chat.
 func NewGame(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Endpoint, error) {
+	return onOwnStore(ctx, cfg, logger, NewGameOn)
+}
+
+// NewGameOn is NewGame on a store the caller keeps open.
+func NewGameOn(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (*Endpoint, error) {
 	if newGame(cfg) == nil {
 		return nil, errNoPages
 	}
-	store, err := storage.Open(ctx, cfg.DatabaseURL)
-	if err != nil {
-		return nil, err
-	}
 	if err := store.CheckSchema(ctx); err != nil {
-		store.Close()
 		return nil, err
 	}
-	return &Endpoint{Handler: gameHandler(cfg, store, logger), Close: store.Close}, nil
+	return &Endpoint{Handler: gameHandler(cfg, store, logger), Close: leaveStore}, nil
 }
 
 // gameHandler is the games' API for the pages WEBAPP_URL serves, recording
@@ -301,42 +328,42 @@ func gameHandler(cfg config.Config, store *storage.Store, logger *slog.Logger) h
 // database, opens its page with the sessions the game's Play presses get,
 // and sets scores and tells groups of their kills through Telegram.
 func NewRaid(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Endpoint, error) {
+	return onOwnStore(ctx, cfg, logger, NewRaidOn)
+}
+
+// NewRaidOn is NewRaid on a store the caller keeps open.
+func NewRaidOn(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (*Endpoint, error) {
 	sessions := newGame(cfg)
 	if sessions == nil {
 		return nil, errNoPages
 	}
-	store, err := storage.Open(ctx, cfg.DatabaseURL)
-	if err != nil {
-		return nil, err
-	}
 	if err := store.CheckSchema(ctx); err != nil {
-		store.Close()
 		return nil, err
 	}
 	client := telegram.NewClient(telegram.Options{Token: cfg.TelegramToken, BaseURL: cfg.TelegramAPIURL, Logger: logger})
 	handler := raid.NewHandler(raid.Options{Sessions: sessions, Store: store, Telegram: client, Visits: newVisits(store, logger), Logger: logger})
-	return &Endpoint{Handler: handler, Close: store.Close}, nil
+	return &Endpoint{Handler: handler, Close: leaveStore}, nil
 }
 
 // NewMafia builds Mafia's API: it keeps each group's game in the database,
 // opens its page with the sessions the game's Play presses get, tells the
 // group how the game goes and pays the winners in Dev jangi's coins.
 func NewMafia(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Endpoint, error) {
+	return onOwnStore(ctx, cfg, logger, NewMafiaOn)
+}
+
+// NewMafiaOn is NewMafia on a store the caller keeps open.
+func NewMafiaOn(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (*Endpoint, error) {
 	sessions := newGame(cfg)
 	if sessions == nil {
 		return nil, errNoPages
 	}
-	store, err := storage.Open(ctx, cfg.DatabaseURL)
-	if err != nil {
-		return nil, err
-	}
 	if err := store.CheckSchema(ctx); err != nil {
-		store.Close()
 		return nil, err
 	}
 	client := telegram.NewClient(telegram.Options{Token: cfg.TelegramToken, BaseURL: cfg.TelegramAPIURL, Logger: logger})
 	handler := mafia.NewHandler(mafia.Options{Sessions: sessions, Store: store, Telegram: client, Visits: newVisits(store, logger), Logger: logger})
-	return &Endpoint{Handler: handler, Close: store.Close}, nil
+	return &Endpoint{Handler: handler, Close: leaveStore}, nil
 }
 
 // newVisits records, into store, where users open the app it is given to

@@ -35,16 +35,21 @@ const (
 // request rather than remembered, so a briefly unreachable database does
 // not break the instance for good.
 type lazy struct {
-	name    string
-	build   func(ctx context.Context, cfg config.Config, logger *slog.Logger) (http.Handler, func(), error)
+	name string
+	// build makes the handler on store, which it must not close: close
+	// releases only what the handler holds besides it.
+	build   func(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (http.Handler, func(), error)
 	mu      sync.Mutex
 	handler http.Handler
 	close   func()
-	// settings reads the saved settings; version is theirs the handler was
-	// built with, last asked about at checked.
-	settings *storage.Store
-	version  string
-	checked  time.Time
+	// store is the instance's one database pool, opened with the first
+	// build and kept: the saved settings are read from it and every handler
+	// is built on it, so a handler retired after a change of settings
+	// leaves it to the next. version is the settings' the handler was built
+	// with, last asked about at checked.
+	store   *storage.Store
+	version string
+	checked time.Time
 }
 
 // inFlight counts this instance's requests being served; the last one to
@@ -82,15 +87,15 @@ func (l *lazy) ready() (http.Handler, error) {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: env.LogLevel}))
 	ctx, cancel := context.WithTimeout(context.Background(), setupTimeout)
 	defer cancel()
-	if l.settings == nil {
+	if l.store == nil {
 		store, err := storage.Open(ctx, env.DatabaseURL)
 		if err != nil {
 			return nil, err
 		}
-		l.settings = store
+		l.store = store
 	}
-	cfg, version := app.LoadSettings(ctx, env, os.Getenv, l.settings, logger)
-	handler, closeHandler, err := l.build(ctx, cfg, logger)
+	cfg, version := app.LoadSettings(ctx, env, os.Getenv, l.store, logger)
+	handler, closeHandler, err := l.build(ctx, cfg, l.store, logger)
 	if err != nil {
 		if l.handler != nil {
 			// The settings changed but the new build failed: the old one
@@ -112,18 +117,18 @@ func (l *lazy) ready() (http.Handler, error) {
 // settings are no longer the ones the handler was built with. When it
 // cannot tell, they did not.
 func (l *lazy) settingsChanged() bool {
-	if l.settings == nil || time.Since(l.checked) < settingsCheck {
+	if l.store == nil || time.Since(l.checked) < settingsCheck {
 		return false
 	}
 	l.checked = time.Now()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	version, err := l.settings.GlobalSettingsVersion(ctx)
+	version, err := l.store.GlobalSettingsVersion(ctx)
 	return err == nil && version != l.version
 }
 
-var webhook = &lazy{name: "webhook", build: func(ctx context.Context, cfg config.Config, logger *slog.Logger) (http.Handler, func(), error) {
-	hook, err := app.NewWebhook(ctx, cfg, logger)
+var webhook = &lazy{name: "webhook", build: func(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (http.Handler, func(), error) {
+	hook, err := app.NewWebhookOn(ctx, cfg, store, logger)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -131,72 +136,72 @@ var webhook = &lazy{name: "webhook", build: func(ctx context.Context, cfg config
 	return hook.Handler, hook.Close, nil
 }}
 
-var cleanup = &lazy{name: "cleanup", build: func(ctx context.Context, cfg config.Config, logger *slog.Logger) (http.Handler, func(), error) {
-	job, err := app.NewCleanup(ctx, cfg, logger)
+var cleanup = &lazy{name: "cleanup", build: func(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (http.Handler, func(), error) {
+	job, err := app.NewCleanupOn(cfg, store, logger)
 	if err != nil {
 		return nil, nil, err
 	}
 	return job.Handler, job.Close, nil
 }}
 
-var stats = &lazy{name: "stats", build: func(ctx context.Context, cfg config.Config, logger *slog.Logger) (http.Handler, func(), error) {
-	endpoint, err := app.NewStats(ctx, cfg, logger)
+var stats = &lazy{name: "stats", build: func(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (http.Handler, func(), error) {
+	endpoint, err := app.NewStatsOn(ctx, cfg, store, logger)
 	if err != nil {
 		return nil, nil, err
 	}
 	return endpoint.Handler, endpoint.Close, nil
 }}
 
-var me = &lazy{name: "me", build: func(ctx context.Context, cfg config.Config, logger *slog.Logger) (http.Handler, func(), error) {
-	endpoint, err := app.NewMe(ctx, cfg, logger)
+var me = &lazy{name: "me", build: func(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (http.Handler, func(), error) {
+	endpoint, err := app.NewMeOn(ctx, cfg, store, logger)
 	if err != nil {
 		return nil, nil, err
 	}
 	return endpoint.Handler, endpoint.Close, nil
 }}
 
-var cardApps = &lazy{name: "cards", build: func(ctx context.Context, cfg config.Config, logger *slog.Logger) (http.Handler, func(), error) {
-	endpoint, err := app.NewCards(ctx, cfg, logger)
+var cardApps = &lazy{name: "cards", build: func(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (http.Handler, func(), error) {
+	endpoint, err := app.NewCardsOn(ctx, cfg, store, logger)
 	if err != nil {
 		return nil, nil, err
 	}
 	return endpoint.Handler, endpoint.Close, nil
 }}
 
-var games = &lazy{name: "game", build: func(ctx context.Context, cfg config.Config, logger *slog.Logger) (http.Handler, func(), error) {
-	endpoint, err := app.NewGame(ctx, cfg, logger)
+var games = &lazy{name: "game", build: func(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (http.Handler, func(), error) {
+	endpoint, err := app.NewGameOn(ctx, cfg, store, logger)
 	if err != nil {
 		return nil, nil, err
 	}
 	return endpoint.Handler, endpoint.Close, nil
 }}
 
-var raids = &lazy{name: "raid", build: func(ctx context.Context, cfg config.Config, logger *slog.Logger) (http.Handler, func(), error) {
-	endpoint, err := app.NewRaid(ctx, cfg, logger)
+var raids = &lazy{name: "raid", build: func(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (http.Handler, func(), error) {
+	endpoint, err := app.NewRaidOn(ctx, cfg, store, logger)
 	if err != nil {
 		return nil, nil, err
 	}
 	return endpoint.Handler, endpoint.Close, nil
 }}
 
-var mafias = &lazy{name: "mafia", build: func(ctx context.Context, cfg config.Config, logger *slog.Logger) (http.Handler, func(), error) {
-	endpoint, err := app.NewMafia(ctx, cfg, logger)
+var mafias = &lazy{name: "mafia", build: func(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (http.Handler, func(), error) {
+	endpoint, err := app.NewMafiaOn(ctx, cfg, store, logger)
 	if err != nil {
 		return nil, nil, err
 	}
 	return endpoint.Handler, endpoint.Close, nil
 }}
 
-var kassas = &lazy{name: "kassa", build: func(ctx context.Context, cfg config.Config, logger *slog.Logger) (http.Handler, func(), error) {
-	endpoint, err := app.NewKassa(ctx, cfg, logger)
+var kassas = &lazy{name: "kassa", build: func(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (http.Handler, func(), error) {
+	endpoint, err := app.NewKassaOn(ctx, cfg, store, logger)
 	if err != nil {
 		return nil, nil, err
 	}
 	return endpoint.Handler, endpoint.Close, nil
 }}
 
-var farosats = &lazy{name: "farosat", build: func(ctx context.Context, cfg config.Config, logger *slog.Logger) (http.Handler, func(), error) {
-	endpoint, err := app.NewFarosat(ctx, cfg, logger)
+var farosats = &lazy{name: "farosat", build: func(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (http.Handler, func(), error) {
+	endpoint, err := app.NewFarosatOn(ctx, cfg, store, logger)
 	if err != nil {
 		return nil, nil, err
 	}

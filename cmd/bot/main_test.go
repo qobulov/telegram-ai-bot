@@ -216,7 +216,7 @@ func (env *e2e) waitForSend(t *testing.T) map[string]any {
 
 func (env *e2e) history(t *testing.T, scope storage.Scope) []ai.Message {
 	t.Helper()
-	history, err := env.store.History(context.Background(), scope, 20)
+	history, _, err := env.store.History(context.Background(), scope, 20)
 	if err != nil {
 		t.Fatal(err)
 	}

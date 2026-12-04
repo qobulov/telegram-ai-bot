@@ -191,6 +191,51 @@ func TestCardOpensOnlyInTheApp(t *testing.T) {
 	}
 }
 
+// A card word alone in a private chat, as people send it, typos and spacing
+// included, gets the app's button without a model turn. In a group the same
+// words are talk for the model, and so is a word that only looks like one.
+func TestCardWordsOpenTheAppInAPrivateChat(t *testing.T) {
+	words := []string{
+		"card", "Cards", "carf", "csrd", " karta ", "kartalar", "Karta  olish", "kartochka", "top kart",
+		"карта", "карт", "Карты", "карточки", "получить   карту", "anime card", "Anime Cards", "карты аниме",
+	}
+	for _, word := range words {
+		f := newFixture()
+		f.opts.Cards = newFakeCards("")
+		f.opts.CardsURL = "https://example.test/kartalar/"
+		sent := f.run(textFrom(userID, word))
+		if len(sent) != 1 || !isCardsAppText(sent[0].text) || len(f.replier.recorded()) != 0 {
+			t.Errorf("%q in a private chat: sent %+v, model asked %d times; want the app's button only", word, sent, len(f.replier.recorded()))
+			continue
+		}
+		if b := sent[0].buttons; len(b) != 1 || len(b[0]) != 1 || b[0][0].WebApp == nil {
+			t.Errorf("%q in a private chat: buttons %+v, want the Mini App's", word, b)
+		}
+
+		f = newFixture()
+		f.opts.Cards = newFakeCards("")
+		f.opts.CardsURL = "https://example.test/kartalar/"
+		f.run(inGroup(replyingTo(groupMessage(word), botID, "salom")))
+		if len(f.replier.recorded()) != 1 {
+			t.Errorf("%q in a group: model asked %d times, want once", word, len(f.replier.recorded()))
+		}
+	}
+	for _, text := range []string{"car", "cart", "karta kerak emas, salom"} {
+		f := newFixture()
+		f.opts.Cards = newFakeCards("")
+		f.opts.CardsURL = "https://example.test/kartalar/"
+		if f.run(textFrom(userID, text)); len(f.replier.recorded()) != 1 {
+			t.Errorf("%q in a private chat: model asked %d times, want once", text, len(f.replier.recorded()))
+		}
+	}
+}
+
+// isCardsAppText reports textCardsApp in any of its languages, which follow
+// the words sent.
+func isCardsAppText(text string) bool {
+	return text == textCardsApp.uz || text == textCardsApp.ru || text == textCardsApp.en
+}
+
 func TestSpaced(t *testing.T) {
 	for n, want := range map[int64]string{0: "0", 950: "950", 1550: "1 550", 1234567: "1 234 567"} {
 		if got := spaced(n); got != want {

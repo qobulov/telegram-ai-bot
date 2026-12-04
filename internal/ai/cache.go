@@ -11,6 +11,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -38,6 +39,12 @@ const (
 	// cacheMinChars is the shortest prompt worth a cache: Gemini caches no
 	// fewer than 1024 tokens, and a short one saves too little.
 	cacheMinChars = 8000
+	// cacheListTimeout bounds asking Gemini for the caches already made,
+	// which a turn without a cache of its own waits for.
+	cacheListTimeout = 2 * time.Second
+	// cacheListFor is how long that list is used before it is asked for
+	// again, so a busy instance asks at most once a minute.
+	cacheListFor = time.Minute
 )
 
 // promptCache keeps the caches made, by the hash of model, system prompt
@@ -51,6 +58,10 @@ type promptCache struct {
 
 	mu      sync.Mutex
 	entries map[string]*cacheEntry
+	// listed is the caches Gemini last listed, at listedAt; nil when the
+	// list could not be had.
+	listed   []listedCache
+	listedAt time.Time
 }
 
 type cacheEntry struct {
@@ -58,6 +69,15 @@ type cacheEntry struct {
 	expires  time.Time // when name stops being used
 	lastSeen time.Time
 	failed   time.Time // when a failure stops holding it back
+}
+
+// listedCache is a cache as Gemini lists it. DisplayName is the cacheKey
+// it was made for, so a cache another instance made is found by it.
+type listedCache struct {
+	Name        string    `json:"name"`
+	Model       string    `json:"model"`
+	DisplayName string    `json:"displayName"`
+	ExpireTime  time.Time `json:"expireTime"`
 }
 
 // newPromptCache is a cache for a Gemini OpenAI-compatible base URL, nil
@@ -79,8 +99,11 @@ func cacheKey(model, system string, tools []ToolDefinition) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// name is the cache to use for system and tools with model, making it when
-// the prompt was asked for within cacheWarmup; "" to send it uncached.
+// name is the cache to use for system and tools with model: this instance's
+// own, else one another instance made, else one made now when the prompt
+// was asked for within cacheWarmup; "" to send it uncached. Vercel runs
+// many short-lived instances, and each used to make its own cache even
+// when another's was still live.
 func (p *promptCache) name(ctx context.Context, model, system string, tools []ToolDefinition) (string, string) {
 	if len(system) < cacheMinChars || len(tools) == 0 {
 		return "", ""
@@ -100,23 +123,99 @@ func (p *promptCache) name(ctx context.Context, model, system string, tools []To
 		name := e.name
 		p.mu.Unlock()
 		return key, name
-	case now.Before(e.failed), seen.IsZero(), now.Sub(seen) > cacheWarmup:
+	case now.Before(e.failed):
 		p.mu.Unlock()
 		return key, ""
 	}
 	p.mu.Unlock()
 
+	if name := p.madeElsewhere(ctx, e, key, model); name != "" {
+		return key, name
+	}
+	if seen.IsZero() || now.Sub(seen) > cacheWarmup {
+		return key, ""
+	}
+	return key, p.makeCache(ctx, e, model, system, tools)
+}
+
+// madeElsewhere is the live cache of key for model that Gemini lists, kept
+// in e; "" when there is none or the list could not be had, which leaves
+// the prompt to the warmup and the making of its own cache.
+func (p *promptCache) madeElsewhere(ctx context.Context, e *cacheEntry, key, model string) string {
+	listed := p.caches(ctx)
+	now := p.now()
+	var found listedCache
+	for _, c := range listed {
+		live := c.ExpireTime.After(now.Add(cacheMargin))
+		if c.DisplayName == key && c.Model == "models/"+model && live && c.ExpireTime.After(found.ExpireTime) {
+			found = c
+		}
+	}
+	if found.Name == "" {
+		return ""
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	e.name, e.expires = found.Name, found.ExpireTime.Add(-cacheMargin)
+	return found.Name
+}
+
+// caches is the caches Gemini lists, asked for at most once per
+// cacheListFor. A list that failed is not asked for again within it
+// either, so a turn does not wait on a failing list every time.
+func (p *promptCache) caches(ctx context.Context) []listedCache {
+	now := p.now()
+	p.mu.Lock()
+	if !p.listedAt.IsZero() && now.Sub(p.listedAt) < cacheListFor {
+		listed := p.listed
+		p.mu.Unlock()
+		return listed
+	}
+	p.mu.Unlock()
+
+	listed, err := p.list(ctx)
+	if err != nil {
+		p.log().Warn("could not list the prompt caches", "error", err)
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.listed, p.listedAt = listed, now
+	return listed
+}
+
+// makeCache makes the cache of system and tools for model and keeps it in e;
+// "" when it could not be made, which holds the prompt back for
+// cacheBackoff.
+func (p *promptCache) makeCache(ctx context.Context, e *cacheEntry, model, system string, tools []ToolDefinition) string {
+	now := p.now()
+	start := time.Now()
 	name, err := p.create(ctx, model, system, tools)
+	p.logCreate(model, time.Since(start), err)
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if err != nil {
 		p.log().Warn("could not make the prompt cache; sending prompts whole", "model", model, "error", err)
 		e.failed = now.Add(cacheBackoff)
-		return key, ""
+		return ""
 	}
 	p.log().Info("prompt cache made", "model", model, "name", name)
 	e.name, e.expires = name, now.Add(cacheTTL-cacheMargin)
-	return key, name
+	return name
+}
+
+// logCreate records how long making a cache took and whether it worked, at
+// info for every outcome, so the time a turn waits on it can be measured
+// before deciding whether to make caches without waiting. It is timed by
+// the wall clock, not p.now, which tests hold still.
+func (p *promptCache) logCreate(model string, took time.Duration, err error) {
+	outcome := "made"
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		outcome = "timeout"
+	case err != nil:
+		outcome = "failed"
+	}
+	p.log().Info("prompt cache create", "model", model, "outcome", outcome, "ms", took.Milliseconds())
 }
 
 func (p *promptCache) log() *slog.Logger {
@@ -136,7 +235,8 @@ func (p *promptCache) drop(key string) {
 	}
 }
 
-// create makes a cache of system and tools for model.
+// create makes a cache of system and tools for model, named by its
+// cacheKey for other instances to find.
 func (p *promptCache) create(ctx context.Context, model, system string, tools []ToolDefinition) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, cacheCreateTimeout)
 	defer cancel()
@@ -150,6 +250,7 @@ func (p *promptCache) create(ctx context.Context, model, system string, tools []
 	}
 	body, err := json.Marshal(map[string]any{
 		"model":             "models/" + model,
+		"displayName":       cacheKey(model, system, tools),
 		"systemInstruction": map[string]any{"parts": []any{map[string]any{"text": system}}},
 		"tools":             []any{map[string]any{"functionDeclarations": decls}},
 		"ttl":               fmt.Sprintf("%ds", int(cacheTTL.Seconds())),
@@ -162,15 +263,9 @@ func (p *promptCache) create(ctx context.Context, model, system string, tools []
 		return "", err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("x-goog-api-key", p.key)
-	resp, err := p.client.Do(req)
+	raw, err := p.send(req)
 	if err != nil {
 		return "", err
-	}
-	defer resp.Body.Close()
-	raw, _ := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
-	if resp.StatusCode != http.StatusOK {
-		return "", statusError(resp, raw)
 	}
 	var made struct {
 		Name string `json:"name"`
@@ -179,6 +274,61 @@ func (p *promptCache) create(ctx context.Context, model, system string, tools []
 		return "", errors.New("ai: the cache made has no name")
 	}
 	return made.Name, nil
+}
+
+// list asks Gemini for every cache made with the key, page by page.
+func (p *promptCache) list(ctx context.Context) ([]listedCache, error) {
+	ctx, cancel := context.WithTimeout(ctx, cacheListTimeout)
+	defer cancel()
+	var all []listedCache
+	token := ""
+	for {
+		var page struct {
+			CachedContents []listedCache `json:"cachedContents"`
+			NextPageToken  string        `json:"nextPageToken"`
+		}
+		if err := p.get(ctx, token, &page); err != nil {
+			return nil, err
+		}
+		all = append(all, page.CachedContents...)
+		if page.NextPageToken == "" {
+			return all, nil
+		}
+		token = page.NextPageToken
+	}
+}
+
+// get reads one page of the list of caches, the first for token "", into
+// page.
+func (p *promptCache) get(ctx context.Context, token string, page any) error {
+	query := url.Values{"pageSize": {"100"}}
+	if token != "" {
+		query.Set("pageToken", token)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.base+"/cachedContents?"+query.Encode(), nil)
+	if err != nil {
+		return err
+	}
+	raw, err := p.send(req)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(raw, page)
+}
+
+// send makes req to Gemini's cache service and reads its answer.
+func (p *promptCache) send(req *http.Request) ([]byte, error) {
+	req.Header.Set("x-goog-api-key", p.key)
+	resp, err := p.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
+	if resp.StatusCode != http.StatusOK {
+		return nil, statusError(resp, raw)
+	}
+	return raw, nil
 }
 
 // cachedPayload is payload sent with cache name: without the system prompt

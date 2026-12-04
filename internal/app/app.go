@@ -824,8 +824,9 @@ type Webhook struct {
 	Handler http.Handler
 	// Bot is the account updates are handled as.
 	Bot Bot
-	// Close releases the database pool. A serverless function never calls
-	// it; tests and other hosts do.
+	// Close stops the service, and closes the database pool when the
+	// webhook opened it. A serverless instance calls it a minute after the
+	// owners' settings replace the webhook.
 	Close func()
 }
 
@@ -834,22 +835,25 @@ type Webhook struct {
 // bot, and returns the HTTP handler. Each update is fully handled, reply
 // included, before the handler responds.
 func NewWebhook(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Webhook, error) {
-	if cfg.WebhookSecret == "" {
-		return nil, errors.New("TELEGRAM_WEBHOOK_SECRET is required to receive updates by webhook")
-	}
 	store, err := storage.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return nil, err
 	}
-	hook, err := newWebhook(ctx, cfg, store, logger)
+	hook, err := NewWebhookOn(ctx, cfg, store, logger)
 	if err != nil {
 		store.Close()
 		return nil, err
 	}
+	hook.Close = closeBoth(hook.Close, store.Close)
 	return hook, nil
 }
 
-func newWebhook(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (*Webhook, error) {
+// NewWebhookOn is NewWebhook on a store the caller keeps open: its Close
+// stops the service and leaves the store.
+func NewWebhookOn(ctx context.Context, cfg config.Config, store *storage.Store, logger *slog.Logger) (*Webhook, error) {
+	if cfg.WebhookSecret == "" {
+		return nil, errors.New("TELEGRAM_WEBHOOK_SECRET is required to receive updates by webhook")
+	}
 	if err := store.CheckSchema(ctx); err != nil {
 		return nil, err
 	}
@@ -857,16 +861,20 @@ func newWebhook(ctx context.Context, cfg config.Config, store *storage.Store, lo
 	if err != nil {
 		return nil, err
 	}
-	SetCommandMenus(ctx, bot.Client, logger)
-	SetOwnerMenus(ctx, bot.Client, cfg.OwnerIDs, logger)
-	SetMenuApp(ctx, bot.Client, cfg, logger)
-	SetAdminRights(ctx, bot.Client, logger)
-	SetProfileTexts(ctx, bot.Client, logger)
-	if changed, err := bot.Client.EnsureAllowedUpdates(ctx, cfg.WebhookSecret); err != nil {
-		logger.Warn("could not check the webhook's update kinds", "error", err)
-	} else if changed {
-		logger.Info("webhook set again to receive every update kind the bot handles")
-	}
+	// The webhook's update kinds are checked before the first update, as
+	// they are the one setting the bot cannot work without: until they are
+	// set, a new kind such as a button press is never delivered. It is one
+	// getWebhookInfo, and a setWebhook only when the kinds changed. Had it
+	// waited behind the menus, an instance frozen after a quick first
+	// answer would wake past the setup's deadline and never set it.
+	ensureAllowedUpdates(ctx, cfg, bot.Client, logger)
+	// The rest of Telegram's side of the bot is set beside the build, not
+	// before it: the first update no longer waits for a dozen round trips
+	// to Telegram, and the newest heroes are asked for meanwhile. Nothing
+	// waits for it. Each call is idempotent, so if the instance is frozen
+	// first, the next cold start makes them again. ctx ends with the build,
+	// so it is not used.
+	go setUpTelegram(context.WithoutCancel(ctx), cfg, bot.Client, logger)
 	svc, err := NewService(cfg, store, bot, Mode{Serverless: true}, logger)
 	if err != nil {
 		return nil, err
@@ -878,11 +886,35 @@ func newWebhook(ctx context.Context, cfg config.Config, store *storage.Store, lo
 	return &Webhook{
 		Handler: handler,
 		Bot:     bot,
-		Close: func() {
-			svc.Close()
-			store.Close()
-		},
+		Close:   svc.Close,
 	}, nil
+}
+
+// telegramSetupWait bounds setting the bot up on Telegram when a webhook
+// instance starts: about a dozen calls, made one after another.
+const telegramSetupWait = 20 * time.Second
+
+// setUpTelegram sets the bot's command menus, the owners' menus, the menu
+// button's page, the admin rights it asks for and its profile texts. Each
+// step logs its own failure, as the bot works without any of them.
+func setUpTelegram(ctx context.Context, cfg config.Config, client *telegram.Client, logger *slog.Logger) {
+	ctx, cancel := context.WithTimeout(ctx, telegramSetupWait)
+	defer cancel()
+	SetCommandMenus(ctx, client, logger)
+	SetOwnerMenus(ctx, client, cfg.OwnerIDs, logger)
+	SetMenuApp(ctx, client, cfg, logger)
+	SetAdminRights(ctx, client, logger)
+	SetProfileTexts(ctx, client, logger)
+}
+
+// ensureAllowedUpdates makes the webhook receive every update kind the bot
+// handles. A failure is logged, and the next cold start tries again.
+func ensureAllowedUpdates(ctx context.Context, cfg config.Config, client *telegram.Client, logger *slog.Logger) {
+	if changed, err := client.EnsureAllowedUpdates(ctx, cfg.WebhookSecret); err != nil {
+		logger.Warn("could not check the webhook's update kinds", "error", err)
+	} else if changed {
+		logger.Info("webhook set again to receive every update kind the bot handles")
+	}
 }
 
 // Retention is how long chat history is kept, from RETENTION_DAYS. Zero
@@ -894,7 +926,7 @@ func Retention(cfg config.Config) time.Duration {
 // Cleanup is the endpoint Vercel Cron calls to delete old history.
 type Cleanup struct {
 	Handler http.Handler
-	// Close releases the database pool.
+	// Close releases the database pool when the endpoint opened it.
 	Close func()
 }
 
@@ -904,12 +936,24 @@ type Cleanup struct {
 // RETENTION_DAYS, pays the arena's last week if it is not paid yet, and
 // reports what it removed.
 func NewCleanup(ctx context.Context, cfg config.Config, logger *slog.Logger) (*Cleanup, error) {
-	if cfg.CronSecret == "" {
-		return nil, errors.New("CRON_SECRET is required for the cleanup endpoint")
-	}
 	store, err := storage.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return nil, err
+	}
+	job, err := NewCleanupOn(cfg, store, logger)
+	if err != nil {
+		store.Close()
+		return nil, err
+	}
+	job.Close = store.Close
+	return job, nil
+}
+
+// NewCleanupOn is NewCleanup on a store the caller keeps open: its Close
+// leaves the store.
+func NewCleanupOn(cfg config.Config, store *storage.Store, logger *slog.Logger) (*Cleanup, error) {
+	if cfg.CronSecret == "" {
+		return nil, errors.New("CRON_SECRET is required for the cleanup endpoint")
 	}
 	client := telegram.NewClient(telegram.Options{Token: cfg.TelegramToken, BaseURL: cfg.TelegramAPIURL, Logger: logger})
 	handler, err := cron.NewHandler(cron.Options{
@@ -943,10 +987,9 @@ func NewCleanup(ctx context.Context, cfg config.Config, logger *slog.Logger) (*C
 		},
 	})
 	if err != nil {
-		store.Close()
 		return nil, err
 	}
-	return &Cleanup{Handler: handler, Close: store.Close}, nil
+	return &Cleanup{Handler: handler, Close: leaveStore}, nil
 }
 
 // quietGroupKeep is how long a group's messages are kept where the bot has
