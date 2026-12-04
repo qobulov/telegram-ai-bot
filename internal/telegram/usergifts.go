@@ -20,19 +20,29 @@ type OwnedGift struct {
 // GiftFields holds the fields of both kinds of gift, as Telegram sends
 // them under one name.
 type GiftFields struct {
-	StarCount int             `json:"star_count"`
-	BaseName  string          `json:"base_name"`
-	Number    int             `json:"number"`
-	Model     *UniqueGiftPart `json:"model"`
+	// ID is a regular gift's; GiftID is, of a unique gift, the ID of the
+	// regular gift it was upgraded from.
+	ID     string `json:"id"`
+	GiftID string `json:"gift_id"`
+	// StarCount is what a regular gift costs, UpgradeStarCount what making
+	// it unique costs (0 when Telegram does not say).
+	StarCount        int             `json:"star_count"`
+	UpgradeStarCount int             `json:"upgrade_star_count"`
+	BaseName         string          `json:"base_name"`
+	Number           int             `json:"number"`
+	Model            *UniqueGiftPart `json:"model"`
 }
 
 // RegularGift is a gift that was not upgraded.
 type RegularGift struct {
-	StarCount int
+	ID                          string
+	StarCount, UpgradeStarCount int
 }
 
 // UniqueGift is an upgraded gift: its name, number and model.
 type UniqueGift struct {
+	// GiftID is the regular gift it was upgraded from.
+	GiftID   string
 	BaseName string
 	Number   int
 	Model    UniqueGiftPart
@@ -48,13 +58,13 @@ type UniqueGiftPart struct {
 // Kind splits a gift by its type.
 func (g OwnedGift) Kind() (regular *RegularGift, unique *UniqueGift) {
 	if g.Type == "unique" {
-		u := &UniqueGift{BaseName: g.Gift.BaseName, Number: g.Gift.Number}
+		u := &UniqueGift{GiftID: g.Gift.GiftID, BaseName: g.Gift.BaseName, Number: g.Gift.Number}
 		if g.Gift.Model != nil {
 			u.Model = *g.Gift.Model
 		}
 		return nil, u
 	}
-	return &RegularGift{StarCount: g.Gift.StarCount}, nil
+	return &RegularGift{ID: g.Gift.ID, StarCount: g.Gift.StarCount, UpgradeStarCount: g.Gift.UpgradeStarCount}, nil
 }
 
 type userGiftsParams struct {

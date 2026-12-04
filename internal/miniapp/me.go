@@ -15,7 +15,6 @@ import (
 	"telegram-ai-bot/internal/devicename"
 	"telegram-ai-bot/internal/geoip"
 	"telegram-ai-bot/internal/places"
-	"telegram-ai-bot/internal/showcase"
 	"telegram-ai-bot/internal/storage"
 	"telegram-ai-bot/internal/telegram"
 	"telegram-ai-bot/internal/tgage"
@@ -25,6 +24,11 @@ import (
 // peoplePage is how many people one page of the owners' list holds; the
 // page asks for the next one as it is scrolled to its end.
 const peoplePage = 50
+
+// RatingsStore reads what everyone's profiles showed, for the ratings.
+type RatingsStore interface {
+	ShowcaseEveryone(ctx context.Context, limit int) ([]storage.ShowcaseMember, error)
+}
 
 // PeopleStore reads what the profile page shows.
 type PeopleStore interface {
@@ -58,7 +62,7 @@ type MeOptions struct {
 	Emojis CustomEmojis
 	// Ratings keeps what everyone's profiles showed, for the page's
 	// ratings; nil shows none.
-	Ratings showcase.Store
+	Ratings RatingsStore
 	Owners  map[int64]bool
 	Visits  *visits.Recorder
 	Now     func() time.Time

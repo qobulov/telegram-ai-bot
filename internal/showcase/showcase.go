@@ -22,13 +22,16 @@ import (
 type Store interface {
 	ShowcaseEveryone(ctx context.Context, limit int) ([]storage.ShowcaseMember, error)
 	KeepShowcase(ctx context.Context, userID int64, sc storage.Showcase) error
+	KeepGiftPrices(ctx context.Context, prices []storage.GiftPrice) error
+	GiftPrices(ctx context.Context, giftIDs []string) (map[string]storage.GiftPrice, error)
 }
 
 // Reader reads a person's Telegram profile: their birthday and the gifts
-// on their profile page.
+// on their profile page; and the gifts on sale, for their prices.
 type Reader interface {
 	GetChat(ctx context.Context, chatID int64) (telegram.Chat, error)
 	UserGifts(ctx context.Context, userID int64, offset string) (telegram.OwnedGifts, error)
+	GetAvailableGifts(ctx context.Context) ([]telegram.Gift, error)
 }
 
 const (
@@ -71,6 +74,7 @@ func (r Refresher) Keep(ctx context.Context, every time.Duration) {
 func (r Refresher) round(ctx context.Context) {
 	ctx, cancel := context.WithTimeout(ctx, roundLimit)
 	defer cancel()
+	r.keepSalePrices(ctx)
 	people, err := r.Store.ShowcaseEveryone(ctx, perRound)
 	if err != nil {
 		r.Logger.Warn("could not list the profiles to read", "error", err)
@@ -78,6 +82,26 @@ func (r Refresher) round(ctx context.Context) {
 	}
 	if left := r.Refresh(ctx, people); left > 0 {
 		r.Logger.Info("profiles left to read this round", "left", left)
+	}
+}
+
+// keepSalePrices keeps the prices of the gifts on sale now, which value the
+// unique gifts made from them.
+func (r Refresher) keepSalePrices(ctx context.Context) {
+	if r.Reader == nil {
+		return
+	}
+	gifts, err := r.Reader.GetAvailableGifts(ctx)
+	if err != nil {
+		r.Logger.Warn("could not read the gifts on sale", "error", err)
+		return
+	}
+	prices := make([]storage.GiftPrice, 0, len(gifts))
+	for _, g := range gifts {
+		prices = append(prices, storage.GiftPrice{GiftID: g.ID, Stars: g.StarCount, Upgrade: g.UpgradeStarCount})
+	}
+	if err := r.Store.KeepGiftPrices(ctx, prices); err != nil {
+		r.Logger.Warn("could not keep the gifts' prices", "error", err)
 	}
 }
 
@@ -148,6 +172,7 @@ func (r Refresher) read(ctx context.Context, userID int64) (storage.Showcase, bo
 	if b := chat.Birthdate; b != nil {
 		sc.Birthdate = storage.Birthdate{Day: b.Day, Month: b.Month, Year: b.Year}
 	}
+	var owned []telegram.OwnedGift
 	offset := ""
 	for range giftPages {
 		page, err := r.Reader.UserGifts(ctx, userID, offset)
@@ -158,29 +183,47 @@ func (r Refresher) read(ctx context.Context, userID int64) (storage.Showcase, bo
 			break
 		}
 		sc.Gifts.Count = page.TotalCount
-		addGifts(&sc.Gifts, page.Gifts)
+		owned = append(owned, page.Gifts...)
 		if offset = page.NextOffset; offset == "" {
 			break
 		}
 	}
+	sc.Gifts = r.tally(ctx, owned, sc.Gifts.Count)
 	return sc, true
 }
 
-// addGifts counts a page of gifts into g: the Stars of the regular ones,
-// and the unique ones with the rarest of them.
-func addGifts(g *storage.Gifts, gifts []telegram.OwnedGift) {
-	for _, owned := range gifts {
-		regular, unique := owned.Kind()
+// tally sums up count gifts, of which owned were read: a regular one at its
+// price, whose price it keeps, and a unique one at what its gift costs and
+// costs to upgrade, when those are kept; the unique ones with the rarest.
+func (r Refresher) tally(ctx context.Context, owned []telegram.OwnedGift, count int) storage.Gifts {
+	g := storage.Gifts{Count: count}
+	var seen []storage.GiftPrice
+	var made []string
+	for _, gift := range owned {
+		regular, unique := gift.Kind()
 		if regular != nil {
 			g.Stars += regular.StarCount
+			seen = append(seen, storage.GiftPrice{GiftID: regular.ID, Stars: regular.StarCount, Upgrade: regular.UpgradeStarCount})
 			continue
 		}
 		g.Unique++
-		if r := unique.Model.RarityPerMille; r > 0 && (g.RarestPerMille == 0 || r < g.RarestPerMille) {
-			g.RarestPerMille = r
+		made = append(made, unique.GiftID)
+		if rarity := unique.Model.RarityPerMille; rarity > 0 && (g.RarestPerMille == 0 || rarity < g.RarestPerMille) {
+			g.RarestPerMille = rarity
 			g.Rarest = unique.BaseName + " #" + strconv.Itoa(unique.Number)
 		}
 	}
+	if err := r.Store.KeepGiftPrices(ctx, seen); err != nil {
+		r.Logger.Warn("could not keep the gifts' prices", "error", err)
+	}
+	prices, err := r.Store.GiftPrices(ctx, made)
+	if err != nil {
+		r.Logger.Warn("could not read the gifts' prices", "error", err)
+	}
+	for _, id := range made {
+		g.Stars += prices[id].Worth()
+	}
+	return g
 }
 
 // Elder is a member with when their account was made, as guessed from
@@ -239,8 +282,8 @@ func SignOf(b storage.Birthdate) int {
 // 3 autumn.
 func SeasonOf(month int) int { return month % 12 / 3 }
 
-// Collectors are the members with gifts on their profiles, unique ones
-// first, then by count and the Stars of the others.
+// Collectors are the members with gifts on their profiles, by what the
+// gifts are worth in Stars, then by how many are unique and how many in all.
 func Collectors(members []storage.ShowcaseMember) []storage.ShowcaseMember {
 	var owners []storage.ShowcaseMember
 	for _, m := range members {
@@ -250,13 +293,13 @@ func Collectors(members []storage.ShowcaseMember) []storage.ShowcaseMember {
 	}
 	sort.SliceStable(owners, func(a, b int) bool {
 		x, y := owners[a].Gifts, owners[b].Gifts
+		if x.Stars != y.Stars {
+			return x.Stars > y.Stars
+		}
 		if x.Unique != y.Unique {
 			return x.Unique > y.Unique
 		}
-		if x.Count != y.Count {
-			return x.Count > y.Count
-		}
-		return x.Stars > y.Stars
+		return x.Count > y.Count
 	})
 	return owners
 }

@@ -27,8 +27,6 @@ func (fakeRatings) ShowcaseEveryone(context.Context, int) ([]storage.ShowcaseMem
 	}, nil
 }
 
-func (fakeRatings) KeepShowcase(context.Context, int64, storage.Showcase) error { return nil }
-
 // The ratings rank everyone the bot knows; people are named, never shown by
 // ID, and a birthday's year is never shown.
 func TestMeRatings(t *testing.T) {

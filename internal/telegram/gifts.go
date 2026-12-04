@@ -11,6 +11,8 @@ type Gift struct {
 	StarCount      int `json:"star_count"`
 	TotalCount     int `json:"total_count"`
 	RemainingCount int `json:"remaining_count"`
+	// UpgradeStarCount is what making it unique costs; 0 when it cannot be.
+	UpgradeStarCount int `json:"upgrade_star_count"`
 }
 
 type gifts struct {

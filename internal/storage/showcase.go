@@ -7,9 +7,10 @@ import (
 )
 
 // Gifts sums up the gifts a person shows on their profile page: how many,
-// how many of them unique (upgraded), what the others cost in Stars, and
-// the rarest unique one, with how many of every thousand upgrades get its
-// model.
+// how many of them unique (upgraded), what they are worth in Stars (a
+// regular one at its price, a unique one at its gift's price and upgrade,
+// when those are known), and the rarest unique one, with how many of every
+// thousand upgrades get its model.
 type Gifts struct {
 	Count, Unique, Stars int
 	Rarest               string
