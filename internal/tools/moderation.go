@@ -98,7 +98,7 @@ const (
 	noReplyTarget = "reply to the message of the member you mean, or tag that one member with @ in the request"
 	// Tags that do not name one member Telegram vouches for act on nobody.
 	manyMentions   = "more than one member is tagged; reply to the message of the one you mean, or tag only that member"
-	unnamedMember  = "their own message does not name that member, or I have not seen a member here by that name; name them by the @username or first name group_members lists, or ask them to reply to the member's message"
+	unnamedMember  = "I have not seen a member here by that name; name them by the @username or first name group_members lists, or ask them to reply to the member's message"
 	manyNamed      = "more than one member here goes by that name; ask them to tag the one they mean with @ or reply to their message"
 	unknownMention = "I have not seen that @username in this group, so I can't tell who it is; reply to one of their own messages instead"
 	unsureMention  = "Telegram did not confirm that the tagged account is a member here under that name, so nothing was done; reply to one of their own messages instead"
@@ -110,7 +110,6 @@ const (
 	// The bot's own message replied to must name the one member meant.
 	noticeOfNobody = "that message of mine is not about a member I acted on lately; reply to the member's own message, or name them"
 	noticeOfMany   = "that message of mine names more than one member; tag the one you mean with @, or reply to their own message"
-	notAsked       = "their own message does not ask for this, so nothing was done; do it only when they ask for it in words, such as \"mute qil\" or \"o'chir\""
 	noAnswer       = "Telegram did not answer, so it may not have been done; try again later"
 	notAnAdmin     = "that member is not an admin I can change: I can only demote or title admins I made myself"
 	// notMyAdmin is an admin another admin made: Telegram lets only that one,
@@ -361,11 +360,9 @@ type moderationArgs struct {
 // update, and every permission is checked here against Telegram, never taken
 // from the model or the chat.
 //
-// The model is not trusted to have understood that it was asked, either: it
-// reads the whole chat, and a line in it can talk it into anything. So the
-// action is done only when the asker's own message asks for it in words, as
-// askedFor checks; it is then done at once, without a question to confirm,
-// as the owners want.
+// What was asked is the model's to understand, as the owners asked on
+// 2026-12-04: no list of words in the asker's message is checked for the
+// action, which is done at once, without a question to confirm.
 type Moderation struct {
 	opts ModerationOptions
 }
@@ -385,7 +382,7 @@ func NewModeration(opts ModerationOptions) *Moderation {
 func (m *Moderation) Tool() Tool {
 	return Tool{
 		Name:        "moderate",
-		Description: "Do what someone in a group asks to the message they replied to. It checks who may ask: admins with the right, moderators whose rank opens the action (no Telegram adminship needed) and your owners, and refuses anyone else with the reason, so call it for a ranked moderator too and never refuse them yourself. delete; mute (minutes) or unmute, ban or unban, kick (may join again): its author; pin or unpin. no_stickers or allow_stickers: its author's stickers and GIFs, which Telegram forbids together (use it, not ban or ignore, to block someone's stickers); no_photos or allow_photos: their photos; their other limits stay. promote its author to admin (text: their title, Moderator by default; your own delete, mute and pin rights at most) or demote them; admin_title (text, 16 characters at most) for an admin you made; member_tag (text, 16 characters at most, no emoji, empty takes it off) by a regular member's name. warn (the third warning mutes for a day and starts the count again; use it, not mute, when asked to warn: \"varn ber\", \"предупреждение\") or unwarn. purge (minutes): delete all its author wrote here lately, as far as your log has it, when asked to clear out someone's messages; it cannot be undone. amnesty: unban everyone you banned here. A message posted for a channel can only be deleted, pinned, or banned or unbanned, which bans the channel. The group itself, with no reply or tag: set_title, set_description (empty removes it), set_photo (the photo in their message), delete_photo, set_sticker_set (the pack of the sticker replied to, for every member) or delete_sticker_set, unpin_all, and lock or unlock (kind) one kind of message for everyone, its other permissions kept (to block stickers or photos for all it is lock, never a guard). invite_link: a new link (text names it, minutes ends it; member_limit or join_request, never both); revoke_link and edit_link act on link, or on your latest one here. undo: put back the last thing you did here with this tool (a deleted message never comes back); force only when, told it was changed by hand since, they still want it back. Without such a reply, or replying to their own message, it acts on the member they tagged with @; one named without a tag (\"Azamatni mute qil\") is member: never ask them to tag or reply instead. A member acted on lately is found by name even after they left, and a reply to your own notice (\"X bloklandi\") acts on the member it is about. Act at once, with no question, only when the person's own message asks; say it is done only when it reports done. When it refuses or fails, its error line, word for word, is your whole reply: never give a reason of your own, never say it was done.",
+		Description: "Do what someone in a group asks to the message they replied to. It checks who may ask: admins with the right, moderators whose rank opens the action (no Telegram adminship needed) and your owners, and refuses anyone else with the reason, so call it for a ranked moderator too and never refuse them yourself. delete; mute (minutes; a ban for a while, \"1 daqiqaga ban ber\", is a mute with minutes) or unmute, ban or unban, kick (may join again): its author; pin or unpin. no_stickers or allow_stickers: its author's stickers and GIFs, which Telegram forbids together (use it, not ban or ignore, to block someone's stickers); no_photos or allow_photos: their photos; their other limits stay. promote its author to admin (text: their title, Moderator by default; your own delete, mute and pin rights at most) or demote them; admin_title (text, 16 characters at most) for an admin you made; member_tag (text, 16 characters at most, no emoji, empty takes it off) by a regular member's name. warn (the third warning mutes for a day and starts the count again; use it, not mute, when asked to warn: \"varn ber\", \"предупреждение\") or unwarn. purge (minutes): delete all its author wrote here lately, as far as your log has it, when asked to clear out someone's messages; it cannot be undone. amnesty: unban everyone you banned here. A message posted for a channel can only be deleted, pinned, or banned or unbanned, which bans the channel. The group itself, with no reply or tag: set_title, set_description (empty removes it), set_photo (the photo in their message), delete_photo, set_sticker_set (the pack of the sticker replied to, for every member) or delete_sticker_set, unpin_all, and lock or unlock (kind) one kind of message for everyone, its other permissions kept (to block stickers or photos for all it is lock, never a guard). invite_link: a new link (text names it, minutes ends it; member_limit or join_request, never both); revoke_link and edit_link act on link, or on your latest one here. undo: put back the last thing you did here with this tool (a deleted message never comes back); force only when, told it was changed by hand since, they still want it back. Without such a reply, or replying to their own message, it acts on the member they tagged with @; one named without a tag (\"Azamatni mute qil\") is member: never ask them to tag or reply instead. A member acted on lately is found by name even after they left, and a reply to your own notice (\"X bloklandi\") acts on the member it is about. Act at once, with no question, when the person asks; say it is done only when it reports done. When it refuses or fails, its error line, word for word, is your whole reply: never give a reason of your own, never say it was done.",
 		Schema: json.RawMessage(`{
 			"type": "object",
 			"properties": {
@@ -452,11 +449,6 @@ func (m *Moderation) runOrder(ctx context.Context, raw json.RawMessage) (any, er
 	}
 	if _, known := neededRight[args.Action]; !known {
 		return nil, &ArgumentError{Message: "action must be one of the tool's actions"}
-	}
-	// "1 daqiqaga ban ber": a ban for a while is, in these groups, a mute.
-	timedBan := args.Action == actionMute && args.Minutes > 0 && askedFor(caller.Words, actionBan)
-	if !caller.obeys() && !askedFor(caller.Words, args.Action) && !timedBan {
-		return nil, &DeniedError{Message: notAsked}
 	}
 	if args.Action == actionUndo {
 		return m.undo(ctx, caller, args.Force)
@@ -661,9 +653,9 @@ func (m *Moderation) tagged(ctx context.Context, chatID int64, mention Mention, 
 }
 
 // named is the member the asker named in words, without a tag: the one
-// member seen here whose first name or username is member. The model only
-// picks among the asker's words: their own message must name that member,
-// and a first name must be no other seen member's, or nobody is acted on.
+// member seen here whose first name or username is member. A first name,
+// unless the asker wrote the member's username, must be no other seen
+// member's, or nobody is acted on.
 func (m *Moderation) named(ctx context.Context, caller Caller, member, action string) (Target, error) {
 	if m.opts.Roster == nil {
 		return Target{}, &DeniedError{Message: noReplyTarget}
@@ -699,9 +691,6 @@ func (m *Moderation) named(ctx context.Context, caller Caller, member, action st
 	words := wordsOf(caller.Words)
 	if chosen.Username == "" || !slices.Contains(words, strings.ToLower(chosen.Username)) {
 		first := firstName(chosen.FirstName)
-		if !caller.obeys() && !namedBy(words, first) {
-			return Target{}, &DeniedError{Message: unnamedMember}
-		}
 		for _, seen := range members {
 			if seen.UserID != chosen.UserID && strings.EqualFold(firstName(seen.FirstName), first) {
 				return Target{}, &DeniedError{Message: manyNamed}
@@ -1430,100 +1419,4 @@ func (m *Moderation) untilText(until time.Time) string {
 		return local.Format(yearClockLayout)
 	}
 	return local.Format(dateClockLayout)
-}
-
-// actionWords are what a person asking for each action says, written as
-// askedFor folds a message. Many are only the start of a word, so that
-// "o'chirib tashla", "mute qilvor" and "заблокируй" count.
-var actionWords = map[string][]string{
-	actionDelete: {"ochir", "delete", "del ", "sil", "olib tashla", "yoq qil", "удал", "сотри", "ўчир", "учир", "очир", "олиб ташла", "йўқ қил", "йок кил", "yoqot", "йўқот", "йокот"},
-	actionMute:   {"mute", "mut ", "myut", "мут", "мют", "ovozsiz", "jim qil", "yozolmas", "yoza olmas", "yozmasin", "yozdirma", "заглуш", "молч", "readonly", "read only"},
-	// "Bekor qil" to the bot's own mute notice takes the mute off.
-	actionUnmute: {"mute", "mut ", "мут", "мют", "ovozsiz", "yozsin", "yoza olsin", "ochib qoy", "ochvor", "разреш", "mutdan", "mutadan", "bandan chiqar",
-		"bekor qil", "bekor kil", "бекор қил", "бекор кил", "бекор кл", "отмен"},
-	actionBan:    {"ban", "бан", "blok", "chiqar", "hayda", "xayda", "kick", "кик", "выгн", "выкин", "заблок", "блок", "чиқар", "чикар", "чказ", "чиказ", "чиқаз", "ҳайда", "хайда"},
-	actionUnban:  {"ban", "бан", "blok", "qaytar", "верн", "разблок", "bandan chiqar", "bandan ol"},
-	actionKick:   {"kick", "кик", "chiqar", "chqaz", "chiqaz", "hayda", "xayda", "выгн", "выкин", "удали из", "чиқар", "чикар", "чказ", "чиказ", "чиқаз", "ҳайда", "хайда"},
-	actionWarn:   warnWords,
-	actionUnwarn: warnWords,
-
-	actionAmnesty: {"amnist", "amnest", "амнист", "hammasini bandan", "разбань всех", "unban all"},
-	actionPin:     {"pin", "пин", "qada", "қада", "када", "закреп"},
-	// Deleting one message is not clearing out them all: "tozala",
-	// "hammasini o'chir", "очисти", "удали все".
-	// Xabar is often typed habar, and in Cyrillic хабар.
-	actionPurge: {"tozala", "hammasini ochir", "barchasini ochir", "hammasini del",
-		"xabarlarini ochir", "habarlarini ochir", "xabarlarni ochir", "habarlarni ochir",
-		"xabarlarimni ochir", "habarlarimni ochir", "xabarlarimni del", "habarlarimni del",
-		"hamma xabar", "barcha xabar", "hamma habar", "barcha habar",
-		"тозала", "ҳаммасини ўчир", "хаммасини учир", "хаммасини ўчир", "барчасини ўчир", "барчасини учир",
-		"хабарларини ўчир", "хабарларини учир", "хабарларни ўчир", "хабарларни учир", "хабарларимни ўчир", "хабарларимни учир", "ҳамма хабар", "хамма хабар", "барча хабар",
-		"очист", "удали все", "удали всё", "удалить все", "удалить всё", "удали его сообщения", "удали сообщения", "удали мои сообщения", "все сообщения",
-		"purge", "clear", "clean"},
-	// Asking about someone's stickers is enough: the model picks which.
-	actionNoStickers: {"stik", "stic", "стик", "gif", "гиф"},
-	actionStickers:   {"stik", "stic", "стик", "gif", "гиф"},
-
-	actionNoPhotos:   photoWords,
-	actionPhotos:     photoWords,
-	actionPromote:    adminWords,
-	actionDemote:     adminWords,
-	actionAdminTitle: {"admin", "админ", "unvon", "titul", "титул", "звани", "title", "lavozim", "должн", "teg", "tag", "тег"},
-	actionMemberTag:  {"teg", "tag", "тег", "metka", "метк", "yorliq", "ярлык"},
-
-	actionSetTitle:         append([]string{"nom", "title", "назв", "имя"}, changeWords...),
-	actionSetDescription:   append([]string{"tavsif", "description", "описан", "bio"}, changeWords...),
-	actionSetPhoto:         append([]string{"avatar", "аватар", "ava "}, photoWords...),
-	actionDeletePhoto:      append([]string{"avatar", "аватар", "ava "}, photoWords...),
-	actionSetStickerSet:    stickerPackWords,
-	actionDeleteStickerSet: stickerPackWords,
-	actionInviteLink:       linkWords,
-	actionRevokeLink:       linkWords,
-	actionEditLink:         linkWords,
-	actionUnpinAll:         {"pin", "qada", "закреп", "откреп"},
-	actionLock:             {"yop", "blok", "taqiq", "chekla", "ochir", "запрет", "закр", "огранич", "lock", "заблок", "mute", "мут"},
-	actionUndo: {"qaytar", "orqaga", "ortga", "bekor qil", "bekor kil", "undo", "верн", "отмен", "назад",
-		"қайтар", "кайтар", "орқага", "оркага", "бекор қил", "бекор кил", "бекор кл"},
-	actionUnlock: {"och", "ruxsat", "ruhsat", "разреш", "откр", "unlock", "разблок"},
-	actionUnpin:  {"pin", "пин", "qada", "қада", "када", "закреп", "откреп"},
-}
-
-var foldApostrophes = strings.NewReplacer("'", "", "ʻ", "", "ʼ", "", "’", "", "‘", "", "`", "")
-
-// askedFor reports whether words, what the person asking wrote themselves,
-// ask for action. With no question to confirm, this is what keeps a line
-// in the chat from talking the model into moderating on someone's turn.
-// changeWords ask to change something without naming it, as an owner
-// answering "o'zgartiraymi?" says "ha change qil Azizbek_Bot": the model
-// knows from the talk what, as it does a member's stickers.
-var changeWords = []string{"ozgartir", "uzgartir", "almashtir", "change", "rename", "поменя", "смени", "измени", "переимен", "ўзгартир", "узгартир"}
-
-// warnWords ask for a warning, or to take one off: "varn ber", "пред",
-// "ogohlantir".
-var warnWords = []string{"warn", "varn", "варн", "пред", "ogohlantir", "ogoxlantir", "огоҳлантир", "огохлантир", "ogoh", "ogox"}
-
-// adminWords ask for something about adminship: "admin qil", "админка".
-var adminWords = []string{"admin", "админ", "promot", "demot"}
-
-// stickerPackWords ask for something about the group's sticker pack:
-// "stiker paket", "shu stikerlarni guruhga qo'y", "стикерпак".
-var stickerPackWords = []string{"stik", "stic", "стик", "pack", "paket", "пак", "набор", "toplam"}
-
-// photoWords ask for something about photos: "rasm", "surat", "фото".
-var photoWords = []string{"rasm", "rasim", "surat", "foto", "photo", "фото", "картин", "расм", "сурат"}
-
-func askedFor(words, action string) bool {
-	return says(words, actionWords[action])
-}
-
-// says reports whether words, folded to lower case without apostrophes,
-// hold one of list.
-func says(words string, list []string) bool {
-	folded := foldApostrophes.Replace(strings.ToLower(words)) + " "
-	for _, word := range list {
-		if strings.Contains(folded, word) {
-			return true
-		}
-	}
-	return false
 }

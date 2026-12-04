@@ -40,17 +40,6 @@ type InviteLinks interface {
 	InviteLink(ctx context.Context, chatID int64, link string) (storage.ModerationAction, bool, error)
 }
 
-// linkWords ask for something about an invite link: "link ber", "havola",
-// "ссылка".
-var linkWords = []string{"link", "havola", "ssilka", "silka", "ссылк", "taklif", "invite"}
-
-// revokeWords ask to stop a link from working, and editWords to change its
-// limits, besides naming the link.
-var (
-	revokeWords = []string{"bekor", "revoke", "ochir", "yop", "ishlamasin", "отзов", "отозв", "отмен", "удал", "аннул", "закр"}
-	editWords   = append([]string{"limit", "лимит", "chekla", "cheklov", "огранич", "kishi", "odam", "человек", "tasdiq", "одобр", "заявк", "sorov", "ruxsat", "muddat", "срок", "vaqt", "nom", "назв"}, changeWords...)
-)
-
 // inviteRequest is what an invite link action asks for besides its name
 // and end. memberLimit and joinRequest are nil when not given: an edit
 // keeps what the link had.
@@ -79,25 +68,15 @@ func onInviteLink(action string) bool {
 	return action == actionInviteLink || action == actionRevokeLink || action == actionEditLink
 }
 
-// setLinkArgs reads a link action's limits and link, and, for revoke and
-// edit, whether the asker's words say to.
+// setLinkArgs reads a link action's limits and link.
 func (o *order) setLinkArgs(args moderationArgs) error {
 	if limit := args.MemberLimit; limit != nil && (*limit < 0 || *limit > maxMemberLimit || (*limit == 0 && o.action != actionEditLink)) {
 		return &ArgumentError{Message: fmt.Sprintf("member_limit must be 1 to %d, or 0 for edit_link to remove it", maxMemberLimit)}
 	}
 	o.invite = inviteRequest{memberLimit: args.MemberLimit, joinRequest: args.JoinRequest, link: normalLink(args.Link)}
-	switch o.action {
-	case actionRevokeLink:
-		if !o.caller.obeys() && !says(o.caller.Words, revokeWords) {
-			return &DeniedError{Message: notAsked}
-		}
-	case actionEditLink:
-		if !o.caller.obeys() && !says(o.caller.Words, editWords) {
-			return &DeniedError{Message: notAsked}
-		}
-		if o.invite.memberLimit == nil && o.invite.joinRequest == nil && o.minutes == 0 && strings.TrimSpace(args.Text) == "" {
-			return &ArgumentError{Message: nothingToEdit}
-		}
+	nothingAsked := o.invite.memberLimit == nil && o.invite.joinRequest == nil && o.minutes == 0 && strings.TrimSpace(args.Text) == ""
+	if o.action == actionEditLink && nothingAsked {
+		return &ArgumentError{Message: nothingToEdit}
 	}
 	return nil
 }

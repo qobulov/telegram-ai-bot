@@ -204,16 +204,11 @@ func TestNamesThatFitNobodyOrManyActOnNobody(t *testing.T) {
 		seen          []storage.GroupMember
 		want          string
 	}{
-		// The model cannot pick someone the asker did not name.
-		"not in their words":      {words: "Saidni mute qil", member: "Azamat", want: unnamedMember},
-		"a longer name":           {words: "Azamatbekni mute qil", member: "Azamat", want: unnamedMember},
 		"nobody seen by the name": {words: "Jasurni mute qil", member: "Jasur", want: unnamedMember},
 		"two Azamats": {words: "Azamatni mute qil", member: "Azamat", want: manyNamed,
 			seen: []storage.GroupMember{{ChatID: groupA, UserID: 8008, FirstName: "Azamat"}}},
 		"two first names Azamat": {words: "Azamatni mute qil", member: "@mkmillioner8", want: manyNamed,
 			seen: []storage.GroupMember{{ChatID: groupA, UserID: 8008, FirstName: "Azamat Q"}}},
-		"a name too short": {words: "Alini mute qil", member: "Al", want: unnamedMember,
-			seen: []storage.GroupMember{{ChatID: groupA, UserID: 8008, FirstName: "Al"}}},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

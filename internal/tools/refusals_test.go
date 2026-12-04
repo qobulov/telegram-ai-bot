@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"telegram-ai-bot/internal/telegram"
 )
 
 // The tool's refusals are told to the chat in Uzbek, with what they name
@@ -24,7 +26,6 @@ func TestRefusalLinesInUzbek(t *testing.T) {
 		"that message of mine is not about a member I acted on lately; reply":                                                               "kim haqida ekanini topmadim",
 		"that message of mine names more than one member; tag":                                                                              "bir nechta a'zo",
 		"a member's tag has at most 16 characters and no emoji":                                                                             "16 belgi",
-		notAsked:                        "buyruq ko'rinmadi",
 		unnamedMember:                   "Kimni?",
 		noReplyTarget:                   "Kimni?",
 		fmt.Sprintf(nothingToPurge, 60): "Oxirgi 60 daqiqada",
@@ -53,9 +54,6 @@ func TestRefusalLineLanguages(t *testing.T) {
 			t.Errorf("%s: %q, want it to start %q", language, got, want)
 		}
 	}
-	if got := RefusalLine(notAsked, LanguageUzbekCyrillic, ""); !strings.Contains(got, "/mute, /ban") {
-		t.Errorf("commands are written in Cyrillic: %q", got)
-	}
 }
 
 // Telegram's own refusals are told plainly, never as its error codes, and
@@ -81,16 +79,18 @@ func TestRefusalLinesOfTelegram(t *testing.T) {
 // it; an argument the model got wrong has none, so that it calls again.
 func TestModerateRefusalCarriesSaid(t *testing.T) {
 	env := newModerationEnv(t)
+	env.chat.set(userID, telegram.ChatMember{Status: "member"})
 	russian := WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Human: true, UpdateID: 100, MessageID: 50, Target: bekTarget(),
-		Words: "Мари, что скажешь про него?", Language: LanguageRussian}, &Sink{})
+		Words: "Мари, замуть его", Language: LanguageRussian}, &Sink{})
 
 	got := env.moderate(russian, `{"action":"mute"}`)
-	if got.OK || !strings.HasPrefix(got.Error.Said, "В вашем сообщении нет команды") || got.Error.Note != refusalNote {
+	if got.OK || !strings.HasPrefix(got.Error.Said, "Это могут просить только админы") || got.Error.Note != refusalNote {
 		t.Errorf("refusal = %+v, want the Russian line and the note", got)
 	}
-	if !strings.Contains(got.Error.Message, "does not ask for this") {
+	if !strings.Contains(got.Error.Message, "the person asking is neither") {
 		t.Errorf("the model still has the reason: %+v", got)
 	}
+	env.chat.set(userID, admin(moderationRights...))
 
 	got = env.moderate(asking(101, nil), `{"action":"lock","kind":"everything"}`)
 	if got.OK || got.Error.Said != "" || got.Error.Note != "" {

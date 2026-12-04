@@ -84,7 +84,8 @@ func TestInviteLinksTakeAMemberLimitOrJoinRequests(t *testing.T) {
 }
 
 // revoke_link stops the latest link the bot made from working, or the one
-// named, and only one it made; the next revoke finds none.
+// named, in whatever words it was asked, and only one it made; the next
+// revoke finds none.
 func TestRevokeLinkActsOnlyOnLinksTheBotMade(t *testing.T) {
 	env := linkEnv(t)
 	if got := env.moderate(groupTurn(810, "linkni bekor qil"), `{"action":"revoke_link"}`); got.OK || got.Error.Message != noLinkMade {
@@ -95,10 +96,7 @@ func TestRevokeLinkActsOnlyOnLinksTheBotMade(t *testing.T) {
 	if got := env.moderate(groupTurn(812, "https://t.me/+other linkni bekor qil"), `{"action":"revoke_link","link":"https://t.me/+other"}`); got.OK || got.Error.Message != notMyLink {
 		t.Errorf("revoking another link = %+v", got)
 	}
-	if got := env.moderate(groupTurn(813, "salom link"), `{"action":"revoke_link"}`); got.OK || got.Error.Message != notAsked {
-		t.Errorf("revoke without being asked = %+v", got)
-	}
-	if said := env.act(t, groupTurn(814, "t.me/+abc linkni o'chir"), `{"action":"revoke_link","link":"t.me/+abc"}`); said != "Bajarildi: taklif havolasi bekor qilindi." {
+	if said := env.act(t, groupTurn(814, "t.me/+abc endi kerakmas"), `{"action":"revoke_link","link":"t.me/+abc"}`); said != "Bajarildi: taklif havolasi bekor qilindi." {
 		t.Errorf("said %q", said)
 	}
 	if calls := env.telegram.made(); calls[len(calls)-1] != "revokeChatInviteLink https://t.me/+abc "+inGroupA {

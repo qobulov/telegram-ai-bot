@@ -114,12 +114,9 @@ func TestPurgeThatTelegramStops(t *testing.T) {
 	}
 }
 
-// A purge needs its own words, as a deletion does, the delete right, and a
-// log with something in it.
-func TestPurgeIsRefusedWithoutWordsRightsOrMessages(t *testing.T) {
+// A purge needs the delete right, and a log with something in it.
+func TestPurgeIsRefusedWithoutRightsOrMessages(t *testing.T) {
 	env, _ := purgeEnv(t)
-	expectRefusal(t, env.moderate(replyingWith(100, bekTarget(), "buni o'chir"), `{"action":"purge"}`), "forbidden", "does not ask for this")
-
 	env.chat.set(userID, admin(telegram.RightRestrictMembers))
 	expectRefusal(t, env.moderate(replyingWith(101, bekTarget(), "tozala"), `{"action":"purge"}`), "forbidden", "delete messages")
 	env.nothingActed(t)
@@ -145,40 +142,5 @@ func TestPurgeReachesABannedMember(t *testing.T) {
 
 	if want := []string{fmt.Sprintf("deleteMessages %d 10+2", groupA)}; !slices.Equal(env.telegram.made(), want) {
 		t.Errorf("calls = %q, want %q", env.telegram.made(), want)
-	}
-}
-
-// Purge is asked for however "xabar" is spelled: habar, xabarlar, хабар,
-// or in Russian; one message's "o'chir" stays a delete, and the other
-// actions take their x and h spellings too.
-func TestPurgeWordsSpelledEitherWay(t *testing.T) {
-	for words, want := range map[string]bool{
-		"barcha habarlarni o'chir":       true,
-		"barcha xabarlarni o'chir":       true,
-		"hamma habarini o'chir":          true,
-		"uning habarlarini o'chir":       true,
-		"барча хабарларини ўчир":         true,
-		"хабарларини учир":               true,
-		"ҳаммасини ўчир":                 true,
-		"удали все сообщения":            true,
-		"удали сообщения этого":          true,
-		"xabarni o'chir":                 false,
-		"habarni o'chir":                 false,
-		"Maria, buning hammasini o'chir": true,
-		"Xabarlarimni ochir":             true,
-		"habarlarimni o'chir":            true,
-		"хабарларимни ўчир":              true,
-	} {
-		if got := askedFor(words, actionPurge); got != want {
-			t.Errorf("askedFor(%q, purge) = %t, want %t", words, got, want)
-		}
-	}
-	for words, action := range map[string]string{
-		"xabarni o'chir": actionDelete, "habarni o'chir": actionDelete, "хабарни ўчир": actionDelete,
-		"xaydab yubor": actionBan, "guruhdan xayda": actionKick, "ogoxlantir": actionWarn, "ruhsat ber": actionUnlock,
-	} {
-		if !askedFor(words, action) {
-			t.Errorf("askedFor(%q, %s) = false", words, action)
-		}
 	}
 }

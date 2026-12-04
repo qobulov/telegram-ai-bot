@@ -91,7 +91,7 @@ func (m *Moderation) TopicsTool(topics ForumTopics) Tool {
 		Name: "forum_topic",
 		Description: "In a group with topics (a forum), whenever someone asks you to: create a new topic (name, optional color); rename (name), close, reopen or delete the topic their request was written in, or that of the message they replied to; hide_general or unhide_general: hide or show the General topic. " +
 			"It checks who may ask, which are the group's admins with the right to manage topics (and to delete messages, for delete) and your owners, and refuses anyone else with the reason. " +
-			"It does it at once, with no question, but only when the person's own message asks for it; say it is done only when it reports done.",
+			"It does it at once, with no question, when the person asks; say it is done only when it reports done.",
 		Schema: json.RawMessage(`{
 			"type": "object",
 			"properties": {
@@ -132,9 +132,6 @@ func (m *Moderation) runTopic(ctx context.Context, topics ForumTopics, raw json.
 	rights, known := topicRights[args.Action]
 	if !known {
 		return nil, &ArgumentError{Message: "action must be one of the tool's actions"}
-	}
-	if !caller.obeys() && !topicAsked(caller.Words, args.Action) {
-		return nil, &DeniedError{Message: notAsked}
 	}
 	if !caller.Forum {
 		return nil, &DeniedError{Message: notAForum}
@@ -246,34 +243,4 @@ func (o topicOrder) done() chatText {
 		return chatText{"Bajarildi: General mavzusi yashirildi.", "Готово: тема General скрыта."}
 	}
 	return chatText{"Bajarildi: General mavzusi yana ko'rinadi.", "Готово: тема General снова видна."}
-}
-
-// topicWords name a topic, and generalWords the General one, as askedFor
-// folds a message: "mavzuni yop", "закрой тему", "General'ni yashir".
-var (
-	topicWords   = []string{"topic", "topik", "топик", "mavzu", "мавзу", "тема", "тему", "темы", "теме", "bolim", "бўлим", "болим", "раздел", "razdel", "vetka", "ветк"}
-	generalWords = []string{"general", "генерал", "umumiy", "умумий", "общ", "основн"}
-)
-
-// topicActionWords are what a person asking for each action says, besides
-// naming a topic.
-var topicActionWords = map[string][]string{
-	topicCreate:        {"och", "yarat", "qosh", "create", "new", "yangi", "созда", "откр", "добав", "add"},
-	topicRename:        append([]string{"nom", "name", "назв"}, changeWords...),
-	topicClose:         {"yop", "close", "закр", "ёп", "йоп"},
-	topicReopen:        {"och", "open", "откр"},
-	topicDelete:        {"ochir", "delete", "удал", "sil", "olib tashla", "ўчир", "учир"},
-	topicHideGeneral:   {"yashir", "berkit", "hide", "скр", "спряч", "яшир"},
-	topicUnhideGeneral: {"korsat", "qaytar", "och", "unhide", "show", "покаж", "верн", "откр", "кўрсат"},
-}
-
-// topicAsked reports whether words, what the person asking wrote
-// themselves, ask for action: they name a topic, or General for hiding and
-// showing it, and say what to do with it.
-func topicAsked(words, action string) bool {
-	subject := topicWords
-	if action == topicHideGeneral || action == topicUnhideGeneral {
-		subject = generalWords
-	}
-	return says(words, subject) && says(words, topicActionWords[action])
 }

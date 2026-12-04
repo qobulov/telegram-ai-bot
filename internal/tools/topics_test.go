@@ -150,9 +150,8 @@ func TestTopicsAreCreatedAndGeneralHidden(t *testing.T) {
 	}
 }
 
-// Nothing is done outside a forum, in General for one topic's action, when
-// the asker's words do not ask for it, or with arguments Telegram would
-// refuse.
+// Nothing is done outside a forum, in General for one topic's action, or
+// with arguments Telegram would refuse.
 func TestTopicsRefuseWhatTheyCannotDo(t *testing.T) {
 	env, topics := newTopicsEnv(t)
 	notForum := WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Human: true, UpdateID: 720, MessageID: 720, Words: "mavzuni yop"}, &Sink{})
@@ -164,7 +163,6 @@ func TestTopicsRefuseWhatTheyCannotDo(t *testing.T) {
 	}{
 		{notForum, `{"action":"close"}`, notAForum},
 		{inGeneral, `{"action":"close"}`, noTopic},
-		{inTopic(722, "salom qalaysan"), `{"action":"delete"}`, notAsked},
 		{inTopic(723, "yangi mavzu och"), `{"action":"create"}`, "name must be"},
 		{inTopic(724, "yangi mavzu och"), `{"action":"create","name":"x","color":"black"}`, "color must be"},
 		{inTopic(725, "mavzuni yop"), `{"action":"archive"}`, "action must be"},
@@ -211,12 +209,12 @@ func TestTopicsCheckRightsWithTelegram(t *testing.T) {
 	}
 }
 
-// An update delivered twice acts once; one Telegram refused may be tried
-// again.
+// An update delivered twice acts once, whatever words it was asked in; one
+// Telegram refused may be tried again.
 func TestTopicActionsActOnceAndForgetRefusals(t *testing.T) {
 	env, topics := newTopicsEnv(t)
-	env.topic(inTopic(740, "mavzuni yop"), `{"action":"close"}`)
-	if got := env.topic(inTopic(740, "mavzuni yop"), `{"action":"close"}`); !got.OK || saidOf(got) != "" {
+	env.topic(inTopic(740, "bo'ldi, yetadi"), `{"action":"close"}`)
+	if got := env.topic(inTopic(740, "bo'ldi, yetadi"), `{"action":"close"}`); !got.OK || saidOf(got) != "" {
 		t.Errorf("the second delivery = %+v %s, want done before with nothing said", got, got.Result)
 	}
 	if calls := topics.made(); len(calls) != 1 {
@@ -236,25 +234,5 @@ func TestTopicActionsActOnceAndForgetRefusals(t *testing.T) {
 	env.topic(inTopic(742, "mavzuni yop"), `{"action":"close"}`)
 	if audit := env.audit.recorded(); len(audit) != 2 {
 		t.Errorf("audit = %+v, want a close Telegram may have done kept", audit)
-	}
-}
-
-func TestTopicAskedNeedsATopicAndAnAction(t *testing.T) {
-	for _, c := range []struct {
-		words, action string
-		want          bool
-	}{
-		{"bu topicni yopib qo'y", topicClose, true},
-		{"закрой тему", topicClose, true},
-		{"yop", topicClose, false},
-		{"mavzu haqida gaplashamiz", topicClose, false},
-		{"General'ni yashir", topicHideGeneral, true},
-		{"umumiy chatni qaytar", topicUnhideGeneral, true},
-		{"mavzuni yashir", topicHideGeneral, false},
-		{"yangi mavzu yarat", topicCreate, true},
-	} {
-		if got := topicAsked(c.words, c.action); got != c.want {
-			t.Errorf("topicAsked(%q, %s) = %v, want %v", c.words, c.action, got, c.want)
-		}
 	}
 }

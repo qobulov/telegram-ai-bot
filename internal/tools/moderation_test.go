@@ -464,8 +464,7 @@ func (env *moderationEnv) act(t *testing.T, ctx context.Context, args string) st
 	return result.Said
 }
 
-// askingForAll is a request in words for every action, so that only what a
-// test is about decides whether the tool acts.
+// askingForAll is a request in words for the usual actions.
 const askingForAll = "Maria, buni o'chir, mute qil, unmute, ban, unban, pin qil"
 
 // asking is userID's turn in groupA, in update updateID, replying to target.
@@ -518,63 +517,16 @@ func TestModerateActsAtOnce(t *testing.T) {
 	}
 }
 
-// The model reads the whole chat, and a line in it can talk it into calling
-// the tool on anyone's turn: the person's own words must ask for the action.
-func TestModerateActsOnlyWhenAskedInWords(t *testing.T) {
+// What was asked is the model's to understand: the action is done whatever
+// words the person used, as the owners asked on 2026-12-04.
+func TestModerateActsWhateverTheWords(t *testing.T) {
 	env := newModerationEnv(t)
-	wondering := WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Human: true, UpdateID: 100, MessageID: 50, Target: bekTarget(), Words: "Maria, bu odam haqida nima deysan?"}, &Sink{})
+	quieting := WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Human: true, UpdateID: 100, MessageID: 50, Target: bekTarget(), Words: "Maria, shu odamni bir soatga tinchit"}, &Sink{})
 
-	for _, action := range []string{"delete", "mute", "unmute", "ban", "unban", "pin", "unpin"} {
-		expectRefusal(t, env.moderate(wondering, `{"action":"`+action+`"}`), "forbidden", "does not ask for this")
-	}
-	env.nothingActed(t)
-	// It is refused before anyone's rights are looked up.
-	if asked := env.chat.lookups(); len(asked) != 0 {
-		t.Errorf("looked up %v, want nobody", asked)
-	}
+	env.act(t, quieting, `{"action":"mute","minutes":60}`)
 
-	cases := []struct {
-		words, action string
-		want          bool
-	}{
-		{"Maria, buni o'chir", "delete", true},
-		{"oʻchirib tashla", "delete", true},
-		{"mute qilvor 10 daqiqaga", "mute", true},
-		{"jim qil buni", "mute", true},
-		{"заблокируй его", "ban", true},
-		{"bloklab tashla", "ban", true},
-		{"pin qil", "pin", true},
-		{"закрепи", "pin", true},
-		{"mutedan chiqar", "unmute", true},
-		{"Bekor qil", "unmute", true},
-		{"бекор кил", "unmute", true},
-		{"Bekor qil", "mute", false},
-		// Words the groups wrote and were refused (2026-11-07 to 11-29).
-		{"Yo'qot buni", "delete", true},
-		{"umarxon 2 hafta yozolmasn endi", "mute", true},
-		{"mutadan chiqar", "unmute", true},
-		{"Blaa nme chiqar bandan", "unmute", false},
-		{"bandan chiqar", "unban", true},
-		{"gruppa mute 10 minutga", "lock", true},
-		{"yo'qot", "ban", false},
-		{"salom", "mute", false},
-		{"pin qil", "delete", false},
-		{"ha change qil Azizbek_Bot", "set_title", true},
-		{"o'zgartirvor", "set_description", true},
-		{"поменяй на Чат", "set_title", true},
-		{"mari", "set_title", false},
-		{"ha change qil", "ban", false},
-		{"Бекор кил", "undo", true},
-		{"Очир", "delete", true},
-		{"Жастин групадан чказвор", "kick", true},
-		{"@nusretik чказвор", "kick", true},
-		{"кайтар", "undo", true},
-		{"/promote", "promote", true},
-	}
-	for _, c := range cases {
-		if got := askedFor(c.words, c.action); got != c.want {
-			t.Errorf("askedFor(%q, %s) = %t, want %t", c.words, c.action, got, c.want)
-		}
+	if restrictions := env.telegram.restricted(); len(restrictions) != 1 || restrictions[0].UserID != memberID {
+		t.Errorf("restrictions = %+v, want Bek muted", restrictions)
 	}
 }
 
@@ -1080,16 +1032,6 @@ func TestModerateTakesAwayAndGivesBackStickers(t *testing.T) {
 	}
 }
 
-// Taking stickers needs an admin's own words to be about stickers; an
-// owner's order is done as the model understood it.
-func TestModerateStickersOnlyWhenAsked(t *testing.T) {
-	env := newModerationEnv(t)
-	ctx := WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Human: true, UpdateID: 303, MessageID: 50, Target: bekTarget(), Words: "Maria, salom"}, &Sink{})
-
-	expectRefusal(t, env.moderate(ctx, `{"action":"no_stickers"}`), "forbidden", "does not ask for this")
-	env.nothingActed(t)
-}
-
 // A kick is a ban lifted at once: the member is out and may come back.
 func TestModerateKickRemovesAndLetsThemBack(t *testing.T) {
 	kicking := func() context.Context {
@@ -1214,7 +1156,7 @@ func groupTurn(updateID int64, words string) context.Context {
 }
 
 // The group's name, description, photo, pins and invite links are set with
-// no reply or tag, each only when the asker's words ask for it.
+// no reply or tag.
 func TestModerateEditsTheGroup(t *testing.T) {
 	env := groupAdminEnv(t)
 
@@ -1241,9 +1183,6 @@ func TestModerateEditsTheGroup(t *testing.T) {
 	}
 
 	before := len(env.telegram.made())
-	if got := env.moderate(groupTurn(405, "salom qalaysan"), `{"action":"set_title","text":"Spam"}`); got.OK {
-		t.Errorf("a title was set without being asked: %s", got.Result)
-	}
 	if got := env.moderate(groupTurn(406, "guruh nomini o'zgartir"), `{"action":"set_title","text":""}`); got.OK || got.Error.Code != "invalid_arguments" {
 		t.Errorf("an empty title = %+v", got)
 	}
@@ -1271,7 +1210,7 @@ func TestModerateSetsTheGroupPhotoFromTheMessage(t *testing.T) {
 }
 
 // The group's sticker pack is the pack of the sticker replied to, set only
-// where Telegram allows one and when asked in words; undo puts the old
+// where Telegram allows one; undo puts the old
 // pack back, and removing it is undone too.
 func TestModerateSetsTheGroupStickerPack(t *testing.T) {
 	env := groupAdminEnv(t)
@@ -1285,7 +1224,6 @@ func TestModerateSetsTheGroupStickerPack(t *testing.T) {
 	if got := env.moderate(ctx(441, "shu stikerlarni guruhga qo'y", &Target{MessageID: 78, UserID: memberID, Text: "salom"}), `{"action":"set_sticker_set"}`); got.OK || got.Error.Code != "invalid_arguments" {
 		t.Errorf("no sticker replied to = %+v", got)
 	}
-	expectRefusal(t, env.moderate(ctx(442, "salom", sticker), `{"action":"set_sticker_set"}`), "forbidden", "does not ask")
 	env.nothingActed(t)
 
 	if said := env.act(t, ctx(443, "shu stiker paketni guruhga qo'y", sticker), `{"action":"set_sticker_set"}`); said != "Bajarildi: guruhning stiker to'plami endi «cats_by_x»." {
@@ -1466,7 +1404,7 @@ func TestNamedByFoldsSpellings(t *testing.T) {
 	}
 }
 
-// "1 daqiqaga ban ber" mutes for that while; "ban ber" alone is no mute.
+// "1 daqiqaga ban ber" mutes for that while.
 func TestTimedBanMutes(t *testing.T) {
 	env := newModerationEnv(t)
 	turn := func(id int64, words string) context.Context {
@@ -1475,7 +1413,6 @@ func TestTimedBanMutes(t *testing.T) {
 	if got := env.moderate(turn(700, "1 daqiqaga ban ber shunga maria"), `{"action":"mute","minutes":1}`); !got.OK {
 		t.Errorf("a timed ban as a mute = %+v", got)
 	}
-	expectRefusal(t, env.moderate(turn(701, "ban ber shunga"), `{"action":"mute"}`), "forbidden", "does not ask for this")
 }
 
 // An owner may make themselves admin; a title the model names admin_title

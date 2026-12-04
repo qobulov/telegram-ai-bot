@@ -495,8 +495,8 @@ func TestPollStoppedByItsAsker(t *testing.T) {
 }
 
 // Someone else's poll is closed only by an admin or an owner known by ID,
-// and only when their words ask; a reply picks the poll, which must be the
-// bot's and open.
+// in whatever words the model took for the order; a reply picks the poll,
+// which must be the bot's and open.
 func TestPollStopIsCheckedAndPicksTheRepliedPoll(t *testing.T) {
 	env := newPollEnv(t)
 	env.poll(memberAsking(groupA, 100), lunchPoll)
@@ -504,7 +504,6 @@ func TestPollStopIsCheckedAndPicksTheRepliedPoll(t *testing.T) {
 	env.poll(memberAsking(groupA, 110), lunchPoll)
 
 	expectRefusal(t, env.poll(stopping(120, "yop", nil), `{"action":"stop"}`), "forbidden", notPollsAsker)
-	expectRefusal(t, env.poll(stopping(121, "natija qani", nil), `{"action":"stop"}`), "forbidden", notAskedToStop)
 	members := &Target{MessageID: 55, UserID: memberID, Poll: true}
 	expectRefusal(t, env.poll(stopping(122, "yop", members), `{"action":"stop"}`), "forbidden", repliedNotOpen)
 	expectRefusal(t, env.poll(stopping(123, "yop", pollMessage(999)), `{"action":"stop"}`), "forbidden", repliedNotOpen)
@@ -516,7 +515,7 @@ func TestPollStopIsCheckedAndPicksTheRepliedPoll(t *testing.T) {
 
 	env.chat.failing[userID] = false
 	env.chat.set(userID, admin())
-	if got := env.poll(stopping(125, "birinchisini yop", pollMessage(901)), `{"action":"stop"}`); !got.OK {
+	if got := env.poll(stopping(125, "bo'ldi, natijasini ko'rsat", pollMessage(901)), `{"action":"stop"}`); !got.OK {
 		t.Fatalf("admin's stop = %+v", got)
 	}
 	owner := WithTurn(context.Background(), Caller{UserID: adminID, ChatID: groupA, Owner: true, Human: true, UpdateID: 126, Words: "закрой опрос"}, &Sink{})

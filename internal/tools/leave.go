@@ -5,19 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
-	"strings"
 	"time"
 
 	"telegram-ai-bot/internal/storage"
 )
-
-// leaveWords ask the bot to leave: "chiqib ket", "guruhdan chiq", "tark
-// et", "выйди", "уходи", "leave", "go away".
-var leaveWords = []string{
-	"chiq", "чиқ", "чик", "ket", "кет", "tark", "тарк",
-	"выйд", "выйт", "уйд", "уход", "покин",
-	"leave", "exit", "go away", "get out",
-}
 
 // silentAnswer ends a turn with nothing sent, as agent.SilentMarker does;
 // the agent's package cannot be imported here.
@@ -55,17 +46,14 @@ type leaveArgs struct {
 const leaveTimeout = 15 * time.Second
 
 const (
-	leaveNotAsked = "the owner's own words do not ask the bot to leave; it stays. Leave only when they say so, as \"bu guruhdan chiqib ket\" does"
-	leaveNoChat   = "say which group or channel to leave: chat_id from bot_database groups, or ask in that group itself"
-	leaveUnknown  = "chat_id is no group the bot is in or channel where it is an admin; take it from bot_database groups"
-	leaveGoodbye  = "👋 Xayr! Egamning buyrug'i bilan guruhdan chiqyapman."
+	leaveNoChat  = "say which group or channel to leave: chat_id from bot_database groups, or ask in that group itself"
+	leaveUnknown = "chat_id is no group the bot is in or channel where it is an admin; take it from bot_database groups"
+	leaveGoodbye = "👋 Xayr! Egamning buyrug'i bilan guruhdan chiqyapman."
 )
 
 // LeaveTool lets an owner have the bot leave a group or a channel: the
-// group it is asked in, or one named by its chat_id. The owner's own words
-// must ask for it, so the model cannot leave on its own; in the group it
-// is asked in, the bot says goodbye before it goes and writes nothing
-// after.
+// group it is asked in, or one named by its chat_id. In the group it is
+// asked in, the bot says goodbye before it goes and writes nothing after.
 func LeaveTool(opts LeaveOptions) Tool {
 	return Tool{
 		Name: "leave_chat",
@@ -94,11 +82,8 @@ func runLeave(ctx context.Context, opts LeaveOptions, raw json.RawMessage) (any,
 		return nil, err
 	}
 	caller, ok := CallerFrom(ctx)
-	switch {
-	case !ok || !caller.Owner:
+	if !ok || !caller.Owner {
 		return nil, errors.New("only the bot's owners may make it leave")
-	case !caller.obeys() && !askedToLeave(caller.Words):
-		return nil, &DeniedError{Message: leaveNotAsked}
 	}
 	here := args.ChatID == 0 || args.ChatID == caller.ChatID
 	chatID := args.ChatID
@@ -155,11 +140,4 @@ func leavable(ctx context.Context, opts LeaveOptions, chatID int64) (bool, error
 	return slices.ContainsFunc(channels, func(c storage.ChannelSummary) bool {
 		return c.ChatID == chatID && c.BotStatus == "administrator"
 	}), nil
-}
-
-// askedToLeave reports whether words, what the owner wrote themselves, ask
-// the bot to leave.
-func askedToLeave(words string) bool {
-	folded := foldApostrophes.Replace(strings.ToLower(words))
-	return slices.ContainsFunc(leaveWords, func(word string) bool { return strings.Contains(folded, word) })
 }

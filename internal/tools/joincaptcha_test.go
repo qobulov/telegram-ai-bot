@@ -93,29 +93,22 @@ func TestJoinCaptchaIsRefusedToOthers(t *testing.T) {
 	}
 }
 
-// The asker's own words must ask about the join check, and for off, ask
-// it off: a line in the chat cannot talk the model into it.
-func TestJoinCaptchaNeedsTheAskersWords(t *testing.T) {
-	store := &fakeRules{rules: []storage.GroupRule{{ID: 1, ChatID: groupA, Kind: storage.RuleJoinCaptcha}}}
+// The join check is turned on or off whatever words the model took for the
+// order.
+func TestJoinCaptchaActsWhateverTheWords(t *testing.T) {
+	store := &fakeRules{}
 	registry := captchaRegistry(t, store, &fakeRights{})
-	for words, action := range map[string]string{
-		"salom hammaga":       "on",
-		"kapcha zo'r ishlar":  "off",
-		"o'chir buni":         "off",
-		"kapchani yoqib qo'y": "off",
-	} {
-		if env := joinCaptcha(registry, captchaAsker(inviterID, false, words), `{"action":"`+action+`"}`); env.OK || env.Error.Code != "forbidden" {
-			t.Errorf("%q, %s: %+v", words, action, env)
-		}
+	if env := joinCaptcha(registry, captchaAsker(inviterID, false, "yangi kelganlarni o'zing tekshirib tur"), `{"action":"on"}`); !env.OK {
+		t.Fatalf("on: %+v", env)
 	}
 	if got := store.all(); len(got) != 1 {
-		t.Errorf("rules = %+v", got)
+		t.Fatalf("rules = %+v, want the check on", got)
 	}
-	for _, words := range []string{"kapcha kerak emas", "заявки больше не проверяй, выключи", "join captcha off"} {
-		store.rules = []storage.GroupRule{{ID: 1, ChatID: groupA, Kind: storage.RuleJoinCaptcha}}
-		if env := joinCaptcha(registry, captchaAsker(inviterID, false, words), `{"action":"off"}`); !env.OK {
-			t.Errorf("%q: %+v", words, env)
-		}
+	if env := joinCaptcha(registry, captchaAsker(inviterID, false, "bo'ldi, yetadi"), `{"action":"off"}`); !env.OK {
+		t.Errorf("off: %+v", env)
+	}
+	if got := store.all(); len(got) != 0 {
+		t.Errorf("rules = %+v, want the check off", got)
 	}
 }
 

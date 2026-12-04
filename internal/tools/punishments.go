@@ -113,8 +113,7 @@ func runPunishments(ctx context.Context, opts PunishmentsOptions, raw json.RawMe
 }
 
 // setPunishment saves what a guard does the next time, for one member or
-// anyone in the group. The asker's own words must ask for the ban or the
-// mute, as for moderate: the model cannot order one from the chat.
+// anyone in the group.
 func setPunishment(ctx context.Context, opts PunishmentsOptions, caller Caller, args punishmentArgs) (any, error) {
 	kind, ok := punishmentKinds[args.PunishFor]
 	if !ok {
@@ -123,13 +122,7 @@ func setPunishment(ctx context.Context, opts PunishmentsOptions, caller Caller, 
 	var p storage.Punishment
 	switch args.Punishment {
 	case "ban":
-		if !caller.obeys() && !askedFor(caller.Words, actionBan) {
-			return nil, &DeniedError{Message: notAsked}
-		}
 	case "mute":
-		if !caller.obeys() && !askedFor(caller.Words, actionMute) {
-			return nil, &DeniedError{Message: notAsked}
-		}
 		p.MuteHours = cmp.Or(args.MuteHours, defaultMuteHours)
 		if p.MuteHours < 1 || p.MuteHours > maxRuleHours {
 			return nil, &ArgumentError{Message: fmt.Sprintf("mute_hours must be 1 to %d", maxRuleHours)}

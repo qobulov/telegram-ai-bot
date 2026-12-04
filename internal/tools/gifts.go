@@ -255,6 +255,10 @@ func giftFailure(err error) error {
 	return internal(err)
 }
 
+// foldApostrophes takes out the apostrophes Uzbek is written with, so that
+// "sovg'a" and "sovga" read alike.
+var foldApostrophes = strings.NewReplacer("'", "", "ʻ", "", "ʼ", "", "’", "", "‘", "", "`", "")
+
 // askedForGift reports whether words, what the owner wrote themselves, ask
 // for a gift.
 func askedForGift(words string) bool {

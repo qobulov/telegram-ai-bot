@@ -49,16 +49,11 @@ const (
 
 	noOpenPoll     = "there is no open poll I made in this group to close"
 	repliedNotOpen = "the poll they replied to is not an open poll I made here: I can only close my own, while they are open"
-	notAskedToStop = "their own message does not ask to close a poll, so nothing was done"
 	notPollsAsker  = "only whoever asked for this poll, the group's admins or my owners can close it"
 	pollStoppedOff = "Telegram says this poll is closed already."
 	pollStopNote   = "The poll is closed, and Telegram shows its results in the chat. Give the counts in one or two short lines, in their language."
 	pollStopAsked  = "This message already closed a poll; don't say it again: reply with exactly [silent] unless something else needs an answer."
 )
-
-// stopWords are what a person asking to close a poll says, folded as says
-// folds them: "so'rovnomani yop", "ovoz berishni to'xtat", "закрой опрос".
-var stopWords = []string{"yop", "toxtat", "tugat", "yakun", "stop", "close", "закр", "останов", "заверш", "хватит", "ёп", "тўхтат"}
 
 // PollSender posts a poll in a chat, and closes one it posted.
 type PollSender interface {
@@ -196,16 +191,12 @@ type pollResult struct {
 }
 
 // stop closes a poll the bot made in the caller's group: the one they
-// replied to, or else the latest still open. Like moderation, it is done
-// only when their own words ask, and only for whoever asked for the poll,
-// an admin of the group or an owner. The record comes first, as a poll's
-// does, so an update delivered twice closes once.
+// replied to, or else the latest still open. It is done only for whoever
+// asked for the poll, an admin of the group or an owner. The record comes
+// first, as a poll's does, so an update delivered twice closes once.
 func (p polls) stop(ctx context.Context, caller Caller) (any, error) {
 	if !caller.Human {
 		return nil, &DeniedError{Message: notPollsAsker}
-	}
-	if !caller.obeys() && !says(caller.Words, stopWords) {
-		return nil, &DeniedError{Message: notAskedToStop}
 	}
 	poll, err := p.pollToStop(ctx, caller)
 	if err != nil {

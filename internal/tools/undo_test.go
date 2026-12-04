@@ -117,15 +117,12 @@ func TestUndoRevokesLinksAndPutsBackPhotosAndPermissions(t *testing.T) {
 	}
 }
 
-// Undo needs the words and the right of the action it puts back.
-func TestUndoNeedsTheWordsAndTheRight(t *testing.T) {
+// Undo needs the right of the action it puts back.
+func TestUndoNeedsTheRight(t *testing.T) {
 	env := groupAdminEnv(t)
 	env.act(t, groupTurn(550, "guruh nomini Test qil"), `{"action":"set_title","text":"Test"}`)
 	before := len(env.telegram.made())
 
-	if got := env.moderate(undoTurn(551, "salom"), `{"action":"undo"}`); got.OK {
-		t.Errorf("undo without being asked = %s", got.Result)
-	}
 	env.chat.set(userID, admin(telegram.RightDeleteMessages))
 	if got := env.moderate(undoTurn(552, "orqaga qaytar"), `{"action":"undo"}`); got.OK || !strings.Contains(got.Error.Message, "change the group's info") {
 		t.Errorf("undo by an admin without the right = %+v", got)

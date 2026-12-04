@@ -105,20 +105,3 @@ func TestLeaveTool(t *testing.T) {
 		t.Errorf("a member is offered %+v", defs)
 	}
 }
-
-func TestAskedToLeave(t *testing.T) {
-	for words, want := range map[string]bool{
-		"Maria, bu guruhdan chiqib ket": true,
-		"Devs guruhini tark et":         true,
-		"Мария, уходи из этой группы":   true,
-		"выйди отсюда":                  true,
-		"Maria, go away":                true,
-		"exit this chat":                true,
-		"Maria, salom":                  false,
-		"bugungi ob-havo qanday":        false,
-	} {
-		if got := askedToLeave(words); got != want {
-			t.Errorf("askedToLeave(%q) = %v; want %v", words, got, want)
-		}
-	}
-}

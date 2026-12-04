@@ -47,10 +47,6 @@ type refusal struct {
 // argument the model got wrong, has no said: the model is to correct its
 // call.
 var refusals = []refusal{
-	{regexp.MustCompile(`^their own message does not ask for this`),
-		"So'zingizda buyruq ko'rinmadi, hech narsa qilinmadi: «mut qil», «ban qil», «o'chir» deb yozing yoki /mute, /ban buyrug'ini ishlating.",
-		"В вашем сообщении нет команды, ничего не сделано: напишите «замуть», «забань», «удали» или используйте /mute, /ban.",
-		"I didn't see an order in your message, so nothing was done: write \"mute\", \"ban\" or \"delete\", or use /mute, /ban."},
 	{regexp.MustCompile(`^that admin was made by another admin`),
 		"Bu adminni men emas, boshqa admin tayinlagan: Telegram uning unvoni va huquqlarini faqat o'sha admin yoki guruh egasiga o'zgartirishga ruxsat beradi. Men qilishim uchun uni adminlikdan olib, men orqali qayta admin qiling.",
 		"Этого админа назначил не я, а другой админ: Telegram разрешает менять его звание и права только тому админу или владельцу группы. Снимите его и назначьте снова через меня.",
@@ -95,7 +91,7 @@ var refusals = []refusal{
 		"Telegram bu akkaunt guruhda ekanini tasdiqlamadi: uning xabariga reply qilib yozing.",
 		"Telegram не подтвердил, что этот аккаунт в группе: ответьте на его сообщение.",
 		"Telegram didn't confirm that account is in this group: reply to one of their messages instead."},
-	{regexp.MustCompile(`^their own message does not name that member`),
+	{regexp.MustCompile(`^I have not seen a member here by that name`),
 		"Kimni? Bu ismli a'zoni topmadim: xabariga reply qiling yoki @username bilan yozing.",
 		"Кого? Не нашла участника с таким именем: ответьте на его сообщение или напишите @username.",
 		"Who? I found no member by that name: reply to their message or write their @username."},

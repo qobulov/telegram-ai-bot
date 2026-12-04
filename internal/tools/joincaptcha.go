@@ -12,20 +12,8 @@ import (
 const (
 	notCaptchaKeeper = "only the bot's owners, this group's creator and its admins who may invite users may turn the join check on or off; say so"
 	captchaInGroup   = "this works only in the group whose join check it is"
-	notAskedCaptcha  = "their own message does not ask to turn the join check on or off, so nothing was done; do it only when they ask in words, such as \"kapchani yoq\" or \"qo'shilish tekshiruvini o'chir\""
 	captchaOffNote   = "Off within a minute: join requests go back to the group's admins, who answer them by hand; a request still waiting is left to them, not declined."
 )
-
-// captchaWords name the join check, written as says folds a message: "kapcha
-// yoq", "qo'shilmoqchilarni tekshir", "заявки на вступление проверяй".
-var captchaWords = []string{"captcha", "kapcha", "kaptcha", "капч", "join", "qoshil", "kirish", "sorov", "tekshir",
-	"заявк", "вступ", "проверк", "human", "odamman", "robot", "робот"}
-
-// captchaOffWords ask for it off: "o'chir", "kerak emas", "выключи". A
-// bare "yo'q" is not one: "yoq" is also how "yoqib qo'y" (turn it on)
-// starts.
-var captchaOffWords = []string{"ochir", "uchir", "ўчир", "olib tashla", "yoq qil", "kerak emas", "kerakmas", "kerak yoq", "bekor", "toxtat", "off", "stop",
-	"выключ", "отключ", "убер", "убра", "не нуж", "не надо", "отмен"}
 
 // RightChecker asks Telegram whether a member holds an admin right in a
 // group; its creator holds every one.
@@ -88,14 +76,8 @@ func runJoinCaptcha(ctx context.Context, opts JoinCaptchaOptions, raw json.RawMe
 		}
 		return map[string]bool{"on": on}, nil
 	case "on":
-		if !caller.obeys() && !says(caller.Words, captchaWords) {
-			return nil, &DeniedError{Message: notAskedCaptcha}
-		}
 		return captchaSetOn(ctx, opts, caller)
 	case "off":
-		if !caller.obeys() && (!says(caller.Words, captchaWords) || !says(caller.Words, captchaOffWords)) {
-			return nil, &DeniedError{Message: notAskedCaptcha}
-		}
 		return captchaSetOff(ctx, opts, caller.ChatID)
 	}
 	return nil, &ArgumentError{Message: "action must be status, on or off"}

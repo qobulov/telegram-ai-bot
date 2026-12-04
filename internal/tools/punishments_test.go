@@ -75,22 +75,21 @@ func TestPunishmentsAreRefusedToOthers(t *testing.T) {
 	}
 }
 
-func TestPunishmentNeedsTheAskersWords(t *testing.T) {
+// A punishment is saved whatever words the model took for the order, within
+// its limits, and never for an owner.
+func TestPunishmentsAreSavedWhateverTheWords(t *testing.T) {
 	store := &fakeRules{}
 	registry := punishmentsRegistry(t, store, fakeCreators{})
+	if env := punishments(registry, punisher(creatorID, false, bekTarget(), "bu bola yana shunaqa qilsa, chiqarib yubor"), `{"action":"set","punish_for":"swearing","punishment":"ban","about_member":true}`); !env.OK {
+		t.Errorf("a ban in other words: %+v", env)
+	}
 	for words, args := range map[string]string{
-		"bu bola yomon":                  `{"action":"set","punish_for":"swearing","punishment":"ban","about_member":true}`,
-		"yana so'kinsa ban qil":          `{"action":"set","punish_for":"swearing","punishment":"mute","about_member":true}`,
 		"yana so'kinsa mute qil":         `{"action":"set","punish_for":"swearing","punishment":"mute","mute_hours":721}`,
 		"yana so'kinsa ban qil, iltimos": `{"action":"set","punish_for":"spam","punishment":"ban"}`,
 	} {
 		if env := punishments(registry, punisher(creatorID, false, bekTarget(), words), args); env.OK {
 			t.Errorf("%q, %s: saved", words, args)
 		}
-	}
-	// An owner's order is done as the model understood it.
-	if env := punishments(registry, punisher(userID, true, bekTarget(), "bu bola yomon"), `{"action":"set","punish_for":"swearing","punishment":"ban","about_member":true}`); !env.OK {
-		t.Errorf("an owner's order in other words: %+v", env)
 	}
 	store.rules = nil
 	owner := &Target{MessageID: 29, UserID: memberID, Name: "Boss", Owner: true}
