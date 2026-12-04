@@ -1429,3 +1429,39 @@ func TestOwnerPromotesThemselves(t *testing.T) {
 		t.Errorf("calls = %q", calls)
 	}
 }
+
+// An admin the bot made is demoted, then muted, banned or kicked, when the
+// person asking may take adminship away; another admin's admin, or an
+// asker without that right, is refused as before.
+func TestModerateDemotesItsOwnAdminFirst(t *testing.T) {
+	env := groupAdminEnv(t)
+	mine := admin(telegram.RightDeleteMessages)
+	mine.CanBeEdited = true
+	env.chat.set(memberID, mine)
+	ctx := WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Human: true, UpdateID: 460, MessageID: 460, Target: bekTarget(), Words: "mute ber"}, &Sink{})
+
+	said := env.act(t, ctx, `{"action":"mute","minutes":10}`)
+	if !strings.HasPrefix(said, "Bajarildi: Bek @bek adminlikdan olindi va ") {
+		t.Errorf("said %q", said)
+	}
+	calls := env.telegram.made()
+	if len(calls) != 2 || calls[0] != fmt.Sprintf("promoteChatMember %+v %d %d", telegram.AdminRights{}, groupA, memberID) || !strings.HasPrefix(calls[1], "restrictChatMember") {
+		t.Errorf("calls = %q", calls)
+	}
+
+	env.chat.set(memberID, admin(telegram.RightDeleteMessages))
+	ctx = WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Human: true, UpdateID: 461, MessageID: 461, Target: bekTarget(), Words: "mute ber"}, &Sink{})
+	if got := env.moderate(ctx, `{"action":"mute"}`); got.OK || !strings.Contains(got.Error.Message, "is an admin of this group") {
+		t.Errorf("muting another admin's admin = %+v", got)
+	}
+
+	env.chat.set(memberID, mine)
+	env.chat.set(userID, admin(moderationRights...))
+	ctx = WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Human: true, UpdateID: 462, MessageID: 462, Target: bekTarget(), Words: "ban"}, &Sink{})
+	if got := env.moderate(ctx, `{"action":"ban"}`); got.OK || !strings.Contains(got.Error.Message, "is an admin of this group") {
+		t.Errorf("an asker who may not demote = %+v", got)
+	}
+	if calls := env.telegram.made(); len(calls) != 2 {
+		t.Errorf("calls = %q", calls)
+	}
+}
