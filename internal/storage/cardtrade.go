@@ -71,6 +71,14 @@ var DragonBallCards = []int64{246, 4945, 146259, 9000913, 9002093, 9000914}
 // 2026-12-01: his holders' copies became Vegeta Destroyer's (migration 161).
 var ArchivedCards = []int64{913}
 
+// BleachCards are the Bleach event's Mythics, as the owners asked on
+// 2026-12-05 with the pictures they sent: Yhwach (AniList's 68537), and
+// Vasto Lorde Ichigo, Aizen fused with the Hogyoku and Yamamoto in his
+// Bankai, forms with their own cards (9 000 000 and the character's ID),
+// so that Ichigo's, Aizen's and Yamamoto's cards stay with their holders.
+// Only the event gives them.
+var BleachCards = []int64{68537, 9000005, 9001086, 9005726}
+
 // BlackCloverClosed are Black Clover's thirteen other cards, which the
 // owners closed to draws on 2026-11-22: only the Black Clover event's pulls
 // give them, as the owners asked on 2026-11-26 (cards.Events), and no
@@ -84,7 +92,7 @@ var BlackCloverClosed = []int64{
 // for a card closed, nothing for now.
 func CardEventOnly(id int64) bool {
 	return slices.Contains(DemonSlayerCards, id) || slices.Contains(BlackCloverCards, id) || slices.Contains(BlackCloverClosed, id) ||
-		slices.Contains(DragonBallCards, id) || slices.Contains(ArchivedCards, id)
+		slices.Contains(DragonBallCards, id) || slices.Contains(BleachCards, id) || slices.Contains(ArchivedCards, id)
 }
 
 // undrawnCardIDs are the cards no draw gives: the limited ones and those
@@ -93,6 +101,7 @@ func undrawnCardIDs() []int64 {
 	ids := append(limitedCardIDs(), DemonSlayerCards...)
 	ids = append(ids, BlackCloverCards...)
 	ids = append(ids, DragonBallCards...)
+	ids = append(ids, BleachCards...)
 	ids = append(ids, ArchivedCards...)
 	return append(ids, BlackCloverClosed...)
 }

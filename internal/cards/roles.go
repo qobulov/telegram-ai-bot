@@ -39,6 +39,10 @@ var roles = map[int64]role{
 	9000913: {arena.ClassDealer, arena.Strike},  // Vegeta Destroyer: Ultra Ego, a God of Destruction's power
 	9002093: {arena.ClassDealer, arena.Strike},  // Beast Gohan: his hidden power unlocked
 	9000914: {arena.ClassTank, arena.Provoke},   // Orange Piccolo: a giant Namekian, drawing every blow
+	68537:   {arena.ClassDealer, arena.Strike},  // Yhwach: the Almighty, who sees every future
+	9000005: {arena.ClassDealer, arena.Strike},  // Vasto Lorde Ichigo: the Hollow unleashed
+	9001086: {arena.ClassSupport, arena.Stun},   // Aizen (Hogyoku): Kyoka Suigetsu's hypnosis
+	9005726: {arena.ClassTank, arena.Provoke},   // Yamamoto (Bankai): Zanka no Tachi's armour of flame
 	298761:  {arena.ClassHealer, arena.Heal},    // Satoko Kirigaya
 	176754:  {arena.ClassDealer, arena.Strike},  // Frieren
 	11:      {arena.ClassSupport, arena.Shield}, // Edward Elric

@@ -80,6 +80,13 @@ type EventGift struct {
 // 0.5% a pull and its sure one, and Vegeta left them for Vegeta Destroyer
 // (storage.ArchivedCards).
 //
+// The Bleach event, as the owners asked on 2026-12-05, set out as Dragon
+// Ball's: from Wednesday 2026-12-09 13:00 in Tashkent, as Dragon Ball's
+// ends, for a week, shown as coming from 2026-12-06; its four Mythics,
+// Yhwach, Vasto Lorde Ichigo, Aizen (Hogyoku) and Yamamoto (Bankai), which
+// nothing else gives (storage.BleachCards), 0.5% a pull between them, and
+// a sure one on the 300th pull in a row without one.
+//
 // The Demon Slayer event, as the owners asked on 2026-11-21: for a week its
 // six Mythics, which nothing else gives (storage.DemonSlayerCards), 0.6% a
 // pull beside the usual 0.5% of other Mythics (as the owners asked the same
@@ -96,6 +103,9 @@ var Events = []Event{
 	{Key: "dragon-ball", Cards: storage.DragonBallCards, Mythic: 11, Share: 5.0 / 11, Pity: 300, Price: 1, Batch: 10,
 		Starts: time.Date(2026, 11, 30, 19, 30, 0, 0, Location), Ends: time.Date(2026, 12, 9, 13, 0, 0, 0, Location),
 		Shown: time.Date(2026, 11, 30, 0, 0, 0, 0, Location), Gift: EventGift{Note: "🐉 Dragon Ball eventi sovg'asi", Boxes: 2}},
+	{Key: "bleach", Cards: storage.BleachCards, Mythic: 11, Share: 5.0 / 11, Pity: 300, Price: 1, Batch: 10,
+		Starts: time.Date(2026, 12, 9, 13, 0, 0, 0, Location), Ends: time.Date(2026, 12, 16, 13, 0, 0, 0, Location),
+		Shown: time.Date(2026, 12, 6, 0, 0, 0, 0, Location), Gift: EventGift{Note: "💀 Bleach eventi sovg'asi", Boxes: 2}},
 }
 
 // sure are the cards the event's pity counts and gives.

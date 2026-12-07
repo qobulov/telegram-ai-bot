@@ -47,10 +47,21 @@ var kits = map[int64]arena.Kit{
 	// and his unleashed potential (Crit); Orange Piccolo's Special Beam
 	// Cannon pierces the strongest as he draws every blow, and a Namekian
 	// regrows (Regen).
-	146259:  kit(ult("Erase", 0.4, arena.TargetAll).pierce(), arena.Aura, 0.03),                                         // Grand Zeno
-	9000913: kit(ult("Hakai", 2.4, arena.TargetStrongest).pierce().execute(1.0), arena.Berserk, 0.45),                   // Vegeta Destroyer
-	9002093: kit(ult("Father-Son Kamehameha", 2.6, arena.TargetNormal), arena.Crit, 0.25),                               // Beast Gohan
-	9000914: kit(ult("Special Beam Cannon", 2.0, arena.TargetStrongest).pierce().provoke(), arena.Regen, 0.08),          // Orange Piccolo
+	146259:  kit(ult("Erase", 0.4, arena.TargetAll).pierce(), arena.Aura, 0.03),                                // Grand Zeno
+	9000913: kit(ult("Hakai", 2.4, arena.TargetStrongest).pierce().execute(1.0), arena.Berserk, 0.45),          // Vegeta Destroyer
+	9002093: kit(ult("Father-Son Kamehameha", 2.6, arena.TargetNormal), arena.Crit, 0.25),                      // Beast Gohan
+	9000914: kit(ult("Special Beam Cannon", 2.0, arena.TargetStrongest).pierce().provoke(), arena.Regen, 0.08), // Orange Piccolo
+	// Bleach's four of 2026-12-05, each after what the series gives it:
+	// Yhwach's Auswählen takes the power of all and gives it to him
+	// (lifesteal), and the Almighty sees each blow coming (Dodge); the
+	// Hollow's Cero pierces any guard as his rage grows (Berserk); Aizen's
+	// Kurohitsugi binds two under Kyoka Suigetsu (stun) as the Hogyoku
+	// heals him (Regen); Yamamoto's Zanka no Tachi burns the whole side
+	// (poison) and its armour of flame burns whoever strikes him (Thorns).
+	68537:   kit(ult("Auswählen", 0.6, arena.TargetAll).lifesteal(0.5), arena.Dodge, 0.18),                              // Yhwach
+	9000005: kit(ult("Cero", 2.5, arena.TargetNormal).pierce(), arena.Berserk, 0.4),                                     // Vasto Lorde Ichigo
+	9001086: kit(ult("Kurohitsugi", 1.2, arena.TargetTwo).stun(1), arena.Regen, 0.07),                                   // Aizen (Hogyoku)
+	9005726: kit(ult("Zanka no Tachi", 0.7, arena.TargetAll).poison().provoke(), arena.Thorns, 0.25),                    // Yamamoto (Bankai)
 	298761:  kit(ult("Firefly Light", 0, arena.TargetNormal).heal(arena.WhoAll, 0.25), arena.Regen, 0.04),               // Satoko Kirigaya
 	176754:  kit(ult("Zoltraak", 0.8, arena.TargetAll), arena.Executioner, 0.3),                                         // Frieren
 	11:      kit(ult("Alchemy Wall", 1.0, arena.TargetNormal).shield(arena.WhoAll, 0.15), arena.Armor, 0.1),             // Edward Elric

@@ -1436,6 +1436,7 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
 .event[data-key="demon-slayer"], .event-banner[data-key="demon-slayer"] { --sakura: #ff5a6e; }
 .event[data-key="black-clover"], .event-banner[data-key="black-clover"] { --sakura: #3ddc84; }
 .event[data-key="dragon-ball"], .event-banner[data-key="dragon-ball"] { --sakura: #ff9f1a; }
+.event[data-key="bleach"], .event-banner[data-key="bleach"] { --sakura: #4db8ff; }
 .event-banner {
   --sakura: #ff9ec7;
   display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 0 16px 12px;
@@ -1883,3 +1884,64 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
 /* the boss page's prizes are a button alone, no block around it */
 #bossPrizes { padding: 0; border: 0; background: none; box-shadow: none; }
 @media (max-width: 370px) { #topKind { gap: 5px; } #topKind button { font-size: 11px; padding: 0 3px; } }
+
+/* The Bleach event's four of 2026-12-05, on the ki's light build (baked
+   glow, transform and opacity only, the lite card on a weak phone), each
+   with one thing of its own.
+   reishi (Yhwach): calm blue flames and Quincy arrows of light rising;
+   hollow (Vasto Lorde Ichigo): fast wide red flames, black ceros with a
+   red rim rising, and in the large view his body trembling now and then;
+   hogyoku (Aizen): slow purple flames and crystal shards drifting up and
+   turning; zanka (Yamamoto's Bankai): wide fast flames and embers swaying
+   up in the heat. */
+.fx-reishi .fx.behind i:nth-child(-n+6) { animation-duration: 1.8s; }
+.fx-reishi .alive .aura { animation-duration: 3.2s, 1.8s; }
+.fx-reishi .alive .ki { animation-duration: 1.6s; }
+.fx-reishi .alive .ki:nth-of-type(3) { animation-delay: -0.8s; }
+.fx-reishi .fx.ahead i {
+  width: 4px; height: 24px; border-radius: 0; box-shadow: none;
+  background: linear-gradient(0deg, transparent, var(--fx2) 40%, #fff);
+  clip-path: polygon(50% 0, 100% 22%, 64% 22%, 64% 100%, 36% 100%, 36% 22%, 0 22%);
+  animation: fx-rise 3.4s ease-in infinite;
+}
+.front.special.fx-reishi .fx.ahead i { width: 7px; height: 42px; }
+
+.fx-hollow .fx.behind i:nth-child(-n+6) { width: 36%; animation-duration: 0.8s; }
+.fx-hollow .fx.behind i:nth-child(1) { left: -16%; }
+.fx-hollow .fx.behind i:nth-child(2) { left: 78%; }
+.fx-hollow .alive .aura { animation-duration: 3.2s, 0.6s; }
+.fx-hollow .alive .ki { animation-duration: 0.85s; }
+.fx-hollow .alive .ki:nth-of-type(3) { animation-delay: -0.4s; }
+.fx-hollow .fx.ahead i {
+  width: 10px; height: 10px; box-shadow: none;
+  background: radial-gradient(circle, #0d0003 0 36%, #7a0010 50%, var(--fx1) 62%, transparent 74%);
+  animation: fx-rise 2.4s ease-in infinite;
+}
+.front.special.fx-hollow .fx.ahead i { width: 17px; height: 17px; }
+.front.special.fx-hollow .alive i { animation: alive 3.2s ease-in-out infinite, fx-tremor 2.6s linear infinite; }
+.front.special.fx-hollow .alive .aura { animation: alive 3.2s ease-in-out infinite, fx-tremor 2.6s linear infinite, fx-flare 0.6s ease-in-out infinite; }
+
+.fx-hogyoku .fx.behind i:nth-child(-n+6) { animation-duration: 2.2s; }
+.fx-hogyoku .fx.behind i:nth-child(n+7) { animation-duration: 2.4s; }
+.fx-hogyoku .alive .aura { animation-duration: 3.2s, 2.2s; }
+.fx-hogyoku .alive .ki { animation-duration: 2s; }
+.fx-hogyoku .alive .ki:nth-of-type(3) { animation-delay: -1s; }
+.fx-hogyoku .fx.ahead i {
+  width: 7px; height: 12px; border-radius: 0; box-shadow: none;
+  background: linear-gradient(160deg, #fff, var(--fx1) 35%, #b46bff 65%, #5a1bb0);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  animation: fx-shard 5s ease-in-out infinite;
+}
+.front.special.fx-hogyoku .fx.ahead i { width: 12px; height: 20px; }
+
+.fx-zanka .fx.behind i:nth-child(-n+6) { width: 38%; animation-duration: 0.9s; }
+.fx-zanka .fx.behind i:nth-child(1) { left: -16%; }
+.fx-zanka .fx.behind i:nth-child(2) { left: 78%; }
+.fx-zanka .alive .aura { animation-duration: 3.2s, 0.7s; }
+.fx-zanka .fx.ahead i {
+  width: 4px; height: 4px; box-shadow: none;
+  background: radial-gradient(circle, #fff6c8, var(--fx1) 40%, var(--fx2) 62%, transparent 74%);
+  animation: fx-ember 2.4s ease-out infinite;
+}
+.front.special.fx-zanka .fx.ahead i { width: 7px; height: 7px; }
+@media (prefers-reduced-motion: reduce) { .front.special.fx-hollow .alive i, .front.special.fx-hollow .alive .aura { animation: none; } }

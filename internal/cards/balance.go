@@ -50,6 +50,7 @@ var mythicTiers = map[int64]tier{
 	123285: tierA, 123284: tierA, 124435: tierA, 124522: tierA, 124440: tierA, // Asta, Yuno, Julius, Mereoleona, Yami
 	913: tierA, 4945: tierS, // Vegeta, Broly
 	146259: tierS, 9000913: tierS, 9002093: tierS, 9000914: tierS, // Grand Zeno, Vegeta Destroyer, Beast Gohan, Orange Piccolo
+	68537: tierS, 9000005: tierS, 9001086: tierS, 9005726: tierS, // Yhwach, Vasto Lorde Ichigo, Aizen (Hogyoku), Yamamoto (Bankai)
 	417: tierB, 80: tierB, 1: tierB, 90169: tierB, 126824: tierB, 34470: tierB, 88572: tierB, // Lelouch, Light, Spike, Violet, Maomao, Kurisu, Emilia
 	127222: tierB, 298761: tierB, 127518: tierB, 124381: tierB, 123283: tierB, // Mai, Satoko, Nezuko, Zero Two, Noelle
 }
@@ -88,6 +89,12 @@ var mythicBoost = map[int64]float64{
 	9000913: 1.2818, // Vegeta Destroyer
 	9002093: 1.2767, // Beast Gohan
 	9000914: 1.2378, // Orange Piccolo
+	// Bleach's event Mythics of 2026-12-05, as strong as Dragon Ball's,
+	// each by its role as the Dragon Ball four of the same role are.
+	68537:   1.27,   // Yhwach
+	9000005: 1.28,   // Vasto Lorde Ichigo
+	9001086: 1.2395, // Aizen (Hogyoku)
+	9005726: 1.24,   // Yamamoto (Bankai)
 	34470:   1.464,  // Kurisu Makise
 	80:      1.236,  // Light Yagami
 	11:      1.224,  // Edward Elric
@@ -163,7 +170,8 @@ func mythicSpreadOf(id int64, t tier, r role) float64 {
 // unspread are Mythics left out of the spread, neither spread nor counted,
 // so that adding them moved no other Mythic's numbers: Dragon Ball's four
 // of 2026-12-01, whose power mythicBoost sets.
-var unspread = map[int64]bool{146259: true, 9000913: true, 9002093: true, 9000914: true}
+var unspread = map[int64]bool{146259: true, 9000913: true, 9002093: true, 9000914: true,
+	68537: true, 9000005: true, 9001086: true, 9005726: true}
 
 // mythicStats are a tiered Mythic's attack and health at ★1, its power
 // shaped by its hand-picked class; ok is false for any other card.
