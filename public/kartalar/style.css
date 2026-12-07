@@ -1812,6 +1812,24 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
    view), and nothing moves while the app is in the background (.asleep). */
 .card:not(.live)::before, .card:not(.live) *, .card:not(.live) *::before, .card:not(.live) *::after { animation: none !important; will-change: auto !important; }
 .asleep *, .asleep *::before, .asleep *::after { animation-play-state: paused !important; }
+/* The grid's budget, on every phone (strong ones froze too with many
+   Mythics on screen, as the owners saw on 2026-12-07): a Mythic tile
+   breathes as one layer, the .alive box, not its picture, hair and glow
+   each as a layer of the tile's size; its glow only flares; it draws three
+   flames behind and two motes ahead at most, one lick, and its sparks
+   without a filter, which redrew every frame as they twinkled. The foil's
+   sheen is laid over plainly, not blended (color-dodge recomposited the
+   tile under it every frame, on every Legendary and Mythic in view). The
+   large card keeps all of it. */
+.card.foil::before { mix-blend-mode: normal; opacity: 0.22; }
+.card .alive { transform-origin: 50% 100%; }
+.card.live .alive { animation: alive 3.2s ease-in-out infinite; will-change: transform; }
+.card .alive i:not(.ki), .card .alive .tufts { animation: none; will-change: auto; }
+.card.kifx .alive .aura { animation: fx-flare 0.9s ease-in-out infinite; }
+.card .alive .ki ~ .ki, .card .fx.behind i:nth-child(n+4), .card .fx.ahead i:nth-child(n+3), .card .kidust { display: none; }
+.card .fx i { will-change: auto; }
+.card .spark { filter: none; }
+@media (prefers-reduced-motion: reduce) { .card.live .alive { animation: none; } }
 /* On a weak phone (.weak, from its memory and cores) the grid's tiles never
    move, on screen or not: their picture, cut-out, glow and frame stay, the
    flames, motes, sparks, licks and glint, which only move, are not drawn.
