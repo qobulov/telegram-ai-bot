@@ -201,9 +201,11 @@ func randomEventCard(ctx context.Context, tx pgx.Tx, rarity int, ev CardEvent) (
 	})
 }
 
-// animeOf is whether anime is one of animes or a season or film of one.
+// animeOf is whether anime is one of animes or a season or film of one,
+// whatever its case ("BLEACH: Thousand-Year Blood War" is Bleach).
 func animeOf(anime string, animes []string) bool {
-	return slices.ContainsFunc(animes, func(a string) bool { return strings.HasPrefix(anime, a) })
+	anime = strings.ToLower(anime)
+	return slices.ContainsFunc(animes, func(a string) bool { return strings.HasPrefix(anime, strings.ToLower(a)) })
 }
 
 // pickEventCard is one of an event's cards at random, of rarity or of any

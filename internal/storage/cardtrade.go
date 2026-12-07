@@ -79,6 +79,15 @@ var ArchivedCards = []int64{913}
 // Only the event gives them.
 var BleachCards = []int64{68537, 9000005, 9001086, 9005726}
 
+// BleachClosed are Bleach's other cards, which the owners closed to draws
+// on 2026-12-07 as its event began, taking them from all who held them for
+// tokens (migration 181): only the Bleach event's pulls give them, at their
+// rarity like any card (cards.Events).
+var BleachClosed = []int64{
+	5, 210, 909, 1081, 6, 245, 907, 908, 1080, 1086, 7, 564, 575, 904, 905, 906,
+	910, 911, 1084, 1087, 1088, 1089, 1095, 1151, 1168, 3100, 3212, 3217, 3845, 4730, 5726, 39609,
+}
+
 // BlackCloverClosed are Black Clover's thirteen other cards, which the
 // owners closed to draws on 2026-11-22: only the Black Clover event's pulls
 // give them, as the owners asked on 2026-11-26 (cards.Events), and no
@@ -92,7 +101,7 @@ var BlackCloverClosed = []int64{
 // for a card closed, nothing for now.
 func CardEventOnly(id int64) bool {
 	return slices.Contains(DemonSlayerCards, id) || slices.Contains(BlackCloverCards, id) || slices.Contains(BlackCloverClosed, id) ||
-		slices.Contains(DragonBallCards, id) || slices.Contains(BleachCards, id) || slices.Contains(ArchivedCards, id)
+		slices.Contains(DragonBallCards, id) || slices.Contains(BleachCards, id) || slices.Contains(BleachClosed, id) || slices.Contains(ArchivedCards, id)
 }
 
 // undrawnCardIDs are the cards no draw gives: the limited ones and those
@@ -102,6 +111,7 @@ func undrawnCardIDs() []int64 {
 	ids = append(ids, BlackCloverCards...)
 	ids = append(ids, DragonBallCards...)
 	ids = append(ids, BleachCards...)
+	ids = append(ids, BleachClosed...)
 	ids = append(ids, ArchivedCards...)
 	return append(ids, BlackCloverClosed...)
 }
