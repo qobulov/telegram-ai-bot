@@ -512,6 +512,11 @@
     return Boolean((memory && memory <= 3) || (cores && cores <= 4));
   }
 
+  // A weak phone's grid keeps every Mythic still (styles, .weak): a grid
+  // of Mythics each moving a dozen glowing layers froze and heated cheap
+  // phones, as the owners saw on 2026-12-07.
+  document.documentElement.classList.toggle("weak", weakPhone());
+
   function reducedMotion() {
     return Boolean(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   }

@@ -1812,6 +1812,12 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
    view), and nothing moves while the app is in the background (.asleep). */
 .card:not(.live)::before, .card:not(.live) *, .card:not(.live) *::before, .card:not(.live) *::after { animation: none !important; will-change: auto !important; }
 .asleep *, .asleep *::before, .asleep *::after { animation-play-state: paused !important; }
+/* On a weak phone (.weak, from its memory and cores) the grid's tiles never
+   move, on screen or not: their picture, cut-out, glow and frame stay, the
+   flames, motes, sparks, licks and glint, which only move, are not drawn.
+   The large card keeps moving, lighter (.lite). */
+.weak .card::before, .weak .card *, .weak .card *::before, .weak .card *::after { animation: none !important; will-change: auto !important; }
+.weak .card .fx, .weak .card .ki, .weak .card .spark, .weak .card .glint, .weak .card .petals, .weak .card .fireflies, .weak .card .kidust { display: none; }
 
 /* the boss: one large card of endless health, a bar of the week's damage
    toward its next level */
