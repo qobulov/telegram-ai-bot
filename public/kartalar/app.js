@@ -417,7 +417,9 @@
         // a phone too slow for all of it gets the lite card, as the
         // fighters with moving hair do below
         if (large && weakPhone()) el.classList.add("lite");
-        aura.style.backgroundImage = `url("/kartalar/art/cut/${card.id}k.webp")`;
+        // named for the picture like the cut-out, so a new one is fetched anew
+        const glowName = String(card.image || "").split("/").pop();
+        aura.style.backgroundImage = `url("/kartalar/art/cut/${card.id}k.webp${glowName ? `?p=${encodeURIComponent(glowName)}` : ""}")`;
         for (let n = 0; n < (large ? 2 : 1); n++) {
           const lick = document.createElement("i");
           lick.className = "ki";
