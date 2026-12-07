@@ -153,3 +153,42 @@ func TestAnEventAtTheRarityRolled(t *testing.T) {
 		t.Fatalf("the 100th pull = %+v %v, want a sure Asta", open, err)
 	}
 }
+
+// An event's pull never gives a card of another event's anime, even one a
+// draw gives: a Dragon Ball pull gave Tanjiro, a Demon Slayer Mythic no
+// event keeps, as the owners saw on 2026-12-07.
+func TestAnEventGivesNoOtherEventsAnime(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	const player = int64(79)
+	for _, q := range []string{`DELETE FROM card_pictures`, `DELETE FROM card_catalog`} {
+		if _, err := store.pool.Exec(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	goku := DragonBallCards[0]
+	catalog := []Card{
+		{ID: goku, Name: "Goku", Anime: "Dragon Ball Super", Rarity: 4, Value: 4000},
+		{ID: 1, Name: "Tanjiro", Anime: "Demon Slayer: Kimetsu no Yaiba", Rarity: 4, Value: 4000},
+		{ID: 2, Name: "Ichigo", Anime: "Bleach", Rarity: 4, Value: 4000},
+		{ID: 3, Name: "Gojo", Anime: "JUJUTSU KAISEN", Rarity: 4, Value: 4000},
+	}
+	if err := store.SaveCardCatalog(ctx, catalog); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.pool.Exec(ctx, `INSERT INTO card_players (user_id, name, tokens) VALUES ($1, 'Ann', 100)`, player); err != nil {
+		t.Fatal(err)
+	}
+	end := time.Date(2026, 12, 7, 17, 0, 0, 0, time.UTC)
+	ev := CardEvent{Key: "dragon-ball", Cards: []int64{goku}, Others: []string{"Demon Slayer", "Bleach"}, Ends: end, Pity: 300, Price: 1,
+		Roll: rarity(4), Pick: func() bool { return false }}
+	open, err := store.OpenEventCards(ctx, player, "Ann", 30, ev, CardDay{}, end.Add(-time.Hour), CardQuest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range open.Draws {
+		if d.Card.ID != 3 {
+			t.Fatalf("an unpicked Mythic = %+v, want Gojo, never another event's anime", d.Card)
+		}
+	}
+}

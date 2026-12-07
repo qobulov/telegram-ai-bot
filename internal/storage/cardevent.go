@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -28,7 +29,8 @@ func (e *CardTokensError) Error() string { return "storage: too few tokens" }
 // rolled, any of them, not only a Mythic: Pick says whether a pull of a
 // rarity it has cards of is one of them. Sure, when given, are the cards
 // the pity counts and gives, else Cards. Extra are cards no draw gives that
-// the event's pulls give at their rarity like any other.
+// the event's pulls give at their rarity like any other. Others are animes
+// whose cards the event's pulls never give, other events' own.
 type CardEvent struct {
 	Key      string
 	Cards    []int64
@@ -36,6 +38,7 @@ type CardEvent struct {
 	AtRarity bool
 	Sure     []int64
 	Extra    []int64
+	Others   []string
 	Ends     time.Time
 	Pity     int
 	Price    int
@@ -177,14 +180,30 @@ func eventCard(ctx context.Context, tx pgx.Tx, userID int64, ev CardEvent, pull 
 			return c, raised, err
 		}
 	}
-	c, err := randomEventCard(ctx, tx, rarity, ev.Cards, ev.Extra)
+	c, err := randomEventCard(ctx, tx, rarity, ev)
 	return c, raised, err
 }
 
 // randomEventCard is a card of rarity at random, as randomCard picks one,
-// but that extra, cards no draw gives, may be among them; never one of but.
-func randomEventCard(ctx context.Context, tx pgx.Tx, rarity int, but, extra []int64) (Card, error) {
-	return drawCard(ctx, tx, rarity, "", but, extra)
+// but that the event's Extra, cards no draw gives, may be among them; never
+// one of its Cards nor one of an anime of its Others.
+func randomEventCard(ctx context.Context, tx pgx.Tx, rarity int, ev CardEvent) (Card, error) {
+	cards, err := cachedCatalog(ctx, tx)
+	if err != nil {
+		return Card{}, err
+	}
+	undrawn := undrawnCardIDs()
+	return pickCard(cards, func(c Card) bool {
+		if c.Rarity != rarity || slices.Contains(ev.Cards, c.ID) || animeOf(c.Anime, ev.Others) {
+			return false
+		}
+		return !slices.Contains(undrawn, c.ID) || slices.Contains(ev.Extra, c.ID)
+	})
+}
+
+// animeOf is whether anime is one of animes or a season or film of one.
+func animeOf(anime string, animes []string) bool {
+	return slices.ContainsFunc(animes, func(a string) bool { return strings.HasPrefix(anime, a) })
 }
 
 // pickEventCard is one of an event's cards at random, of rarity or of any

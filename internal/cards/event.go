@@ -36,6 +36,9 @@ type Event struct {
 	Starts, Ends time.Time
 	Shown        time.Time
 	Gift         EventGift
+	// Anime is the anime its cards are of: no other event's pull gives a
+	// card of it, as the owners asked on 2026-12-07.
+	Anime string
 }
 
 // EventGift is a letter of boxes each player gets once while its event
@@ -68,7 +71,7 @@ type EventGift struct {
 //
 // The Dragon Ball event, as the owners asked on 2026-11-30: opened that
 // evening at 19:30 in Tashkent, as they asked not to wait for Wednesday,
-// until Wednesday 2026-12-09 13:00, Black Clover's last two days beside it,
+// until Monday 2026-12-07 17:00 (first Wednesday 2026-12-09 13:00), Black Clover's last two days beside it,
 // set out as Demon Slayer's is: its three
 // Mythics, Goku, Vegeta and Broly, which nothing else gives
 // (storage.DragonBallCards), 0.5% a pull between them, as the owners asked
@@ -95,16 +98,16 @@ type EventGift struct {
 var Events = []Event{
 	{Key: "firefly", Cards: []int64{298761}, Once: true, Share: 0.8, Pity: 200, Price: 1, Batch: 10,
 		Starts: time.Date(2026, 11, 18, 22, 0, 0, 0, Location), Ends: time.Date(2026, 11, 23, 0, 0, 0, 0, Location)},
-	{Key: "demon-slayer", Cards: storage.DemonSlayerCards, Mythic: 11, Share: 6.0 / 11, Pity: 300, Price: 1, Batch: 10,
+	{Key: "demon-slayer", Anime: "Demon Slayer", Cards: storage.DemonSlayerCards, Mythic: 11, Share: 6.0 / 11, Pity: 300, Price: 1, Batch: 10,
 		Starts: time.Date(2026, 11, 21, 19, 30, 0, 0, Location), Ends: time.Date(2026, 11, 28, 19, 30, 0, 0, Location)},
-	{Key: "black-clover", Cards: storage.BlackCloverCards, Extra: storage.BlackCloverClosed, Mythic: 11, Share: 6.0 / 11, Pity: 300, Price: 1, Batch: 10,
+	{Key: "black-clover", Anime: "Black Clover", Cards: storage.BlackCloverCards, Extra: storage.BlackCloverClosed, Mythic: 11, Share: 6.0 / 11, Pity: 300, Price: 1, Batch: 10,
 		Starts: time.Date(2026, 11, 25, 19, 30, 0, 0, Location), Ends: time.Date(2026, 12, 2, 19, 30, 0, 0, Location),
 		Shown: time.Date(2026, 11, 22, 0, 0, 0, 0, Location), Gift: EventGift{Note: "🎉 Black Clover eventi sovg'asi", Boxes: 1}},
-	{Key: "dragon-ball", Cards: storage.DragonBallCards, Mythic: 11, Share: 5.0 / 11, Pity: 300, Price: 1, Batch: 10,
-		Starts: time.Date(2026, 11, 30, 19, 30, 0, 0, Location), Ends: time.Date(2026, 12, 9, 13, 0, 0, 0, Location),
+	{Key: "dragon-ball", Anime: "Dragon Ball", Cards: storage.DragonBallCards, Mythic: 11, Share: 5.0 / 11, Pity: 300, Price: 1, Batch: 10,
+		Starts: time.Date(2026, 11, 30, 19, 30, 0, 0, Location), Ends: time.Date(2026, 12, 7, 17, 0, 0, 0, Location),
 		Shown: time.Date(2026, 11, 30, 0, 0, 0, 0, Location), Gift: EventGift{Note: "🐉 Dragon Ball eventi sovg'asi", Boxes: 2}},
-	{Key: "bleach", Cards: storage.BleachCards, Mythic: 11, Share: 5.0 / 11, Pity: 300, Price: 1, Batch: 10,
-		Starts: time.Date(2026, 12, 9, 13, 0, 0, 0, Location), Ends: time.Date(2026, 12, 16, 13, 0, 0, 0, Location),
+	{Key: "bleach", Anime: "Bleach", Cards: storage.BleachCards, Mythic: 11, Share: 5.0 / 11, Pity: 300, Price: 1, Batch: 10,
+		Starts: time.Date(2026, 12, 7, 17, 0, 0, 0, Location), Ends: time.Date(2026, 12, 14, 17, 0, 0, 0, Location),
 		Shown: time.Date(2026, 12, 6, 0, 0, 0, 0, Location), Gift: EventGift{Note: "💀 Bleach eventi sovg'asi", Boxes: 2}},
 }
 
@@ -114,6 +117,19 @@ func (e Event) sure() []int64 {
 		return e.Sure
 	}
 	return e.Cards
+}
+
+// others are the animes of the other events, whose cards the event's pulls
+// never give: a Dragon Ball pull gave Tanjiro and Nezuko, Demon Slayer's
+// Mythics no event keeps.
+func (e Event) others() []string {
+	var animes []string
+	for _, o := range Events {
+		if o.Anime != "" && o.Anime != e.Anime {
+			animes = append(animes, o.Anime)
+		}
+	}
+	return animes
 }
 
 // shownFrom is when the shop begins to show the event.
@@ -294,7 +310,8 @@ func (h *handler) eventOpen(ctx context.Context, user miniapp.User, key string, 
 	}
 	ev := storage.CardEvent{
 		Key: e.Key, Cards: e.Cards, Once: e.Once, AtRarity: e.AtRarity, Sure: e.Sure, Extra: e.Extra, Ends: e.Ends, Pity: e.Pity, Price: e.Price,
-		Roll: ByOdds(h.eventRoll(e)), Pick: h.eventPick(e.Share),
+		Others: e.others(),
+		Roll:   ByOdds(h.eventRoll(e)), Pick: h.eventPick(e.Share),
 	}
 	opened, err := h.Store.OpenEventCards(ctx, user.ID, name(user), n, ev, Today(now), now, questOf(QuestEvent, now))
 	var few *storage.CardTokensError
