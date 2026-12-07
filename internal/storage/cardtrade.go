@@ -140,11 +140,20 @@ type CardTrade struct {
 	Take     Card
 }
 
-// CardTradeRules are what passing a card needs to know: the time it is done.
-// A player gives or trades as many cards a day as they like.
+// CardTradeRules are what passing a card needs to know: the time it is done,
+// and for taking a market offer, Daily, how many a player may take from
+// Since, the start of their day; 0 for as many as they like.
 type CardTradeRules struct {
-	Now time.Time
+	Now   time.Time
+	Daily int
+	Since time.Time
 }
+
+// CardDailyError is a market offer or take refused as the player has made
+// Limit of them today.
+type CardDailyError struct{ Limit int }
+
+func (e *CardDailyError) Error() string { return "storage: card market moves at the daily limit" }
 
 // likeMarks are what ILIKE would read in a name as other than itself.
 var likeMarks = strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`)
@@ -297,11 +306,12 @@ func readCards(ctx context.Context, tx pgx.Tx, cards ...*Card) error {
 // tradeError wraps err, keeping the errors a player is told as they are.
 func tradeError(what string, err error) error {
 	var offers *CardOffersError
+	var daily *CardDailyError
 	switch {
 	case err == nil, errors.Is(err, ErrCardNotHeld), errors.Is(err, ErrCardNoPlayer), errors.Is(err, ErrCardTradeOver),
 		errors.Is(err, ErrCardFused), errors.Is(err, ErrCardOfferGone), errors.Is(err, ErrCardOfferOwn),
 		errors.Is(err, ErrCardTradeUneven), errors.Is(err, ErrCardLimited),
-		errors.As(err, &offers):
+		errors.As(err, &offers), errors.As(err, &daily):
 		return err
 	}
 	return fmt.Errorf("storage: %s: %w", what, err)

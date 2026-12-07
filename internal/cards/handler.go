@@ -139,7 +139,12 @@ const (
 	// as many as they like (the owners lifted the limit of 5 on 2026-11-19),
 	// and OfferKeep how long one stays there.
 	OffersOpen = 0
-	OfferKeep  = 7 * 24 * time.Hour
+	// MarketDaily is how many offers a player may place on the market a day,
+	// and how many they may take, from midnight in Tashkent, as the owners
+	// asked on 2026-12-07 to ease the load: nine players in ten made at most
+	// 17 offers and 10 takes a day in the two weeks before.
+	MarketDaily = 20
+	OfferKeep   = 7 * 24 * time.Hour
 	// marketShown is the most offers the market lists, and catalogShown the
 	// most cards a search of the catalog finds; catalogPage is how many of a
 	// rarity each page of the card wanted lists.
@@ -721,7 +726,13 @@ func name(user miniapp.User) string {
 var nameMarks = strings.NewReplacer("*", "", "`", "", "[", "(", "]", ")")
 
 func marketRules(now time.Time) storage.CardMarketRules {
-	return storage.CardMarketRules{Open: OffersOpen, Keep: OfferKeep, Now: now}
+	return storage.CardMarketRules{Open: OffersOpen, Keep: OfferKeep, Now: now, Daily: MarketDaily, Since: dayStart(now)}
+}
+
+// dayStart is the midnight in Location that began now's day.
+func dayStart(now time.Time) time.Time {
+	local := now.In(Location)
+	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, Location)
 }
 
 // offerView is an offer on the market as the page shows it.
@@ -839,6 +850,7 @@ func (h *handler) offer(ctx context.Context, user miniapp.User, give, want int64
 	}
 	_, err := h.Store.OfferCard(ctx, user.ID, give, want, marketRules(h.Now()))
 	var many *storage.CardOffersError
+	var daily *storage.CardDailyError
 	switch {
 	case errors.Is(err, storage.ErrCardNotHeld):
 		return map[string]any{"refused": "not_held"}, failure{}
@@ -850,6 +862,8 @@ func (h *handler) offer(ctx context.Context, user miniapp.User, give, want int64
 		return map[string]any{"refused": "fused"}, failure{}
 	case errors.As(err, &many):
 		return map[string]any{"refused": "limit", "limit": many.Limit}, failure{}
+	case errors.As(err, &daily):
+		return map[string]any{"refused": "daily", "limit": daily.Limit}, failure{}
 	case err != nil:
 		h.Logger.Error("could not offer a card", "user_id", user.ID, "error", err)
 		return nil, errUnavailable
@@ -865,8 +879,12 @@ func (h *handler) take(ctx context.Context, user miniapp.User, id int64) (any, f
 		return nil, errBadRequest
 	}
 	now := h.Now()
-	trade, err := h.Store.TakeCardOffer(ctx, id, user.ID, storage.CardTradeRules{Now: now}, OfferKeep, questOf(QuestMarket, now))
+	rules := storage.CardTradeRules{Now: now, Daily: MarketDaily, Since: dayStart(now)}
+	trade, err := h.Store.TakeCardOffer(ctx, id, user.ID, rules, OfferKeep, questOf(QuestMarket, now))
+	var daily *storage.CardDailyError
 	switch {
+	case errors.As(err, &daily):
+		return map[string]any{"refused": "daily", "limit": daily.Limit}, failure{}
 	case errors.Is(err, storage.ErrCardTradeOver):
 		return map[string]any{"refused": "over"}, failure{}
 	case errors.Is(err, storage.ErrCardOfferGone):

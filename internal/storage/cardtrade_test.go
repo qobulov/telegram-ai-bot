@@ -332,3 +332,54 @@ func TestOwnOffersOutlastTheMarketLimit(t *testing.T) {
 		t.Fatalf("Bob's market, the others' limit 1 = %+v, %v", offers, err)
 	}
 }
+
+// A player places and takes at most Daily offers a day: one placed before
+// their day began does not count, and one called off still does.
+func TestTheMarketHasADailyLimit(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	now := time.Now()
+	since := now.Add(-time.Hour)
+	for _, q := range []string{
+		`INSERT INTO card_catalog (id, name, rarity, attack, health, value) VALUES (10, 'Gojo Satoru', 3, 1, 1, 5000), (20, 'Levi', 3, 1, 1, 1000), (30, 'Hinata Hyuuga', 3, 1, 1, 100), (40, 'Eren', 3, 1, 1, 100)`,
+		`INSERT INTO card_players (user_id, name, points, cards, draws) VALUES (1, 'Alice', 6000, 3, 3), (2, 'Bob', 100, 1, 2)`,
+		`INSERT INTO card_owned (user_id, card_id) VALUES (1, 10), (1, 20), (1, 40)`,
+		`INSERT INTO card_owned (user_id, card_id, count) VALUES (2, 30, 2)`,
+	} {
+		if _, err := store.pool.Exec(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := store.pool.Exec(ctx, `INSERT INTO card_trades (chat_id, from_id, give_card, take_card, status, created_at) VALUES (0, 1, 10, 30, 'off', $1)`, since.Add(-time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	market := CardMarketRules{Keep: 7 * 24 * time.Hour, Now: now, Daily: 2, Since: since}
+	gojo, err := store.OfferCard(ctx, 1, 10, 30, market)
+	if err != nil {
+		t.Fatalf("the first offer of the day, yesterday's apart = %v", err)
+	}
+	levi, err := store.OfferCard(ctx, 1, 20, 30, market)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.CallOffCardTrade(ctx, levi, 1); err != nil {
+		t.Fatal(err)
+	}
+	var daily *CardDailyError
+	if _, err := store.OfferCard(ctx, 1, 40, 30, market); !errors.As(err, &daily) || daily.Limit != 2 {
+		t.Errorf("a third offer, one called off = %v", err)
+	}
+	market.Daily = 0
+	eren, err := store.OfferCard(ctx, 1, 40, 30, market)
+	if err != nil {
+		t.Fatalf("an offer with no daily limit = %v", err)
+	}
+
+	rules := CardTradeRules{Now: now, Daily: 1, Since: since}
+	if _, err := store.TakeCardOffer(ctx, gojo, 2, rules, market.Keep, CardQuest{}); err != nil {
+		t.Fatalf("the first take = %v", err)
+	}
+	if _, err := store.TakeCardOffer(ctx, eren, 2, rules, market.Keep, CardQuest{}); !errors.As(err, &daily) || daily.Limit != 1 {
+		t.Errorf("a second take = %v", err)
+	}
+}

@@ -27,11 +27,14 @@ type CardOffer struct {
 
 // CardMarketRules bound the market: Open is how many offers a player may
 // have open, 0 for as many as they like, and an offer older than Keep is
-// gone.
+// gone. Daily is how many offers a player may place from Since, the start
+// of their day, called off or not; 0 for as many as they like.
 type CardMarketRules struct {
-	Open int
-	Keep time.Duration
-	Now  time.Time
+	Open  int
+	Keep  time.Duration
+	Now   time.Time
+	Daily int
+	Since time.Time
 }
 
 // OfferCard puts the player's card up on the market for the card they want,
@@ -66,6 +69,11 @@ func (s *Store) OfferCard(ctx context.Context, from, give, want int64, rules Car
 		}
 		if rules.Open > 0 && open >= rules.Open {
 			return &CardOffersError{Limit: rules.Open}
+		}
+		if err := checkDaily(ctx, tx, `
+			SELECT count(*) FROM card_trades WHERE from_id = $1 AND chat_id = 0 AND created_at >= $2`,
+			from, rules.Daily, rules.Since); err != nil {
+			return err
 		}
 		if err := checkEven(ctx, tx, give, want); err != nil {
 			return err
@@ -151,6 +159,11 @@ func (s *Store) TakeCardOffer(ctx context.Context, id, by int64, rules CardTrade
 		}
 		trade.ID, trade.To = id, by
 		if err := lockTraders(ctx, tx, by, trade.From); err != nil {
+			return err
+		}
+		if err := checkDaily(ctx, tx, `
+			SELECT count(*) FROM card_trades WHERE to_id = $1 AND chat_id = 0 AND status = 'done' AND take_card IS NOT NULL AND done_at >= $2`,
+			by, rules.Daily, rules.Since); err != nil {
 			return err
 		}
 		if err := moveCard(ctx, tx, trade.From, by, trade.Give.ID); errors.Is(err, ErrCardNotHeld) || errors.Is(err, ErrCardFused) {
@@ -239,4 +252,22 @@ func (s *Store) CatalogCards(ctx context.Context, page CatalogPage) (cards []Car
 		return cards[:page.Limit], true, nil
 	}
 	return cards, false, nil
+}
+
+// checkDaily refuses with a CardDailyError when the player has done daily
+// market moves already since their day began, as count counts them; a
+// daily of 0 is no limit. The player's row is locked by the caller, so two
+// moves at once are counted one after the other.
+func checkDaily(ctx context.Context, tx pgx.Tx, count string, player int64, daily int, since time.Time) error {
+	if daily <= 0 {
+		return nil
+	}
+	var done int
+	if err := tx.QueryRow(ctx, count, player, since).Scan(&done); err != nil {
+		return err
+	}
+	if done >= daily {
+		return &CardDailyError{Limit: daily}
+	}
+	return nil
 }

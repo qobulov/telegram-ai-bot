@@ -36,6 +36,7 @@
       fuseMax: "⭐ Eng yuqori daraja: ★5", resetStars: (s) => `↺ Yulduzni tiklash: ★${s} → ★1`, resetAsk: (name, s, n) => `${name} ★${s} dan ★1 ga qaytadi, ${n} ta nusxa bo'sh nusxa bo'lib qaytadi. Bepul. Davom etasizmi?`, resetDone: (n) => `↺ Karta ★1 ga qaytdi · bo'sh nusxa: ${n}`, resetRefused: { not_fused: "Bu karta allaqachon ★1", not_held: "Bu karta sizda yo'q" }, fuseFew: (n) => `Yana ${n} ta nusxa kerak`, fused: (s) => `⭐ Karta ★${s} bo'ldi!`,
       fuseRefused: { max: "⭐ Karta allaqachon ★5", few: "Nusxalar yetmaydi", not_held: "Sizda bu karta yo'q" },
       offersLimit: (n) => `Bir vaqtda ${n} tagacha taklif qo'yish mumkin`,
+      marketDaily: (n) => `Bozorda kuniga ${n} ta taklif qo'yish va ${n} ta almashish mumkin. Ertaga yana urinib ko'ring`,
       shopTab: "Do'kon", shopBuyTitle: "💎 Kristall sotib olish", shopBuyHint: "Telegram Stars bilan to'lanadi, kristall darhol hisobingizga tushadi.", shopItemsTitle: "🛒 Kristallga xarid",
       wallet: (n) => `Sizda: ${n} 💎`, crystalsN: (n) => `${n} 💎`, starsN: (n) => `${n} ⭐`, buyFor: (n) => `${n} 💎`, bonus: (p) => `+${p}% foyda`,
       tokensItem: (n) => `${n} ta token`, tokensHint: (n) => `${n} ta karta ochadi, kutmasdan`, packItem: (r) => `${r} paket`, packHint: (n, r) => `${n} ta karta, kamida 1 ta ${r.toLowerCase()} kafolatlangan`,
@@ -71,6 +72,7 @@
       fuseMax: "⭐ Высший уровень: ★5", resetStars: (s) => `↺ Сбросить звёзды: ★${s} → ★1`, resetAsk: (name, s, n) => `${name} вернётся с ★${s} на ★1, ${n} копий станут свободными. Бесплатно. Продолжить?`, resetDone: (n) => `↺ Карта снова ★1 · свободных копий: ${n}`, resetRefused: { not_fused: "Эта карта уже ★1", not_held: "У вас нет этой карты" }, fuseFew: (n) => `Нужно ещё копий: ${n}`, fused: (s) => `⭐ Карта стала ★${s}!`,
       fuseRefused: { max: "⭐ Карта уже ★5", few: "Не хватает копий", not_held: "У вас нет этой карты" },
       offersLimit: (n) => `Одновременно можно выставить до ${n} предложений`,
+      marketDaily: (n) => `На рынке в день можно выставить ${n} предложений и сделать ${n} обменов. Попробуйте завтра`,
       shopTab: "Магазин", shopBuyTitle: "💎 Купить кристаллы", shopBuyHint: "Оплата Telegram Stars, кристаллы приходят сразу.", shopItemsTitle: "🛒 За кристаллы",
       wallet: (n) => `У вас: ${n} 💎`, crystalsN: (n) => `${n} 💎`, starsN: (n) => `${n} ⭐`, buyFor: (n) => `${n} 💎`, bonus: (p) => `+${p}% выгоды`,
       tokensItem: (n) => `${n} токенов`, tokensHint: (n) => `Откроют ${n} карт без ожидания`, packItem: (r) => `Пак: ${r}`, packHint: (n, r) => `${n} карт, минимум одна ${r.toLowerCase()} гарантирована`,
@@ -106,6 +108,7 @@
       fuseMax: "⭐ Top level: ★5", resetStars: (s) => `↺ Reset stars: ★${s} → ★1`, resetAsk: (name, s, n) => `${name} goes back from ★${s} to ★1 and ${n} copies become free copies again. Free. Go on?`, resetDone: (n) => `↺ The card is ★1 again · free copies: ${n}`, resetRefused: { not_fused: "This card is already ★1", not_held: "You don't have this card" }, fuseFew: (n) => `${n} more ${n === 1 ? "copy" : "copies"} needed`, fused: (s) => `⭐ The card is now ★${s}!`,
       fuseRefused: { max: "⭐ The card is already ★5", few: "Not enough copies", not_held: "You do not have that card" },
       offersLimit: (n) => `You may have up to ${n} offers at once`,
+      marketDaily: (n) => `The market allows ${n} offers and ${n} trades a day. Try again tomorrow`,
       shopTab: "Shop", shopBuyTitle: "💎 Buy crystals", shopBuyHint: "Paid in Telegram Stars; the crystals arrive at once.", shopItemsTitle: "🛒 For crystals",
       wallet: (n) => `You have: ${n} 💎`, crystalsN: (n) => `${n} 💎`, starsN: (n) => `${n} ⭐`, buyFor: (n) => `${n} 💎`, bonus: (p) => `+${p}% value`,
       tokensItem: (n) => `${n} tokens`, tokensHint: (n) => `Open ${n} cards without the wait`, packItem: (r) => `${r} pack`, packHint: (n, r) => `${n} cards, at least one ${r.toLowerCase()} guaranteed`,
@@ -1088,7 +1091,7 @@
   $("coinTokens").addEventListener("click", () => toast(t.tokenHint(perDay, cardCost)));
   $("bagButton").addEventListener("click", openBag);
   $("coinShards").setAttribute("aria-label", t.shopTab);
-  $("coinShards").addEventListener("click", () => showTab("shop"));
+  $("coinShards").addEventListener("click", () => { if (opened !== "shop") showTab("shop"); });
 
   // cost is what n cards take: tokens first, crystals for the rest.
   function cost(n) {
@@ -1486,8 +1489,8 @@
     try {
       const data = await api("take", { offer: o.id });
       if (data.refused) {
-        toast(t.refused[data.refused] || t.unavailable);
-        market();
+        toast(data.refused === "daily" ? t.marketDaily(data.limit) : t.refused[data.refused] || t.unavailable);
+        if (data.refused === "daily") button.disabled = false; else market();
         return;
       }
       applyState(data);
@@ -1685,7 +1688,7 @@
       try {
         const data = await api("offer", { card: give.id, want: want.id });
         if (data.refused) {
-          toast(data.refused === "limit" ? t.offersLimit(data.limit) : t.refused[data.refused] || t.unavailable);
+          toast(data.refused === "limit" ? t.offersLimit(data.limit) : data.refused === "daily" ? t.marketDaily(data.limit) : t.refused[data.refused] || t.unavailable);
           ready();
           return;
         }
@@ -4349,7 +4352,10 @@
     window.scrollTo(0, 0);
   }
   for (const button of document.querySelectorAll(".nav button")) {
+    // The page already open is only scrolled back up: asking the server
+    // again for what is on screen spent the player's rate limit.
     button.addEventListener("click", () => {
+      if (button.dataset.tab === opened) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
       showTab(button.dataset.tab);
       haptic("light");
     });
