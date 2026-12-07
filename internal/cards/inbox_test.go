@@ -45,7 +45,7 @@ func TestInboxMailAndBoxes(t *testing.T) {
 		t.Fatalf("a second claim = %v", again)
 	}
 	open := postBody(t, h, map[string]any{"init_data": init, "action": "box_open", "item": "box"})
-	if open["won"] != 5000.0 || open["left"] != 1.0 || open["least"] != 1500.0 {
+	if open["won"] != 5000.0 || open["left"] != 1.0 || open["least"] != 1800.0 {
 		t.Fatalf("open = %v", open)
 	}
 	postBody(t, h, map[string]any{"init_data": init, "action": "box_open", "item": "box"})

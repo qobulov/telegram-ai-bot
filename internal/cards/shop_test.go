@@ -112,7 +112,7 @@ func TestShop(t *testing.T) {
 
 func TestDiamondBoxDraw(t *testing.T) {
 	box, ok := CrystalPackByID("box")
-	if !ok || box.Stars != 129 || box.Crystals != 1500 {
+	if !ok || box.Stars != 129 || box.Crystals != 1800 {
 		t.Fatalf("box = %+v, %v", box, ok)
 	}
 	total, mean := 0, 0
@@ -123,8 +123,8 @@ func TestDiamondBoxDraw(t *testing.T) {
 	if total != 100 {
 		t.Fatalf("the chances add up to %d%%", total)
 	}
-	if mean/100 != 1995 {
-		t.Errorf("a box gives %d on average, want the 1995 the owners chose", mean/100)
+	if mean/100 != 2145 {
+		t.Errorf("a box gives %d on average, want the 2145 of the least prize at 1800 (d12a2c4)", mean/100)
 	}
 	for i := 1; i < len(box.Box); i++ {
 		if box.Box[i].Crystals <= box.Box[i-1].Crystals || box.Box[i].Percent > box.Box[i-1].Percent {
