@@ -15,6 +15,7 @@ WHERE p.user_id = 1688909825 AND s.n > 0;
 
 INSERT INTO card_owned (user_id, card_id, count, melted, stars)
 SELECT 1688909825, id, 11, 10, 5 FROM owner_mythics
+WHERE EXISTS (SELECT 1 FROM card_players WHERE user_id = 1688909825)
 ON CONFLICT (user_id, card_id) DO UPDATE
 SET count = greatest(card_owned.count, card_owned.melted + 1, 11),
     melted = greatest(card_owned.melted, 10), stars = 5;

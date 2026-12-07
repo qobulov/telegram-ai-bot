@@ -112,7 +112,8 @@ func (s *Store) OpenArenaPack(ctx context.Context, userID int64, name string, n 
 
 // BuyArenaTicket buys the player one arena ticket for price arena coins,
 // counting the tickets they hold as RecordArenaBattle does: ErrArenaCoins
-// with too few coins, ErrArenaTicketsFull with rules.Tickets already held.
+// with too few coins, ErrArenaTicketsFull with rules.Tickets already held,
+// ErrArenaDaily with as many held as the day's attacks left.
 // The hour toward the next free ticket keeps running. It gives the coins
 // and the tickets after, and the wait for the next free one.
 func (s *Store) BuyArenaTicket(ctx context.Context, userID int64, price int, rules ArenaRules) (coins, tickets int, next time.Duration, err error) {
@@ -129,9 +130,15 @@ func (s *Store) BuyArenaTicket(ctx context.Context, userID int64, price int, rul
 			return err
 		}
 		held, since := rules.tickets(stored, at)
+		left, err := rules.attacksLeft(ctx, tx, userID)
+		if err != nil {
+			return err
+		}
 		switch {
 		case held >= rules.Tickets:
 			return ErrArenaTicketsFull
+		case left >= 0 && held >= left:
+			return ErrArenaDaily
 		case coins < price:
 			return ErrArenaCoins
 		}
@@ -141,7 +148,7 @@ func (s *Store) BuyArenaTicket(ctx context.Context, userID int64, price int, rul
 			UPDATE arena_players SET coins = coins - $2, tickets = $3, tickets_at = $4
 			WHERE user_id = $1 RETURNING coins`, userID, price, tickets, since).Scan(&coins)
 	})
-	if errors.Is(err, ErrArenaCoins) || errors.Is(err, ErrArenaTicketsFull) {
+	if errors.Is(err, ErrArenaCoins) || errors.Is(err, ErrArenaTicketsFull) || errors.Is(err, ErrArenaDaily) {
 		return 0, 0, 0, err
 	}
 	if err != nil {

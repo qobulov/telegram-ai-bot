@@ -509,3 +509,47 @@ func TestModeTeams(t *testing.T) {
 		t.Error("the arena team was saved too")
 	}
 }
+
+// A player makes at most the rules' Daily attacks a day, as the owners
+// asked on 2026-12-07: the next is refused with tickets left, and no ticket
+// is sold past the attacks left; the next day counts afresh. Battles are
+// stamped by the database's clock, so the day here starts an hour ago.
+func TestArenaAttacksADay(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	seedArena(t, store)
+	if _, err := store.pool.Exec(ctx, `INSERT INTO arena_players (user_id, coins) VALUES (1, 1000)`); err != nil {
+		t.Fatal(err)
+	}
+	rules := arenaRules
+	rules.Daily, rules.Day = 3, time.Now().Add(-time.Hour)
+
+	if alice, err := store.ArenaPlayerOf(ctx, 1, rules); err != nil || alice.AttacksLeft != 3 {
+		t.Fatalf("before any attack = %+v, %v", alice, err)
+	}
+	for i := range 3 {
+		out, err := store.RecordArenaBattle(ctx, 1, 2, int64(i), true, rules, CardQuest{})
+		if err != nil || out.AttacksLeft != 2-i {
+			t.Fatalf("attack %d = %+v, %v", i+1, out, err)
+		}
+	}
+	if _, err := store.RecordArenaBattle(ctx, 1, 2, 3, true, rules, CardQuest{}); !errors.Is(err, ErrArenaDaily) {
+		t.Fatalf("a fourth attack = %v, want ErrArenaDaily", err)
+	}
+	if _, _, _, err := store.BuyArenaTicket(ctx, 1, 20, rules); !errors.Is(err, ErrArenaDaily) {
+		t.Errorf("a ticket bought past the day's attacks = %v, want ErrArenaDaily", err)
+	}
+	if alice, _ := store.ArenaPlayerOf(ctx, 1, rules); alice.AttacksLeft != 0 || alice.Tickets != 5 {
+		t.Errorf("with the day's attacks made = %+v", alice)
+	}
+	// Bob attacked by Alice still attacks: only attacks count.
+	if _, err := store.RecordArenaBattle(ctx, 2, 1, 4, true, rules, CardQuest{}); err != nil {
+		t.Errorf("Bob's attack = %v", err)
+	}
+
+	next := rules
+	next.Day = time.Now().Add(time.Minute)
+	if _, err := store.RecordArenaBattle(ctx, 1, 2, 5, true, next, CardQuest{}); err != nil {
+		t.Errorf("the next day's attack = %v", err)
+	}
+}

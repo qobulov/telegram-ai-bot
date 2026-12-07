@@ -101,6 +101,8 @@ func arenaShopRefusal(err error) (map[string]any, bool) {
 		return map[string]any{"refused": "daily"}, true
 	case errors.Is(err, storage.ErrArenaTicketsFull):
 		return map[string]any{"refused": "tickets_full"}, true
+	case errors.Is(err, storage.ErrArenaDaily):
+		return map[string]any{"refused": "attacks_daily", "limit": ArenaDaily}, true
 	}
 	return nil, false
 }

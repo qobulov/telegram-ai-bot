@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"sync"
 	"time"
 
@@ -17,6 +18,9 @@ var (
 	ErrArenaTeamRepeat = errors.New("storage: a card twice in the arena team")
 	// ErrArenaNoTickets is an attack with no ticket left.
 	ErrArenaNoTickets = errors.New("storage: no arena tickets left")
+	// ErrArenaDaily is an attack, or a ticket bought, past the day's
+	// ArenaRules.Daily attacks.
+	ErrArenaDaily = errors.New("storage: the day's arena attacks are used")
 )
 
 // arenaStartRating is a player's rating before their first battle.
@@ -33,6 +37,23 @@ type ArenaRules struct {
 	CoinsWin, CoinsLoss int
 	TicketEvery         time.Duration
 	Day, Now            time.Time
+	// Daily is the attacks a player makes a day at most, the day from
+	// Day, as the owners asked on 2026-12-07; 0 for no limit.
+	Daily int
+}
+
+// attacksLeft is the attacks the player may still make on the rules' day,
+// counted from the battles they attacked in since Day; -1 with no limit.
+func (r ArenaRules) attacksLeft(ctx context.Context, db queryRower, userID int64) (int, error) {
+	if r.Daily <= 0 {
+		return -1, nil
+	}
+	var made int
+	if err := db.QueryRow(ctx, `SELECT count(*) FROM arena_battles WHERE attacker = $1 AND at >= $2`,
+		userID, r.Day).Scan(&made); err != nil {
+		return 0, err
+	}
+	return max(r.Daily-made, 0), nil
 }
 
 // day is the date the rules' counters count, as Postgres reads a DATE.
@@ -71,6 +92,9 @@ type ArenaPlayer struct {
 	Rating, Wins, Losses, Tickets, TokensLeft, Power int
 	Coins, ShopTokens                                int
 	NextTicket                                       time.Duration
+	// AttacksLeft is the day's attacks left under ArenaRules.Daily, 0
+	// with no daily limit (counted only by ArenaPlayerOf).
+	AttacksLeft int
 }
 
 // ArenaOutcome is what an attack changed for the attacker: their rating,
@@ -82,6 +106,7 @@ type ArenaOutcome struct {
 	Tickets, TokensLeft int
 	CoinsWon, Coins     int
 	NextTicket          time.Duration
+	AttacksLeft         int
 }
 
 // ArenaBattle is a battle as one of its players sees it: when, whether they
@@ -235,6 +260,11 @@ func (s *Store) ArenaPlayerOf(ctx context.Context, userID int64, rules ArenaRule
 	held, since := rules.tickets(stored, at)
 	p.Tickets, p.NextTicket = held, rules.nextTicket(held, since)
 	p.TokensLeft = max(rules.Tokens-tokens, 0)
+	left, err := rules.attacksLeft(ctx, s.pool, userID)
+	if err != nil {
+		return p, fmt.Errorf("storage: count the arena player's attacks: %w", err)
+	}
+	p.AttacksLeft = max(left, 0)
 	return p, nil
 }
 
@@ -336,6 +366,16 @@ func (s *Store) arenaReadyTeams(ctx context.Context) ([]int64, error) {
 	return ids, nil
 }
 
+// ArenaCanFight is whether the player's saved team may fight, every card of
+// it still held, as ArenaOpponents counts it.
+func (s *Store) ArenaCanFight(ctx context.Context, userID int64) (bool, error) {
+	ready, err := s.arenaReadyTeams(ctx)
+	if err != nil {
+		return false, err
+	}
+	return slices.Contains(ready, userID), nil
+}
+
 // ArenaTop gives the players who fought, the highest rating first, then the
 // most wins.
 func (s *Store) ArenaTop(ctx context.Context, limit int) ([]ArenaPlayer, error) {
@@ -399,6 +439,16 @@ func (s *Store) RecordArenaBattle(ctx context.Context, attacker, defender, seed 
 		if held < 1 {
 			return ErrArenaNoTickets
 		}
+		left, err := rules.attacksLeft(ctx, tx, attacker)
+		switch {
+		case err != nil:
+			return err
+		case left == 0:
+			return ErrArenaDaily
+		case left > 0:
+			left--
+		}
+		out.AttacksLeft = max(left, 0)
 		held--
 		ratingA, ratingD := arenaElo(a.rating, d.rating, rules.K, attackerWon)
 		if a.frozen || d.frozen {
@@ -445,7 +495,7 @@ func (s *Store) RecordArenaBattle(ctx context.Context, attacker, defender, seed 
 	switch {
 	case err == nil:
 		return out, nil
-	case errors.Is(err, ErrArenaNoTickets):
+	case errors.Is(err, ErrArenaNoTickets), errors.Is(err, ErrArenaDaily):
 		return ArenaOutcome{}, err
 	}
 	return ArenaOutcome{}, fmt.Errorf("storage: record an arena battle: %w", err)

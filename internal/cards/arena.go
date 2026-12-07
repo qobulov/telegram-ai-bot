@@ -32,6 +32,10 @@ const (
 	arenaOpponentsPool = 15
 	ArenaHistory       = 10
 	arenaTopSize       = 10
+	// ArenaDaily is the attacks a player makes a day at most, from
+	// midnight in Tashkent, as the owners asked on 2026-12-07: 18 tickets
+	// a day, whether come back or bought.
+	ArenaDaily = 18
 )
 
 // Anime synergy, as the owners asked on 2026-11-26 after another game's
@@ -54,7 +58,7 @@ const (
 // Tashkent, built there so that the store counts Tashkent's date.
 func arenaRules(now time.Time) storage.ArenaRules {
 	return storage.ArenaRules{Tickets: ArenaTickets, TicketEvery: ArenaTicketEvery, Tokens: ArenaTokens, K: ArenaK,
-		CoinsWin: ArenaCoinsWin, CoinsLoss: ArenaCoinsLoss, Day: DayStart(now), Now: now}
+		CoinsWin: ArenaCoinsWin, CoinsLoss: ArenaCoinsLoss, Day: DayStart(now), Now: now, Daily: ArenaDaily}
 }
 
 var (
@@ -286,6 +290,12 @@ func (h *handler) arenaView(ctx context.Context, user miniapp.User, shown []int6
 		return nil, errUnavailable
 	}
 	opponents := pickOpponents(pool, shown, ArenaOpponentsShown, mrand.Shuffle)
+	if leader, ok, err := h.arenaLeader(ctx, user.ID, top); err != nil {
+		h.Logger.Error("could not read the arena leader", "error", err)
+		return nil, errUnavailable
+	} else if ok {
+		opponents = withLeader(opponents, leader, ArenaOpponentsShown)
+	}
 	tablePlace, tableSize, err := h.Store.ArenaPlace(ctx, user.ID)
 	if err != nil {
 		h.Logger.Error("could not read an arena place", "user_id", user.ID, "error", err)
@@ -322,7 +332,7 @@ func (h *handler) arenaView(ctx context.Context, user miniapp.User, shown []int6
 	return map[string]any{
 		"player": map[string]any{
 			"name": player.Name, "rating": player.Rating, "wins": player.Wins, "losses": player.Losses, "power": player.Power,
-			"tickets": player.Tickets, "tickets_max": ArenaTickets, "next_ticket_in": player.NextTicket.Milliseconds(),
+			"tickets": player.Tickets, "tickets_max": ArenaTickets, "attacks_left": player.AttacksLeft, "attacks_daily": ArenaDaily, "next_ticket_in": player.NextTicket.Milliseconds(),
 			"tokens_left": player.TokensLeft, "tokens": ArenaTokens, "coins": player.Coins,
 		},
 		"shop": map[string]any{
@@ -427,6 +437,8 @@ func (h *handler) arenaAttack(ctx context.Context, user miniapp.User, opponent i
 	switch {
 	case errors.Is(err, storage.ErrArenaNoTickets):
 		return map[string]any{"refused": "no_tickets"}, failure{}
+	case errors.Is(err, storage.ErrArenaDaily):
+		return map[string]any{"refused": "attacks_daily", "limit": ArenaDaily}, failure{}
 	case err != nil:
 		h.Logger.Error("could not record an arena battle", "user_id", user.ID, "opponent", opponent, "error", err)
 		return nil, errUnavailable
@@ -435,7 +447,8 @@ func (h *handler) arenaAttack(ctx context.Context, user miniapp.User, opponent i
 		"won": result.AttackerWon, "events": eventViews(result.Events), "attacker": mine.views, "defender": theirs.views,
 		"rating_change": outcome.RatingChange, "token": outcome.Token,
 		"tickets": outcome.Tickets, "next_ticket_in": outcome.NextTicket.Milliseconds(), "tokens_left": outcome.TokensLeft,
-		"coins": outcome.Coins, "coins_won": outcome.CoinsWon,
+		"attacks_left": outcome.AttacksLeft,
+		"coins":        outcome.Coins, "coins_won": outcome.CoinsWon,
 	}, failure{}
 }
 
@@ -486,6 +499,25 @@ func onlyTop(pool, top []storage.ArenaPlayer) []storage.ArenaPlayer {
 		inTop[p.UserID] = true
 	}
 	return slices.DeleteFunc(pool, func(p storage.ArenaPlayer) bool { return !inTop[p.UserID] })
+}
+
+// arenaLeader is the table's first player, offered on every opening and
+// refresh of the arena, as the owners asked on 2026-12-07: far above the
+// rest in rating, they were never among the nearest drawn. None when the
+// player leads the table or the leader's team may not fight.
+func (h *handler) arenaLeader(ctx context.Context, userID int64, top []storage.ArenaPlayer) (storage.ArenaPlayer, bool, error) {
+	if len(top) == 0 || top[0].UserID == userID {
+		return storage.ArenaPlayer{}, false, nil
+	}
+	ready, err := h.Store.ArenaCanFight(ctx, top[0].UserID)
+	return top[0], ready, err
+}
+
+// withLeader is the opponents with leader first, at most n, leader not
+// listed twice.
+func withLeader(opponents []storage.ArenaPlayer, leader storage.ArenaPlayer, n int) []storage.ArenaPlayer {
+	rest := slices.DeleteFunc(slices.Clone(opponents), func(p storage.ArenaPlayer) bool { return p.UserID == leader.UserID })
+	return append([]storage.ArenaPlayer{leader}, rest[:min(len(rest), n-1)]...)
 }
 
 // pickOpponents draws n of pool, the players nearest in rating, in a random

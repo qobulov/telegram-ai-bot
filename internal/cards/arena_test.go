@@ -90,6 +90,11 @@ func (f *fakeStore) ArenaOpponents(_ context.Context, userID int64, n int) ([]st
 	return out, nil
 }
 
+func (f *fakeStore) ArenaCanFight(_ context.Context, userID int64) (bool, error) {
+	_, ok := f.arena.teams[userID]
+	return ok, nil
+}
+
 func (f *fakeStore) RecordArenaBattle(_ context.Context, attacker, defender, _ int64, won bool, rules storage.ArenaRules, quest storage.CardQuest) (storage.ArenaOutcome, error) {
 	if attacker == defender {
 		return storage.ArenaOutcome{}, errors.New("attacking oneself")
@@ -541,5 +546,30 @@ func TestOnlyTopKeepsTablePlayers(t *testing.T) {
 	got := onlyTop(pool, top)
 	if len(got) != 2 || got[0].UserID != 2 || got[1].UserID != 4 {
 		t.Fatalf("onlyTop = %v, want players 2 and 4", got)
+	}
+}
+
+// The table's leader is offered first on every refresh, as the owners asked
+// on 2026-12-07, listed once, the rest after it.
+func TestWithLeader(t *testing.T) {
+	p := func(id int64) storage.ArenaPlayer { return storage.ArenaPlayer{UserID: id} }
+	ids := func(ps []storage.ArenaPlayer) []int64 {
+		var out []int64
+		for _, x := range ps {
+			out = append(out, x.UserID)
+		}
+		return out
+	}
+	for _, c := range []struct {
+		in   []storage.ArenaPlayer
+		want []int64
+	}{
+		{[]storage.ArenaPlayer{p(2), p(3), p(4)}, []int64{9, 2, 3}},
+		{[]storage.ArenaPlayer{p(2), p(9), p(4)}, []int64{9, 2, 4}},
+		{nil, []int64{9}},
+	} {
+		if got := ids(withLeader(c.in, p(9), 3)); !slices.Equal(got, c.want) {
+			t.Errorf("withLeader(%v) = %v, want %v", ids(c.in), got, c.want)
+		}
 	}
 }

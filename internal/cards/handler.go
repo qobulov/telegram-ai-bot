@@ -56,6 +56,7 @@ type Store interface {
 	ModeTeam(ctx context.Context, userID int64, mode string) (front [2]int64, back [3]int64, ok bool, err error)
 	ArenaPlayerOf(ctx context.Context, userID int64, rules storage.ArenaRules) (storage.ArenaPlayer, error)
 	ArenaOpponents(ctx context.Context, userID int64, n int) ([]storage.ArenaPlayer, error)
+	ArenaCanFight(ctx context.Context, userID int64) (bool, error)
 	RecordArenaBattle(ctx context.Context, attacker, defender, seed int64, attackerWon bool, rules storage.ArenaRules, quest storage.CardQuest) (storage.ArenaOutcome, error)
 	ArenaBattles(ctx context.Context, userID int64, limit int) ([]storage.ArenaBattle, error)
 	ArenaTop(ctx context.Context, limit int) ([]storage.ArenaPlayer, error)

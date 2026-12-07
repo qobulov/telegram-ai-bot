@@ -2866,11 +2866,11 @@
       },
       coins: (n) => `🪙 ${n}`, coinsWon: (n) => `+${n} 🪙`, ruleCoins: (w, l) => `🪙 Har hujum tanga beradi: g'alaba +${w}, mag'lubiyat +${l}. Tangalar Arena do'konida sarflanadi`,
       shopHint: (w, l) => `Har hujum: g'alaba +${w} 🪙, mag'lubiyat +${l} 🪙`, shopToken: "1 ta 🎟 token", shopTicket: "1 ta 🎫 arena tiketi", shopTicketHint: (n, m) => (n >= m ? `Tiketlar to'la: ${n}/${m}` : `Hozir ${n}/${m}, hujum uchun`), shopTokenHint: (left, d) => `Bugun yana ${left} ta (kuniga ${d} tagacha)`,
-      shopRefused: { coins: "Tanga yetmaydi: arenada hujum qiling", daily: "Bugungi tokenlar olindi: ertaga yana", tickets_full: "Tiketlar to'la: avval hujum qiling" },
+      shopRefused: { coins: "Tanga yetmaydi: arenada hujum qiling", daily: "Bugungi tokenlar olindi: ertaga yana", tickets_full: "Tiketlar to'la: avval hujum qiling", attacks_daily: "Bugungi hujumlar tugadi: kuniga 18 tagacha, ertaga yana" },
       ruleEnergy: "🔋 Energiya: har yurish +34, zarba yeganda +10. 100 ga to'lganda karta skillini ishlatadi va energiya 0 ga tushadi",
       synergy: "🔗 Bir animedan kartalar butun jamoaning hujum va jonini oshiradi: 2+2 — +10%, 3 — +12%, 3+2 — +15%, 4 — +17%, 5 — +20%", edgeRule: "⚡ Ustunlik: 🛡️ tank ⚔️ hujumchidan, ⚔️ hujumchi 🔮 yordamchidan, 🔮 yordamchi 💚 tabibdan, 💚 tabib 🛡️ tankdan 25% kuchliroq urar", edge: "ustun",
       stunned: (n) => `💫 ${n} hayratda: yurish o'tdi`, poisoned: (n, d) => `☠ ${n} zahardan −${d}`,
-      refused: { size: "Jamoada 5 ta karta bo'lishi kerak", repeat: "Bitta kartani ikki marta qo'yib bo'lmaydi", not_held: "Jamoadagi karta endi sizda yo'q", no_tickets: "Tiket qolmadi: har soatda 1 ta qo'shiladi", no_team: "Avval jamoani saqlang: undagi karta endi sizda yo'q", opponent_gone: "Bu raqib endi yo'q, ro'yxat yangilandi", self: "O'zingizga hujum qilib bo'lmaydi" },
+      refused: { size: "Jamoada 5 ta karta bo'lishi kerak", repeat: "Bitta kartani ikki marta qo'yib bo'lmaydi", not_held: "Jamoadagi karta endi sizda yo'q", no_tickets: "Tiket qolmadi: har soatda 1 ta qo'shiladi", attacks_daily: "Bugungi hujumlar tugadi: kuniga 18 tagacha, ertaga yana", attacksLeft: (n, d) => `bugun yana ${n}/${d} hujum`, ruleDaily: (d) => `⚔️ Kuniga ${d} tagacha hujum qilish mumkin`, no_team: "Avval jamoani saqlang: undagi karta endi sizda yo'q", opponent_gone: "Bu raqib endi yo'q, ro'yxat yangilandi", self: "O'zingizga hujum qilib bo'lmaydi" },
     },
     ru: {
       classes: { tank: "Танк", dealer: "Атакующий", support: "Поддержка", healer: "Лекарь" },
@@ -2922,11 +2922,11 @@
       },
       coins: (n) => `🪙 ${n}`, coinsWon: (n) => `+${n} 🪙`, ruleCoins: (w, l) => `🪙 Каждая атака даёт монеты: победа +${w}, поражение +${l}. Их тратят в магазине арены`,
       shopHint: (w, l) => `За атаку: победа +${w} 🪙, поражение +${l} 🪙`, shopToken: "1 🎟 токен", shopTicket: "1 🎫 билет арены", shopTicketHint: (n, m) => (n >= m ? `Билеты полные: ${n}/${m}` : `Сейчас ${n}/${m}, для атаки`), shopTokenHint: (left, d) => `Сегодня ещё ${left} (до ${d} в день)`,
-      shopRefused: { coins: "Не хватает монет: атакуйте на арене", daily: "Токены на сегодня куплены: завтра снова", tickets_full: "Билеты полные: сначала атакуйте" },
+      shopRefused: { coins: "Не хватает монет: атакуйте на арене", daily: "Токены на сегодня куплены: завтра снова", tickets_full: "Билеты полные: сначала атакуйте", attacks_daily: "Атаки на сегодня закончились: до 18 в день, завтра снова" },
       ruleEnergy: "🔋 Энергия: +34 за каждый ход, +10 за полученный удар. На 100 карта применяет навык, и энергия падает до 0",
       synergy: "🔗 Карты одного аниме поднимают атаку и здоровье всей команды: 2+2 — +10%, 3 — +12%, 3+2 — +15%, 4 — +17%, 5 — +20%", edgeRule: "⚡ Преимущество: 🛡️ танк бьёт ⚔️ атакующего, ⚔️ атакующий 🔮 поддержку, 🔮 поддержка 💚 лекаря, 💚 лекарь 🛡️ танка на 25% сильнее", edge: "преимущество",
       stunned: (n) => `💫 ${n} оглушён(а): ход пропущен`, poisoned: (n, d) => `☠ ${n} от яда −${d}`,
-      refused: { size: "В команде должно быть 5 карт", repeat: "Одну карту нельзя поставить дважды", not_held: "Карты из команды у вас больше нет", no_tickets: "Билетов нет: каждый час добавляется 1", no_team: "Сначала сохраните команду: карты из неё у вас больше нет", opponent_gone: "Этого соперника больше нет, список обновлён", self: "Нельзя атаковать себя" },
+      refused: { size: "В команде должно быть 5 карт", repeat: "Одну карту нельзя поставить дважды", not_held: "Карты из команды у вас больше нет", no_tickets: "Билетов нет: каждый час добавляется 1", attacks_daily: "Атаки на сегодня закончились: до 18 в день, завтра снова", attacksLeft: (n, d) => `сегодня ещё ${n}/${d} атак`, ruleDaily: (d) => `⚔️ До ${d} атак в день`, no_team: "Сначала сохраните команду: карты из неё у вас больше нет", opponent_gone: "Этого соперника больше нет, список обновлён", self: "Нельзя атаковать себя" },
     },
     en: {
       classes: { tank: "Tank", dealer: "Dealer", support: "Support", healer: "Healer" },
@@ -2978,11 +2978,11 @@
       },
       coins: (n) => `🪙 ${n}`, coinsWon: (n) => `+${n} 🪙`, ruleCoins: (w, l) => `🪙 Each attack gives coins: a win +${w}, a loss +${l}. Spend them in the arena shop`,
       shopHint: (w, l) => `Each attack: a win +${w} 🪙, a loss +${l} 🪙`, shopToken: "1 🎟 token", shopTicket: "1 🎫 arena ticket", shopTicketHint: (n, m) => (n >= m ? `Tickets full: ${n}/${m}` : `${n}/${m} now, for an attack`), shopTokenHint: (left, d) => `${left} more today (up to ${d} a day)`,
-      shopRefused: { coins: "Not enough coins: attack in the arena", daily: "Today's tokens are bought: more tomorrow", tickets_full: "Tickets are full: attack first" },
+      shopRefused: { coins: "Not enough coins: attack in the arena", daily: "Today's tokens are bought: more tomorrow", tickets_full: "Tickets are full: attack first", attacks_daily: "Today's attacks are used: up to 18 a day, more tomorrow" },
       ruleEnergy: "🔋 Energy: +34 each turn, +10 for each hit taken. At 100 the card uses its skill and drops to 0",
       synergy: "🔗 Cards of one anime raise the whole team's attack and health: 2+2 — +10%, 3 — +12%, 3+2 — +15%, 4 — +17%, 5 — +20%", edgeRule: "⚡ Edge: 🛡️ tank beats ⚔️ dealer, ⚔️ dealer beats 🔮 support, 🔮 support beats 💚 healer, 💚 healer beats 🛡️ tank, for 25% more", edge: "edge",
       stunned: (n) => `💫 ${n} is stunned: turn skipped`, poisoned: (n, d) => `☠ ${n} takes −${d} from poison`,
-      refused: { size: "A team needs 5 cards", repeat: "A card cannot be placed twice", not_held: "You no longer hold a card of the team", no_tickets: "No tickets left: one comes back every hour", no_team: "Save a team first: you no longer hold one of its cards", opponent_gone: "This opponent is gone; the list is refreshed", self: "You cannot attack yourself" },
+      refused: { size: "A team needs 5 cards", repeat: "A card cannot be placed twice", not_held: "You no longer hold a card of the team", no_tickets: "No tickets left: one comes back every hour", attacks_daily: "Today's attacks are used: up to 18 a day, more tomorrow", attacksLeft: (n, d) => `${n}/${d} attacks left today`, ruleDaily: (d) => `⚔️ Up to ${d} attacks a day`, no_team: "Save a team first: you no longer hold one of its cards", opponent_gone: "This opponent is gone; the list is refreshed", self: "You cannot attack yourself" },
     },
   };
   const at = arenaTexts[language] || arenaTexts.uz;
@@ -3177,6 +3177,7 @@
     }
     add("p", "guide-line", at.ruleEnergy);
     add("p", "guide-line", at.ruleTickets(p.tickets_max));
+    if (p.attacks_daily) add("p", "guide-line", at.refused.ruleDaily(p.attacks_daily));
     add("p", "guide-line", at.ruleTokens(p.tokens));
     if (arenaData.shop) add("p", "guide-line", at.ruleCoins(arenaData.shop.coins_win, arenaData.shop.coins_loss));
     add("p", "guide-line", at.ruleRating);
@@ -3227,6 +3228,7 @@
     box.querySelector(".arena-rating span").textContent = at.record(p.wins, p.losses);
     const left = box.querySelectorAll(".arena-left span");
     left[0].textContent = at.tickets(p.tickets, p.tickets_max) + (p.tickets < p.tickets_max ? " " + at.nextTicket(Math.max(1, Math.ceil((ticketAt - Date.now()) / 60000))) : "");
+    if (p.attacks_daily) left[0].textContent += " · " + at.refused.attacksLeft(p.attacks_left, p.attacks_daily);
     left[1].textContent = at.tokens(p.tokens_left, p.tokens);
     box.querySelector(".arena-coins").textContent = at.coins(spaced(p.coins || 0));
   }
@@ -3257,7 +3259,7 @@
         : item.tokens ? at.shopTokenHint(shop.tokens_left, shop.tokens_daily) : t.packHint(item.cards, rarity);
       const button = row.querySelector("button");
       button.textContent = at.coins(spaced(item.price));
-      button.disabled = buying || item.price > coins || (item.tokens && shop.tokens_left <= 0) || (item.tickets && p.tickets >= p.tickets_max);
+      button.disabled = buying || item.price > coins || (item.tokens && shop.tokens_left <= 0) || (item.tickets && (p.tickets >= p.tickets_max || (p.attacks_daily && p.tickets >= p.attacks_left)));
       button.addEventListener("click", () => arenaBuy(item));
       list.append(row);
     }
@@ -3603,6 +3605,7 @@
       arenaData.player.tickets = data.tickets;
       ticketAt = Date.now() + (data.next_ticket_in || 0);
       arenaData.player.tokens_left = data.tokens_left;
+      if (data.attacks_left !== undefined) arenaData.player.attacks_left = data.attacks_left;
       if (data.coins !== undefined) arenaData.player.coins = data.coins;
       arenaMe();
       await replay(data, foe);
