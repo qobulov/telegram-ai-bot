@@ -48,7 +48,7 @@ func Franchise(anime string) string {
 func AnimeCards(catalog []storage.Card, anime string) []int64 {
 	var ids []int64
 	for _, c := range catalog {
-		if !storage.CardLimited(c.ID) && !storage.CardEventOnly(c.ID) && Franchise(c.Anime) == anime {
+		if !storage.CardLimited(c.ID) && !storage.CardClosed(c) && Franchise(c.Anime) == anime {
 			ids = append(ids, c.ID)
 		}
 	}

@@ -192,3 +192,46 @@ func TestAnEventGivesNoOtherEventsAnime(t *testing.T) {
 		}
 	}
 }
+
+// A card of an event's anime comes from no ordinary draw, only from its
+// own event's pulls, as the owners asked on 2026-12-07.
+func TestAnEventsAnimeIsClosedToOrdinaryDraws(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	if _, err := store.pool.Exec(ctx, `INSERT INTO card_catalog (id, name, anime, rarity, attack, health, value) VALUES
+		(701, 'Bulma', 'Dragon Ball Z', 0, 1, 1, 10), (702, 'Sakura', 'Naruto', 0, 1, 1, 10)`); err != nil {
+		t.Fatal(err)
+	}
+	forgetCatalog()
+	t.Cleanup(forgetCatalog)
+	for range 40 {
+		c, err := drawCard(ctx, store.pool, 0, "", nil, nil)
+		if err != nil || CardClosed(c) {
+			t.Fatalf("an ordinary draw = %+v, %v", c, err)
+		}
+	}
+	tx, err := store.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	seen := map[int64]bool{}
+	for range 3000 {
+		c, err := randomEventCard(ctx, tx, 0, CardEvent{Anime: "Dragon Ball", Others: []string{"Bleach"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen[c.ID] = true
+	}
+	if !seen[701] {
+		t.Error("the Dragon Ball event's pulls never gave Bulma")
+	}
+	for range 3000 {
+		if c, _ := randomEventCard(ctx, tx, 0, CardEvent{Anime: "Bleach", Others: []string{"Dragon Ball"}}); c.ID == 701 {
+			t.Fatal("the Bleach event gave Bulma")
+		}
+	}
+	if !CardClosed(Card{ID: 701, Anime: "Dragon Ball Z"}) || CardClosed(Card{ID: 702, Anime: "Naruto"}) {
+		t.Error("CardClosed")
+	}
+}

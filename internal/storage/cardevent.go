@@ -39,11 +39,14 @@ type CardEvent struct {
 	Sure     []int64
 	Extra    []int64
 	Others   []string
-	Ends     time.Time
-	Pity     int
-	Price    int
-	Roll     CardRoll
-	Pick     func() bool
+	// Anime is the event's own anime, whose cards no other draw gives
+	// (EventAnimes) but its pulls do.
+	Anime string
+	Ends  time.Time
+	Pity  int
+	Price int
+	Roll  CardRoll
+	Pick  func() bool
 }
 
 // sure are the cards the event's pity counts and gives.
@@ -197,7 +200,10 @@ func randomEventCard(ctx context.Context, tx pgx.Tx, rarity int, ev CardEvent) (
 		if c.Rarity != rarity || slices.Contains(ev.Cards, c.ID) || animeOf(c.Anime, ev.Others) {
 			return false
 		}
-		return !slices.Contains(undrawn, c.ID) || slices.Contains(ev.Extra, c.ID)
+		if slices.Contains(ev.Extra, c.ID) {
+			return true
+		}
+		return !slices.Contains(undrawn, c.ID) && (!animeOf(c.Anime, EventAnimes) || ev.Anime != "" && animeOf(c.Anime, []string{ev.Anime}))
 	})
 }
 

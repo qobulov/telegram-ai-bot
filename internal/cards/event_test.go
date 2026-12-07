@@ -231,14 +231,16 @@ func TestTheDemonSlayerEvent(t *testing.T) {
 		t.Fatalf("a Demon Slayer pull = %d %s, event %+v", rec.Code, rec.Body.String(), picked)
 	}
 	catalog := []storage.Card{{ID: ds.Cards[0], Anime: "Demon Slayer: Kimetsu no Yaiba"}, {ID: 126071, Anime: "Demon Slayer: Kimetsu no Yaiba"}}
-	if got := AnimeCards(catalog, "Demon Slayer"); !slices.Equal(got, []int64{126071}) {
-		t.Errorf("the Demon Slayer collection needs %v, want Tanjiro alone", got)
+	// An event's anime is closed to ordinary draws since 2026-12-07, so its
+	// collection needs none of its cards, Tanjiro neither.
+	if got := AnimeCards(catalog, "Demon Slayer"); len(got) != 0 {
+		t.Errorf("the Demon Slayer collection needs %v, want none", got)
 	}
 	// Black Clover's Mythics are all its event's, from 2026-11-22: its
 	// collection needs none, and the page is told which cards they are.
 	asta := storage.Card{ID: storage.BlackCloverCards[0], Name: "Asta", Anime: "Black Clover", Rarity: 3}
-	if got := AnimeCards([]storage.Card{asta, {ID: 1, Anime: "Black Clover"}}, "Black Clover"); !slices.Equal(got, []int64{1}) {
-		t.Errorf("the Black Clover collection needs %v, want only the card not its event's", got)
+	if got := AnimeCards([]storage.Card{asta, {ID: 1, Anime: "Black Clover"}}, "Black Clover"); len(got) != 0 {
+		t.Errorf("the Black Clover collection needs %v, want none", got)
 	}
 	if v := (&handler{}).held(asta, 1); !v.EventOnly || v.Limited {
 		t.Errorf("Asta's view = %+v, want it marked as only an event's", v)
@@ -315,5 +317,17 @@ func TestEventCardsDropOnlyInTheirEvent(t *testing.T) {
 			}
 			owner[id] = e.Key
 		}
+	}
+}
+
+// Every event's anime is closed to ordinary draws (storage.EventAnimes).
+func TestEventAnimesAreClosed(t *testing.T) {
+	for _, e := range Events {
+		if e.Anime != "" && !slices.Contains(storage.EventAnimes, e.Anime) {
+			t.Errorf("event %s's anime %q is not in storage.EventAnimes", e.Key, e.Anime)
+		}
+	}
+	if bl, _ := eventNamed("bleach", time.Time{}); math.Round(float64(bl.odds()[Mythic])*bl.Share) != 3 {
+		t.Errorf("Bleach's own Mythics are %v in a thousand, want 3 (0.3%%)", float64(bl.odds()[Mythic])*bl.Share)
 	}
 }

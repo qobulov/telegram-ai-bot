@@ -80,69 +80,71 @@ var mythicBoost = map[int64]float64{
 	// kits were tuned so that each wins 63-73% of random Mythic teams'
 	// battles at ★5, and among lineups of five of them no card weighs much
 	// more than another (lineups without a card win 45-53% against the rest)
-	// and the best lineup still loses to about one in six others.
-	913:  1.42, // Vegeta
-	246:  1.30, // Gokuu Son
-	4945: 1.30, // Broly
+	// and the best lineup still loses to about one in six others. On
+	// 2026-12-07 the owners found them far too strong: they and Bleach's
+	// four were brought down to win about 52% (migration 185).
+	913:  1.42,  // Vegeta
+	246:  1.020, // Gokuu Son
+	4945: 1.136, // Broly
 	// and its four of 2026-12-01 beside them.
-	146259:  1.237,  // Grand Zeno
-	9000913: 1.2818, // Vegeta Destroyer
-	9002093: 1.2767, // Beast Gohan
-	9000914: 1.2378, // Orange Piccolo
+	146259:  1.053, // Grand Zeno
+	9000913: 1.041, // Vegeta Destroyer
+	9002093: 1.017, // Beast Gohan
+	9000914: 1.054, // Orange Piccolo
 	// Bleach's event Mythics of 2026-12-05, as strong as Dragon Ball's,
 	// each by its role as the Dragon Ball four of the same role are.
-	68537:   1.27,   // Yhwach
-	9000005: 1.28,   // Vasto Lorde Ichigo
-	9001086: 1.2395, // Aizen (Hogyoku)
-	9005726: 1.24,   // Yamamoto (Bankai)
-	34470:   1.464,  // Kurisu Makise
-	80:      1.236,  // Light Yagami
-	11:      1.224,  // Edward Elric
-	422:     1.218,  // Guts
-	1:       1.217,  // Spike Spiegel
-	90169:   1.194,  // Violet Evergarden
-	123283:  1.193,  // Noelle Silva
-	124381:  1.191,  // Zero Two
-	28:      1.176,  // Kurapika
-	88572:   1.155,  // Emilia
-	127222:  1.144,  // Mai Sakurajima
-	30:      1.143,  // Gon Freecss
-	298761:  1.129,  // Satoko Kirigaya
-	5:       1.125,  // Ichigo Kurosaki
-	45627:   1.112,  // Levi
-	176754:  1.112,  // Frieren
-	40881:   1.109,  // Mikasa Ackerman
-	126824:  1.084,  // Maomao
-	4003:    1.078,  // Joutarou Kuujou
-	124440:  1.076,  // Yami Sukehiro
-	40882:   1.071,  // Eren Yeager
-	127518:  1.070,  // Nezuko Kamado
-	123284:  1.070,  // Yuno
-	126071:  1.057,  // Tanjirou Kamado
-	141918:  1.050,  // Kokushibo
-	137080:  1.048,  // Makima
-	40:      1.045,  // Luffy Monkey
-	27:      1.039,  // Killua Zoldyck
-	17:      1.038,  // Naruto Uzumaki
-	249281:  1.038,  // Tristan Liones
-	141694:  1.038,  // Akaza
-	124522:  1.031,  // Mereoleona Vermillion
-	127691:  1.016,  // Satoru Gojou
-	129928:  1.010,  // Jin-U Seong
-	123285:  1.010,  // Asta
-	341936:  1.009,  // Joy Boy
-	73935:   1.008,  // Saitama
-	203633:  1.007,  // Qin Shi Huang
-	265209:  1.005,  // Lancelot
-	90202:   1.004,  // Escanor
-	129132:  0.998,  // Muzan Kibutsuji
-	130050:  0.996,  // Giyuu Tomioka
-	129131:  0.993,  // Zenitsu Agatsuma
-	72921:   0.980,  // Meliodas
-	149220:  0.940,  // Yoriichi Tsugikuni
-	124435:  0.912,  // Julius Novachrono
-	417:     0.890,  // Lelouch Lamperouge
-	128130:  0.663,  // Imu
+	68537:   1.024, // Yhwach
+	9000005: 1.043, // Vasto Lorde Ichigo
+	9001086: 1.004, // Aizen (Hogyoku)
+	9005726: 0.945, // Yamamoto (Bankai)
+	34470:   1.464, // Kurisu Makise
+	80:      1.236, // Light Yagami
+	11:      1.224, // Edward Elric
+	422:     1.218, // Guts
+	1:       1.217, // Spike Spiegel
+	90169:   1.194, // Violet Evergarden
+	123283:  1.193, // Noelle Silva
+	124381:  1.191, // Zero Two
+	28:      1.176, // Kurapika
+	88572:   1.155, // Emilia
+	127222:  1.144, // Mai Sakurajima
+	30:      1.143, // Gon Freecss
+	298761:  1.129, // Satoko Kirigaya
+	5:       1.125, // Ichigo Kurosaki
+	45627:   1.112, // Levi
+	176754:  1.112, // Frieren
+	40881:   1.109, // Mikasa Ackerman
+	126824:  1.084, // Maomao
+	4003:    1.078, // Joutarou Kuujou
+	124440:  1.076, // Yami Sukehiro
+	40882:   1.071, // Eren Yeager
+	127518:  1.070, // Nezuko Kamado
+	123284:  1.070, // Yuno
+	126071:  1.057, // Tanjirou Kamado
+	141918:  1.050, // Kokushibo
+	137080:  1.048, // Makima
+	40:      1.045, // Luffy Monkey
+	27:      1.039, // Killua Zoldyck
+	17:      1.038, // Naruto Uzumaki
+	249281:  1.038, // Tristan Liones
+	141694:  1.038, // Akaza
+	124522:  1.031, // Mereoleona Vermillion
+	127691:  1.016, // Satoru Gojou
+	129928:  1.010, // Jin-U Seong
+	123285:  1.010, // Asta
+	341936:  1.009, // Joy Boy
+	73935:   1.008, // Saitama
+	203633:  1.007, // Qin Shi Huang
+	265209:  1.005, // Lancelot
+	90202:   1.004, // Escanor
+	129132:  0.998, // Muzan Kibutsuji
+	130050:  0.996, // Giyuu Tomioka
+	129131:  0.993, // Zenitsu Agatsuma
+	72921:   0.980, // Meliodas
+	149220:  0.940, // Yoriichi Tsugikuni
+	124435:  0.912, // Julius Novachrono
+	417:     0.890, // Lelouch Lamperouge
+	128130:  0.663, // Imu
 }
 
 // mythicSpreadOf is where id lies among the Mythics of tier t and r's class,

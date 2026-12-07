@@ -87,7 +87,8 @@ type EventGift struct {
 // Ball's: from Wednesday 2026-12-09 13:00 in Tashkent, as Dragon Ball's
 // ends, for a week, shown as coming from 2026-12-06; its four Mythics,
 // Yhwach, Vasto Lorde Ichigo, Aizen (Hogyoku) and Yamamoto (Bankai), which
-// nothing else gives (storage.BleachCards), 0.5% a pull between them, and
+// nothing else gives (storage.BleachCards), 0.5% a pull between them (0.3%
+// from 2026-12-07, as the owners asked as it began), and
 // a sure one on the 300th pull in a row without one. Its pulls also give
 // Bleach's other cards, closed to every other draw on 2026-12-07 as the
 // owners asked (storage.BleachClosed).
@@ -108,7 +109,7 @@ var Events = []Event{
 	{Key: "dragon-ball", Anime: "Dragon Ball", Cards: storage.DragonBallCards, Mythic: 11, Share: 5.0 / 11, Pity: 300, Price: 1, Batch: 10,
 		Starts: time.Date(2026, 11, 30, 19, 30, 0, 0, Location), Ends: time.Date(2026, 12, 7, 17, 0, 0, 0, Location),
 		Shown: time.Date(2026, 11, 30, 0, 0, 0, 0, Location), Gift: EventGift{Note: "🐉 Dragon Ball eventi sovg'asi", Boxes: 2}},
-	{Key: "bleach", Anime: "Bleach", Cards: storage.BleachCards, Extra: storage.BleachClosed, Mythic: 11, Share: 5.0 / 11, Pity: 300, Price: 1, Batch: 10,
+	{Key: "bleach", Anime: "Bleach", Cards: storage.BleachCards, Extra: storage.BleachClosed, Mythic: 11, Share: 3.0 / 11, Pity: 300, Price: 1, Batch: 10,
 		Starts: time.Date(2026, 12, 7, 17, 0, 0, 0, Location), Ends: time.Date(2026, 12, 14, 17, 0, 0, 0, Location),
 		Shown: time.Date(2026, 12, 6, 0, 0, 0, 0, Location), Gift: EventGift{Note: "💀 Bleach eventi sovg'asi", Boxes: 2}},
 }
@@ -313,6 +314,7 @@ func (h *handler) eventOpen(ctx context.Context, user miniapp.User, key string, 
 	ev := storage.CardEvent{
 		Key: e.Key, Cards: e.Cards, Once: e.Once, AtRarity: e.AtRarity, Sure: e.Sure, Extra: e.Extra, Ends: e.Ends, Pity: e.Pity, Price: e.Price,
 		Others: e.others(),
+		Anime:  e.Anime,
 		Roll:   ByOdds(h.eventRoll(e)), Pick: h.eventPick(e.Share),
 	}
 	opened, err := h.Store.OpenEventCards(ctx, user.ID, name(user), n, ev, Today(now), now, questOf(QuestEvent, now))

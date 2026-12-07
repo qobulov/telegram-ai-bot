@@ -141,9 +141,9 @@ const (
 	OffersOpen = 0
 	// MarketDaily is how many offers a player may place on the market a day,
 	// and how many they may take, from midnight in Tashkent, as the owners
-	// asked on 2026-12-07 to ease the load: nine players in ten made at most
-	// 17 offers and 10 takes a day in the two weeks before.
-	MarketDaily = 20
+	// asked on 2026-12-07 to ease the load (20 at first, 5 the same day;
+	// half the players made at most 4 offers and 2 takes a day before).
+	MarketDaily = 5
 	OfferKeep   = 7 * 24 * time.Hour
 	// marketShown is the most offers the market lists, and catalogShown the
 	// most cards a search of the catalog finds; catalogPage is how many of a
@@ -537,7 +537,7 @@ type cardView struct {
 }
 
 func (h *handler) held(c storage.Card, count int) cardView {
-	v := cardView{ID: c.ID, Rarity: c.Rarity, Set: c.Collection, Name: c.Name, Anime: c.Anime, Image: c.ImageURL, Attack: c.Attack, Health: c.Health, Value: c.Value, Count: count, Limited: storage.CardLimited(c.ID), EventOnly: storage.CardEventOnly(c.ID)}
+	v := cardView{ID: c.ID, Rarity: c.Rarity, Set: c.Collection, Name: c.Name, Anime: c.Anime, Image: c.ImageURL, Attack: c.Attack, Health: c.Health, Value: c.Value, Count: count, Limited: storage.CardLimited(c.ID), EventOnly: storage.CardClosed(c)}
 	v.Class, v.Skill = roleNames(c.ID, c.Rarity)
 	v.Kit = kitViewOf(c.ID, c.Rarity)
 	return v

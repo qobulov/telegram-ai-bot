@@ -104,6 +104,17 @@ func CardEventOnly(id int64) bool {
 		slices.Contains(DragonBallCards, id) || slices.Contains(BleachCards, id) || slices.Contains(BleachClosed, id) || slices.Contains(ArchivedCards, id)
 }
 
+// EventAnimes are the animes of the events (cards.Event.Anime): no draw but
+// its own event's pulls gives a card of one, as the owners asked on
+// 2026-12-07, so that the event's anime is its own.
+var EventAnimes = []string{"Demon Slayer", "Black Clover", "Dragon Ball", "Bleach"}
+
+// CardClosed is whether no ordinary draw gives c: a card only an event
+// gives, or one of an event's anime.
+func CardClosed(c Card) bool {
+	return CardEventOnly(c.ID) || animeOf(c.Anime, EventAnimes)
+}
+
 // undrawnCardIDs are the cards no draw gives: the limited ones and those
 // only an event gives.
 func undrawnCardIDs() []int64 {

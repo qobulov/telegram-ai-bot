@@ -80,8 +80,8 @@ func pickCard(cards []Card, keep func(Card) bool) (Card, error) {
 
 // drawCard is a card of rarity at random from the catalog kept, of
 // collection or of any when it is "": never one of but nor one no draw
-// gives (a limited card or one only its event gives), unless it is one of
-// extra.
+// gives (a limited card, one only its event gives or any of an event's
+// anime), unless it is one of extra.
 func drawCard(ctx context.Context, q queryer, rarity int, collection string, but, extra []int64) (Card, error) {
 	cards, err := cachedCatalog(ctx, q)
 	if err != nil {
@@ -92,6 +92,9 @@ func drawCard(ctx context.Context, q queryer, rarity int, collection string, but
 		if c.Rarity != rarity || (collection != "" && c.Collection != collection) || slices.Contains(but, c.ID) {
 			return false
 		}
-		return !slices.Contains(undrawn, c.ID) || slices.Contains(extra, c.ID)
+		if slices.Contains(extra, c.ID) {
+			return true
+		}
+		return !slices.Contains(undrawn, c.ID) && !animeOf(c.Anime, EventAnimes)
 	})
 }
