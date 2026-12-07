@@ -29,7 +29,7 @@ type BoxPrize struct {
 // 1500 pack is 99). On 2026-11-20 the owners lowered 1500 from 60% to 50%
 // and spread the 10 points over the bigger prizes.
 var DiamondBox = []BoxPrize{
-	{Crystals: 1500, Percent: 50},
+	{Crystals: 1800, Percent: 50},
 	{Crystals: 2000, Percent: 26},
 	{Crystals: 2500, Percent: 13},
 	{Crystals: 3000, Percent: 6},
@@ -44,7 +44,7 @@ var CrystalPacks = []CrystalPack{
 	{ID: "c300", Crystals: 300, Stars: 25},
 	{ID: "c700", Crystals: 700, Stars: 50},
 	{ID: "c1500", Crystals: 1500, Stars: 99},
-	{ID: "box", Crystals: 1500, Stars: 129, Box: DiamondBox},
+	{ID: "box", Crystals: 1800, Stars: 129, Box: DiamondBox},
 }
 
 // Draw is the crystals a payment for the pack gives: its crystals, or a
