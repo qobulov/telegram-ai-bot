@@ -1,0 +1,66 @@
+# Netlify, since Render's free hours ran out on 2026-12-08: the pages in
+# public/ as static files, and the webhook with the Mini Apps' endpoints as
+# one Go function, api (cmd/netlify), that /api/* is rewritten to. The daily
+# cleanup is called by .github/workflows/cleanup.yml with BOT_URL set to the
+# site's address. The bot's settings are the site's environment variables,
+# scoped to Functions; never put them here.
+[build]
+  publish = "public"
+  functions = ".netlify-bin"
+  command = "GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -tags lambda.norpc -o .netlify-bin/api ./cmd/netlify"
+
+[build.environment]
+  GO_VERSION = "1.27.2"
+  GOTOOLCHAIN = "auto"
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+[[headers]]
+  for = "/kartalar/art/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000, stale-while-revalidate=86400"
+
+# The scripts and styles whose URLs carry their version, a day.
+[[headers]]
+  for = "/kartalar/app.js"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=3600"
+
+[[headers]]
+  for = "/kartalar/style.css"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=3600"
+
+[[headers]]
+  for = "/game/2048/app.js"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=3600"
+
+[[headers]]
+  for = "/game/2048/sim.js"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=3600"
+
+[[headers]]
+  for = "/game/2048/style.css"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=3600"
+
+[[headers]]
+  for = "/game/ilon/ilon.js"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=3600"
+
+[[headers]]
+  for = "/game/ilon/sim.js"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=3600"
+
+[[headers]]
+  for = "/game/ilon/ilon.css"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=3600"

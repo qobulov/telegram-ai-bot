@@ -20,3 +20,6 @@
 !.env.example
 .claude
 .mcp.json
+# Netlify build output
+.netlify-bin/
+.netlify/

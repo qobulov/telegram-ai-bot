@@ -1,6 +1,6 @@
 # The daily cleanup, called as Vercel Cron called it, since the bot's free
 # container host sleeps when idle and runs no timer of its own. Needs the
-# repository secrets BOT_URL (https://<app>.onrender.com) and CRON_SECRET.
+# repository secrets BOT_URL (https://<site>.netlify.app) and CRON_SECRET.
 name: cleanup
 on:
   schedule:

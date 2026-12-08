@@ -12,21 +12,6 @@ import (
 	"telegram-ai-bot/serverless"
 )
 
-// webRoutes are the Vercel functions' paths and handlers, served by one
-// process when the bot runs on a container host instead (bot web).
-var webRoutes = map[string]http.HandlerFunc{
-	"/api/webhook": serverless.Webhook,
-	"/api/cleanup": serverless.Cleanup,
-	"/api/stats":   serverless.Stats,
-	"/api/me":      serverless.Me,
-	"/api/cards":   serverless.Cards,
-	"/api/game":    serverless.Game,
-	"/api/raid":    serverless.Raid,
-	"/api/mafia":   serverless.Mafia,
-	"/api/kassa":   serverless.Kassa,
-	"/api/farosat": serverless.Farosat,
-}
-
 // runWeb serves the webhook, the Mini Apps' endpoints and the pages in
 // public/ on $PORT, as Vercel did, for a container host that wakes on a
 // request (Render's free web service, since Vercel's free plan was paused on
@@ -59,7 +44,7 @@ func runWeb(ctx context.Context) error {
 // to the files under dir, with the cache headers vercel.json gave them.
 func webMux(dir string) http.Handler {
 	mux := http.NewServeMux()
-	for path, handler := range webRoutes {
+	for path, handler := range serverless.Routes {
 		mux.Handle(path, handler)
 	}
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })

@@ -40,7 +40,7 @@ prices).
 13. [Groups](#groups)
 14. [VPS deployment (systemd)](#vps-deployment-systemd)
 15. [Docker Compose deployment (optional)](#docker-compose-deployment-optional)
-16. [Vercel deployment (webhook)](#vercel-deployment-webhook)
+16. [Netlify deployment (webhook)](#netlify-deployment-webhook), [Vercel deployment (webhook)](#vercel-deployment-webhook)
 17. [Backup and restore](#backup-and-restore)
 18. [Long polling and webhooks](#long-polling-and-webhooks)
 19. [Security checklist](#security-checklist)
@@ -2162,7 +2162,31 @@ itself wins 50.0% attacking. Each event says `energy` and `to_energy`, the
 energy of its `from` and `to` cards after it.
 The classes beat each other in a triangle, tank over fighter, fighter over
 mage, mage over tank: such a hit, a skill's too, does ×1.25 (`EdgeFactor`)
-and its event says `edge`. By its cards of one anime, seasons and sequels as one (`Franchise`, as the
+and its event says `edge`. Since 2026-12-08, as the owners asked after the
+hero stats of Souls, every card in the arena and the tower (not against a
+boss) has battle stats from its role and its id, not its stars
+(`arena.StatsOf`, `internal/arena/stats.go`): a damage type (tanks physical,
+supports and healers magic, dealers physical but one in four magic), Defense,
+Penetration, Crit, CritDamage, CritRes, Dodge, Accuracy, physical and magic
+resist, ControlRes and Speed, plus one of eight specialties by `id % 8`
+adding to one of them (`arena.SpecValues`: penetration 70%, accuracy and
+crit resist 50%, dodge and either resist 40%, control resist 60% with 15
+speed, crit 25% with as much crit damage); a Mythic's Crit passive adds to
+its Crit and its Armor passive to its Defense. Every Mythic and Legendary was
+balanced with them the same day (`mythicBoost`, `legendaryBoost`, migration
+187), simulating random ★5 teams (`TestSimCatalogBalance`, run with
+`SIM_CATALOG` naming a CSV of the catalog and `SIM_TUNE=1`): Mythics not of an
+event win 46-49%, Dragon Ball's and Bleach's 63-64%, Legendaries 48.5-51.6%,
+where they had run from 39% to 79% and from 30% to 74%. A hit is cut
+by the target's Defense less the attacker's Penetration of it, then by the
+resist of its damage type; resist sources multiply, (1-a)(1-b), never add. A
+counter stat is checked after the stat it counters: a crit, then the target's
+CritRes; a dodge (half the damage), then the attacker's Accuracy; a stun,
+then the target's ControlRes (a `resist` event). The faster card moves
+first. Each fighter and card says its `stats`, events say `crit` and
+`dodged`. Simulated with fifteen ★4 cards picked against a ★5 team they can
+see, a player wins 54% (22% without the stats); a random ★4 team still 10%.
+By its cards of one anime, seasons and sequels as one (`Franchise`, as the
 Animelar tab groups them), a team's every card gains attack and health after
 its stars: two pairs 10%, three 12%, three and a pair 15%, four 17%, five
 20% (`SynergyTwoPairs`, `SynergyThree`, `SynergyFull`, `SynergyFour`,
@@ -2790,6 +2814,33 @@ runtime role.
 docker compose exec -T db pg_dump -U tgbot -Fc tgbot > tgbot.dump  # backup
 docker compose pull && docker compose up -d --build                # update
 ```
+
+## Netlify deployment (webhook)
+
+Since 2026-12-08 the bot runs on Netlify, as Render's free hours ran out. It
+works as the [Vercel deployment](#vercel-deployment-webhook) below does, one
+update a request, with these differences:
+
+- [netlify.toml](netlify.toml) builds [cmd/netlify](cmd/netlify/main.go) into
+  one Go function, `api`, which serves every path of `serverless.Routes`
+  (`/api/webhook`, `/api/cards` and the rest); `/api/*` is rewritten to it,
+  and `public/` is published as static files with the same cache headers.
+- A request has 60 seconds, as on Vercel.
+- The daily cleanup is called by
+  [.github/workflows/cleanup.yml](.github/workflows/cleanup.yml) at 03:00
+  UTC, with the repository secrets `BOT_URL` (the site's `https://` address)
+  and `CRON_SECRET`.
+- Functions run in Netlify's default region (US East) unless the plan lets
+  the site choose Frankfurt, near the database; each database call then
+  crosses the Atlantic.
+- The IP databases are fetched into `/tmp` by each new instance; until they
+  are in, addresses are recorded without where they are.
+
+To move: create the site from this repository, set the environment variables
+(scope Functions; at most 4 KB in all, as AWS Lambda allows) as on the old
+host with `WEBAPP_URL` the site's address, deploy, then point Telegram at
+`https://<site>/api/webhook` with `setWebhook` and the same
+`TELEGRAM_WEBHOOK_SECRET`.
 
 ## Vercel deployment (webhook)
 

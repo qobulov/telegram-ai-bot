@@ -237,3 +237,18 @@ func Webhook(w http.ResponseWriter, r *http.Request) { webhook.serve(w, r) }
 
 // Cleanup deletes old chat history when Vercel Cron calls it.
 func Cleanup(w http.ResponseWriter, r *http.Request) { cleanup.serve(w, r) }
+
+// Routes are the functions' paths and their handlers, for a host that serves
+// them all from one process or one function (bot web, Netlify).
+var Routes = map[string]http.HandlerFunc{
+	"/api/webhook": Webhook,
+	"/api/cleanup": Cleanup,
+	"/api/stats":   Stats,
+	"/api/me":      Me,
+	"/api/cards":   Cards,
+	"/api/game":    Game,
+	"/api/raid":    Raid,
+	"/api/mafia":   Mafia,
+	"/api/kassa":   Kassa,
+	"/api/farosat": Farosat,
+}
