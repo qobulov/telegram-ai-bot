@@ -870,7 +870,7 @@
       '<div class="ib-stats"><div><small></small><b></b></div></div>' +
       '<small class="ib-stars"></small>' +
       '<div class="ib-row ib-class"><span class="ib-icon" aria-hidden="true"></span><div><b></b><p></p></div></div>' +
-      '<div class="ib-row ib-statrow" hidden><span class="ib-icon" aria-hidden="true">📊</span><div><b></b><p></p><dl class="ib-statgrid"></dl></div></div>' +
+      '<div class="ib-row ib-statrow" hidden><b></b><dl class="ib-statgrid"></dl></div>' +
       '<div class="ib-row ib-skill"><span class="ib-icon" aria-hidden="true"></span><div><b></b><p></p></div></div>' +
       '<div class="ib-row ib-passive" hidden><span class="ib-icon" aria-hidden="true">🔆</span><div><b></b><p></p></div></div>' +
       '<div class="ib-row ib-anime"><span class="ib-icon" aria-hidden="true">🔗</span><div><b></b><p></p></div></div>' +
@@ -888,19 +888,24 @@
     cls.querySelector("p").textContent = at.classInfo[f.class];
     const st = f.stats || card.stats;
     if (st) {
-      // the battle stats, as in Souls: what the card is best at and whom it counters
+      // the battle stats as a table of two columns, as in Souls, as the owners
+      // asked on 2026-12-08: the rows had crowded the card. The card's
+      // strength is the gold value with a star, its damage type the heading.
       const row = back.querySelector(".ib-statrow"), su = at.statsUi;
       row.hidden = false;
-      row.querySelector("b").textContent = `${su.title} · ${st.type === "magic" ? su.magic : su.physical}`;
-      row.querySelector("p").textContent = su.spec(su.names[st.specialty] || st.specialty);
+      row.querySelector("b").textContent = st.type === "magic" ? su.magic : su.physical;
+      row.title = su.spec(su.names[st.specialty] || st.specialty);
       const grid = row.querySelector(".ib-statgrid");
       for (const k of ["speed", "defense", "penetration", "crit", "crit_damage", "crit_res", "dodge", "accuracy", "phys_res", "magic_res", "control_res"]) {
         const v = st[k] || 0;
         if (!v) continue;
         const dt = document.createElement("dt"), dd = document.createElement("dd");
-        dt.textContent = su.names[k];
+        dt.textContent = su.names[k].replace(/^\S+\s/, "");
         dd.textContent = k === "speed" ? String(v) : `${v}%`;
-        if (k === st.specialty) dd.className = "spec";
+        if (k === st.specialty) {
+          dd.className = "spec";
+          dd.textContent = `⭐ ${dd.textContent}`;
+        }
         grid.append(dt, dd);
       }
     }
