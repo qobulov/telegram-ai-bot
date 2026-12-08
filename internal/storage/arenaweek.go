@@ -31,18 +31,21 @@ func prizeAt(prizes []ArenaPrize, place int) ArenaPrize {
 // ArenaRatingStart is the rating a player starts each arena week with.
 const ArenaRatingStart = 1000
 
-// PayArenaWeek pays the arena's week from since until until, once: the
+// PayArenaWeek pays the arena's week from since until until, once, keyed by
+// week, the Monday the week is known by (its since may be the Sunday at 22:00
+// before it): the
 // players who attacked within it, by rating, then wins, get their place's
 // prize as a letter whose note is note(place); then, as the owners asked on
 // 2026-11-22, every rating not frozen starts again at ArenaRatingStart. It
 // gives the players paid, and paid false for a week paid before.
-func (s *Store) PayArenaWeek(ctx context.Context, since, until time.Time, prizes []ArenaPrize, note func(place int) string) (players int, paid bool, err error) {
+func (s *Store) PayArenaWeek(ctx context.Context, week, since, until time.Time, prizes []ArenaPrize, note func(place int) string) (players int, paid bool, err error) {
 	places := 0
 	for _, p := range prizes {
 		places = max(places, p.To)
 	}
+	key := week.Format(time.DateOnly)
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `INSERT INTO arena_weeks (week) VALUES ($1::date) ON CONFLICT DO NOTHING`, since.Format(time.DateOnly))
+		tag, err := tx.Exec(ctx, `INSERT INTO arena_weeks (week) VALUES ($1::date) ON CONFLICT DO NOTHING`, key)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
@@ -80,7 +83,7 @@ func (s *Store) PayArenaWeek(ctx context.Context, since, until time.Time, prizes
 			return err
 		}
 		players = len(users)
-		if _, err := tx.Exec(ctx, `UPDATE arena_weeks SET players = $2 WHERE week = $1::date`, since.Format(time.DateOnly), players); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE arena_weeks SET players = $2 WHERE week = $1::date`, key, players); err != nil {
 			return err
 		}
 		_, err = tx.Exec(ctx, `UPDATE arena_players SET rating = $1 WHERE NOT rating_frozen AND rating <> $1`, ArenaRatingStart)

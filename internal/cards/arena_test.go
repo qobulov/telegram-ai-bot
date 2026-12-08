@@ -271,6 +271,18 @@ func TestArenaWeek(t *testing.T) {
 	if !payer.since.Equal(time.Date(2026, 11, 15, 22, 0, 0, 0, Location)) || !payer.until.Equal(time.Date(2026, 11, 22, 22, 0, 0, 0, Location)) {
 		t.Errorf("paid %v to %v", payer.since, payer.until)
 	}
+	if !payer.week.Equal(time.Date(2026, 11, 16, 0, 0, 0, 0, Location)) {
+		t.Errorf("the week is known by %v, want its Monday", payer.week)
+	}
+	// The week paid on Monday 7 December under the old rule, from Monday 30
+	// November, keeps its key when paid on Tuesday 8 December under the new.
+	switched := &fakeWeekPayer{}
+	if _, err := PayArenaWeek(context.Background(), switched, time.Date(2026, 12, 8, 18, 28, 0, 0, Location)); err != nil {
+		t.Fatal(err)
+	}
+	if !switched.week.Equal(time.Date(2026, 11, 30, 0, 0, 0, 0, Location)) {
+		t.Errorf("the week ended on 6 December is known by %v, want 30 November", switched.week)
+	}
 	if payer.note != "🏆 Arena haftalik mukofoti: 3-o'rin" {
 		t.Errorf("note = %q", payer.note)
 	}
@@ -306,13 +318,13 @@ func TestArenaWeek(t *testing.T) {
 }
 
 type fakeWeekPayer struct {
-	since, until time.Time
-	note         string
-	prizes       []storage.ArenaPrize
+	week, since, until time.Time
+	note               string
+	prizes             []storage.ArenaPrize
 }
 
-func (f *fakeWeekPayer) PayArenaWeek(_ context.Context, since, until time.Time, prizes []storage.ArenaPrize, note func(int) string) (int, bool, error) {
-	f.since, f.until, f.note, f.prizes = since, until, note(3), prizes
+func (f *fakeWeekPayer) PayArenaWeek(_ context.Context, week, since, until time.Time, prizes []storage.ArenaPrize, note func(int) string) (int, bool, error) {
+	f.week, f.since, f.until, f.note, f.prizes = week, since, until, note(3), prizes
 	return 0, true, nil
 }
 
@@ -509,7 +521,8 @@ func TestArenaWeekPaidAtWeekEnd(t *testing.T) {
 	call := arenaHandler(t, store, now)
 	call(7, map[string]any{"action": "arena"})
 	call(8, map[string]any{"action": "arena"})
-	if len(store.weeksPaid) != 1 || !store.weeksPaid[0].Equal(end.AddDate(0, 0, -7)) {
+	// The week is known by its Monday, two hours after it began.
+	if len(store.weeksPaid) != 1 || !store.weeksPaid[0].Equal(end.AddDate(0, 0, -7).Add(arenaWeekEarly)) {
 		t.Fatalf("weeks paid = %v, want only the week before %v", store.weeksPaid, end)
 	}
 }

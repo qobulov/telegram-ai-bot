@@ -230,7 +230,7 @@ func (f *fakeStore) FuseCard(_ context.Context, userID, cardID int64, cost []int
 	f.count(userID, quest, 1)
 	return f.stars, nil
 }
-func (f *fakeStore) PayArenaWeek(_ context.Context, since, _ time.Time, _ []storage.ArenaPrize, _ func(int) string) (int, bool, error) {
+func (f *fakeStore) PayArenaWeek(_ context.Context, since, _, _ time.Time, _ []storage.ArenaPrize, _ func(int) string) (int, bool, error) {
 	if slices.ContainsFunc(f.weeksPaid, since.Equal) {
 		return 0, false, nil
 	}

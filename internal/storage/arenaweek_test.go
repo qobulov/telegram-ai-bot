@@ -37,7 +37,7 @@ func TestPayArenaWeek(t *testing.T) {
 	}
 	note := func(place int) string { return fmt.Sprintf("place %d", place) }
 
-	players, paid, err := store.PayArenaWeek(ctx, since, until, weekPrizes, note)
+	players, paid, err := store.PayArenaWeek(ctx, since, since, until, weekPrizes, note)
 	if err != nil || !paid || players != 4 {
 		t.Fatalf("paid %d (%v), %v; want 4", players, paid, err)
 	}
@@ -57,7 +57,7 @@ func TestPayArenaWeek(t *testing.T) {
 		t.Errorf("mail = %v, want %v", got, want)
 	}
 
-	if players, paid, err := store.PayArenaWeek(ctx, since, until, weekPrizes, note); err != nil || paid || players != 0 {
+	if players, paid, err := store.PayArenaWeek(ctx, since, since, until, weekPrizes, note); err != nil || paid || players != 0 {
 		t.Errorf("paid again: %d %v %v", players, paid, err)
 	}
 
@@ -82,7 +82,7 @@ func TestArenaWeekResetsRatings(t *testing.T) {
 		}
 	}
 	since := time.Date(2026, 11, 23, 0, 0, 0, 0, time.UTC)
-	if _, paid, err := store.PayArenaWeek(ctx, since, since.AddDate(0, 0, 7), nil, func(int) string { return "" }); err != nil || !paid {
+	if _, paid, err := store.PayArenaWeek(ctx, since, since, since.AddDate(0, 0, 7), nil, func(int) string { return "" }); err != nil || !paid {
 		t.Fatalf("pay = %v %v", paid, err)
 	}
 	for id, want := range map[int64]int{1: ArenaRatingStart, 2: ArenaRatingStart, 3: 1200} {

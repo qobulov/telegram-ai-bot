@@ -52,7 +52,7 @@ func arenaWeekPrizes(week time.Time) []storage.ArenaPrize {
 
 // ArenaWeekPayer pays an arena week.
 type ArenaWeekPayer interface {
-	PayArenaWeek(ctx context.Context, since, until time.Time, prizes []storage.ArenaPrize, note func(place int) string) (int, bool, error)
+	PayArenaWeek(ctx context.Context, week, since, until time.Time, prizes []storage.ArenaPrize, note func(place int) string) (int, bool, error)
 }
 
 // arenaWeekStart is the Monday midnight in Tashkent that began now's week.
@@ -80,11 +80,14 @@ func isArenaEventWeek(week time.Time) bool {
 }
 
 // PayArenaWeek pays the last arena week ended by now, if it is not paid yet,
-// and gives the players paid.
+// and gives the players paid. The week is known by its Monday, as it was when
+// it began on Monday's midnight: keyed by its Sunday 22:00 instead, the week
+// paid on Monday 7 December under the old rule was paid again on 8 December.
 func PayArenaWeek(ctx context.Context, store ArenaWeekPayer, now time.Time) (int, error) {
 	until := arenaPrizeWeekStart(now)
 	since := until.AddDate(0, 0, -7)
-	players, _, err := store.PayArenaWeek(ctx, since, until, arenaWeekPrizes(since), arenaWeekNote)
+	week := arenaWeekStart(since.Add(arenaWeekEarly))
+	players, _, err := store.PayArenaWeek(ctx, week, since, until, arenaWeekPrizes(since), arenaWeekNote)
 	return players, err
 }
 
