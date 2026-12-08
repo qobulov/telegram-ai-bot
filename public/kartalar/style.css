@@ -1661,7 +1661,12 @@ h1 { margin: 0; font: 700 22px/1.1 var(--fd); letter-spacing: 0.02em; }
 .f-flash.shield { background: radial-gradient(circle, rgba(90, 170, 255, 0.75), transparent 70%); }
 .f-float { position: absolute; left: 50%; top: 32%; z-index: 4; transform: translate(-50%, 0); font: 900 13px var(--fd); white-space: nowrap; pointer-events: none; text-shadow: 0 1px 0 #000, 0 0 6px #000; }
 .f-float.dmg { color: #ff7a7a; }
-.f-float.crit { color: #ffd25a; font-size: 15px; }
+.f-float.crit { color: #ffb21f; font: italic 900 19px var(--fd); letter-spacing: -0.02em; text-shadow: 0 1px 0 #000, 0 0 8px rgba(255, 120, 0, 0.9); }
+.f-float.skill { color: #ffd25a; }
+/* DODGE on our card, MISS on theirs, above the damage */
+.f-float.tag { top: 12%; font: 900 12px var(--fd); letter-spacing: 0.06em; padding: 1px 6px; border-radius: 6px; background: rgba(8, 6, 14, 0.75); }
+.f-float.tag.dodge { color: #8fe3ff; }
+.f-float.tag.miss { color: #c9cbd6; }
 .f-float.heal { color: #7dffa8; }
 .f-float.shield { color: #8cc6ff; font-size: 11px; }
 .f-float.poison { color: #9dff6b; }

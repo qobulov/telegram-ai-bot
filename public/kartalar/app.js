@@ -4075,6 +4075,8 @@
       skip.hidden = !data.boss && points < SKIP_POINTS;
       const events = data.events || [];
       let next = 0, timer = 0, done = false;
+      // the hits of the card whose turn it is, to tell their sum
+      let turn = null;
 
       const move = (el, frames, ms) => { if (el.animate) el.animate(frames, { duration: ms, easing: "ease-out" }); };
       function float(unit, text, kind) {
@@ -4116,6 +4118,10 @@
           target.bar.style.transform = `scaleX(${Math.max(0, Math.min(1, target.hp / target.max))})`;
           target.num.textContent = spaced(Math.max(0, target.hp));
         }
+        if (foeSide) {
+          if (!turn || turn.side !== e.side || turn.from !== e.from || turn.round !== e.round) turn = { side: e.side, from: e.from, round: e.round, total: 0 };
+          if (e.kind !== "miss") turn.total += e.amount || 0;
+        } else if (e.kind !== "fall") turn = null;
         if (e.kind === "fall") target.el.classList.add("fallen");
         // a stunned card dims until its skipped turn; a poisoned one is
         // tinted for its turns of poison
@@ -4137,19 +4143,22 @@
         if (foeSide) {
           if (actor) move(actor.el, [{ transform: "none" }, { transform: `translateY(${e.side ? 8 : -8}px)` }, { transform: "none" }], 240);
           move(target.el, [{ transform: "none" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "none" }], 260);
+          // the line names whose turn it is and what the turn dealt in all
+          const told = () => turn.total ? say(name(actor), ` −${spaced(turn.total)}`) : say(name(actor));
+          // a dodge is named on the card that dodged: DODGE on ours, MISS on theirs
+          const dodgeTag = () => float(target, target.side ? "MISS" : "DODGE", "tag " + (target.side ? "miss" : "dodge"));
           if (e.kind === "miss") {
-            float(target, `💨 ${at.miss}`, "dmg");
-            say(e.ult ? `✨ ${e.ult}: ` : "", name(actor), " → ", name(target), ` · 💨 ${at.miss}`);
+            dodgeTag();
+            told();
             return;
           }
           if ((e.kind !== "hit" || e.ult) && actor) flash(actor, "strike");
           flash(target, "hurt");
-          const mark = (e.kind === "stun" ? " 💫" : e.kind === "poison" ? " ☠" : "") + (e.edge ? " ⚡" : "") + (e.crit ? " 💥" : "") + (e.dodged ? " 💨" : "");
-          float(target, `−${spaced(e.amount)}${mark}`, e.kind === "strike" || e.crit ? "crit" : e.kind === "poison" ? "poison" : "dmg");
-          // a crit by the stats is a strike kind with no skill behind it
-          const skilled = e.kind !== "hit" && !(e.kind === "strike" && e.crit);
-          const by = e.ult ? `✨ ${e.ult}: ` : skilled ? `${SKILL_ICON[e.kind]} ${at.skills[e.kind]}: ` : "";
-          say(by, name(actor), " → ", name(target), ` −${spaced(e.amount)}` + (e.edge ? ` · ⚡ ${at.edge}` : "") + (e.crit ? ` · 💥 ${at.statsUi.crit}` : "") + (e.dodged ? ` · 💨 ${at.statsUi.dodged}` : ""));
+          const mark = (e.kind === "stun" ? " 💫" : e.kind === "poison" ? " ☠" : "") + (e.edge ? " ⚡" : "");
+          // a crit is told by its own face, larger and slanted
+          float(target, `−${spaced(e.amount)}${mark}`, e.crit ? "crit" : e.kind === "strike" ? "skill" : e.kind === "poison" ? "poison" : "dmg");
+          if (e.dodged) dodgeTag();
+          told();
           haptic(e.kind === "hit" ? "light" : "medium");
         } else if (e.kind === "heal") {
           if (actor) flash(actor, "heal");
