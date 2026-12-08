@@ -12,6 +12,9 @@
 [build.environment]
   GO_VERSION = "1.27.2"
   GOTOOLCHAIN = "auto"
+  # Numbers the dashboard marks secret, which the code holds too as defaults:
+  # Netlify's secrets scan would fail every build on them.
+  SECRETS_SCAN_OMIT_KEYS = "MAX_OUTPUT_TOKENS,PRIVATE_DAILY_LIMIT"
 
 [[redirects]]
   from = "/api/*"
