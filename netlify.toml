@@ -27,43 +27,44 @@
   [headers.values]
     Cache-Control = "public, max-age=2592000, stale-while-revalidate=86400"
 
-# The scripts and styles whose URLs carry their version, a day.
+# The scripts and styles whose URLs carry their version: a new one comes
+# under a new URL, so a phone keeps each for a year.
 [[headers]]
   for = "/kartalar/app.js"
   [headers.values]
-    Cache-Control = "public, max-age=86400, stale-while-revalidate=3600"
+    Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
   for = "/kartalar/style.css"
   [headers.values]
-    Cache-Control = "public, max-age=86400, stale-while-revalidate=3600"
+    Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
   for = "/game/2048/app.js"
   [headers.values]
-    Cache-Control = "public, max-age=86400, stale-while-revalidate=3600"
+    Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
   for = "/game/2048/sim.js"
   [headers.values]
-    Cache-Control = "public, max-age=86400, stale-while-revalidate=3600"
+    Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
   for = "/game/2048/style.css"
   [headers.values]
-    Cache-Control = "public, max-age=86400, stale-while-revalidate=3600"
+    Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
   for = "/game/ilon/ilon.js"
   [headers.values]
-    Cache-Control = "public, max-age=86400, stale-while-revalidate=3600"
+    Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
   for = "/game/ilon/sim.js"
   [headers.values]
-    Cache-Control = "public, max-age=86400, stale-while-revalidate=3600"
+    Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
   for = "/game/ilon/ilon.css"
   [headers.values]
-    Cache-Control = "public, max-age=86400, stale-while-revalidate=3600"
+    Cache-Control = "public, max-age=31536000, immutable"

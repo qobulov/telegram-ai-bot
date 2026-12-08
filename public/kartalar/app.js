@@ -144,7 +144,64 @@
     });
     const data = await response.json().catch(() => ({ error: "unavailable" }));
     if (!response.ok || data.error) throw new Error(data.error || "unavailable");
+    // anything that changes the player's things makes the saved pages old
+    if (!READS.has(action)) cacheClear();
     return data;
+  }
+
+  // ---------- saved pages ----------
+  // The pages last seen are kept on the phone, so a tab opens at once with
+  // them while the server is asked; what it answers then takes their place.
+  // An action that changes something forgets them all, and the state the
+  // action brings back is kept again by applyState.
+  const READS = new Set(["state", "market", "arena", "tower", "boss", "top", "tower_top", "boss_top", "animes", "shop", "events", "quests", "inbox", "salvage", "catalog"]);
+  const CACHE = "kc1:" + ((tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || "guest") + ":";
+  const cacheKey = (action, extra) => CACHE + action + (extra ? ":" + JSON.stringify(extra) : "");
+  function cacheSet(key, data) {
+    try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch (_) { /* full or off */ }
+  }
+  // cacheGet gives a saved page back with its countdowns (the fields named
+  // ..._in, in milliseconds) shortened by the time it has been kept.
+  function cacheGet(key) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || "null");
+      if (!saved) return null;
+      const gone = Date.now() - saved.at;
+      const shorten = (v) => {
+        if (Array.isArray(v)) v.forEach(shorten);
+        else if (v && typeof v === "object") for (const k of Object.keys(v)) {
+          if (k.endsWith("_in") && typeof v[k] === "number") v[k] = Math.max(0, v[k] - gone);
+          else shorten(v[k]);
+        }
+      };
+      shorten(saved.data);
+      return saved.data;
+    } catch (_) {
+      return null;
+    }
+  }
+  function cacheClear() {
+    try {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(CACHE)) localStorage.removeItem(k);
+      }
+    } catch (_) { /* off */ }
+  }
+  // fresh shows the saved page at once, if there is one, then asks the
+  // server and shows its answer when it differs. It fails only when there
+  // was nothing to show.
+  async function fresh(action, extra, use) {
+    const key = cacheKey(action, extra), hit = cacheGet(key);
+    if (hit) use(hit, true);
+    try {
+      const data = await api(action, extra);
+      const text = JSON.stringify(data);
+      try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch (_) { /* full or off */ }
+      if (!hit || text !== JSON.stringify(hit)) use(data, false);
+    } catch (error) {
+      if (!hit) throw error;
+    }
   }
 
   // ask asks the player yes or no in Telegram's own dialog, or the
@@ -163,13 +220,18 @@
 
   async function load() {
     try {
-      applyState(await api("state"));
-      $("loading").hidden = true;
+      let first = true;
+      await fresh("state", undefined, (data) => {
+        applyState(data);
+        if (!first) return;
+        first = false;
+        $("loading").hidden = true;
       eventBlock();
       // A link may name the tab to open, as the market's old button does; otherwise a
       // newcomer starts at the draw and anyone else at their collection.
       const asked = new URLSearchParams(location.search).get("tab");
       if (!opened) showTab(["collection", "draw", "market", "shop", "arena", "top"].includes(asked) ? asked : cards.some((c) => c.count > 0) ? "collection" : "draw");
+      });
     } catch (error) {
       $("loading").hidden = true;
       if (!opened) showTab("collection");
@@ -179,6 +241,8 @@
 
   // applyState shows what the server says the player holds.
   function applyState(data) {
+    // kept without its one-time gift, which is told once
+    if (data.cards) { const { given, ...kept } = data; cacheSet(cacheKey("state"), kept); }
     cards = data.cards;
     points = data.points;
     perDay = data.per_day || perDay;
@@ -1447,10 +1511,11 @@
 
   async function market() {
     try {
-      const data = await api("market");
-      offers = data.offers || [];
-      marketList();
-      notice(null);
+      await fresh("market", undefined, (data) => {
+        offers = data.offers || [];
+        marketList();
+        notice(null);
+      });
     } catch (error) {
       notice(error);
     }
@@ -1743,7 +1808,15 @@
     for (const chip of document.querySelectorAll("#topKind button")) chip.setAttribute("aria-pressed", String(chip.dataset.k === topKind));
     const asked = ++topAsked, kind = topKind;
     try {
-      const data = await api(kind === "arena" ? "arena" : kind === "tower" ? "tower_top" : kind === "boss" ? "boss_top" : "top", kind === "boss" && bossByTotal ? { query: "total" } : undefined);
+      await fresh(kind === "arena" ? "arena" : kind === "tower" ? "tower_top" : kind === "boss" ? "boss_top" : "top", kind === "boss" && bossByTotal ? { query: "total" } : undefined, (data) => rankShow(data, asked, kind));
+    } catch (error) {
+      if (asked === topAsked) notice(error);
+    }
+  }
+
+  // rankShow lays out one ranking, unless another was asked for since.
+  function rankShow(data, asked, kind) {
+    {
       if (asked !== topAsked) return;
       notice(null);
       $("arenaWeek").hidden = true;
@@ -1756,8 +1829,6 @@
         score: (row) => `🎴 ${spaced(row.points || 0)}`, detail: (row) => t.cards(row.cards || 0),
         podiumScore: (row) => `🎴 ${big(row.points || 0)}`,
       });
-    } catch (error) {
-      if (asked === topAsked) notice(error);
     }
   }
 
@@ -3171,7 +3242,9 @@
   async function arenaPage(refresh) {
     try {
       const shown = refresh && arenaData ? (arenaData.opponents || []).map((o) => o.id) : [];
-      arenaShow(await api("arena", { shown }));
+      // new opponents asked for are never the saved ones
+      if (refresh) arenaShow(await api("arena", { shown }));
+      else await fresh("arena", { shown }, arenaShow);
       notice(null);
     } catch (error) {
       notice(error);
@@ -3729,7 +3802,7 @@
 
   async function towerPage() {
     try {
-      towerShow(await api("tower"));
+      await fresh("tower", undefined, towerShow);
       notice(null);
     } catch (error) {
       notice(error);
@@ -3830,7 +3903,7 @@
 
   async function bossPage() {
     try {
-      bossShow(await api("boss"));
+      await fresh("boss", undefined, bossShow);
       notice(null);
     } catch (error) {
       notice(error);
