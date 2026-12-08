@@ -3383,7 +3383,8 @@
   // arenaHistory lists the player's last battles, attacking or attacked,
   // each with the opponent, the outcome and the rating's change. The latest
   // defense against each attacker offers revenge: an attack on them, for a
-  // ticket as any attack.
+  // ticket as any attack. Once the player has attacked them since, the
+  // revenge is taken and the button goes (the list is newest first).
   function arenaHistory() {
     const list = $("arenaHistory");
     list.textContent = "";
@@ -3392,6 +3393,7 @@
     const avenged = new Set();
     const can = !!arenaData.team && arenaData.player.tickets > 0;
     for (const b of battles) {
+      if (b.attacked && b.opponent_id) avenged.add(b.opponent_id);
       const li = document.createElement("li");
       li.className = "foe hist " + (b.won ? "won" : "lost");
       li.innerHTML = '<span class="who"><b></b><small></small></span><span class="hist-change"></span>';
