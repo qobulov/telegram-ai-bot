@@ -1979,68 +1979,147 @@ h1 { margin: 0; font: 700 22px/1.1 var(--fd); letter-spacing: 0.02em; }
 .front.special.fx-zanka .fx.ahead i { width: 7px; height: 7px; }
 @media (prefers-reduced-motion: reduce) { .front.special.fx-hollow .alive i, .front.special.fx-hollow .alive .aura { animation: none; } }
 
-/* ---------- compact layer (2026-12-08) ----------
-   Inter Tight for numbers and titles, Inter for text: narrower than the
-   old wide display face, so names and counts fit on one line. Tighter
-   gaps everywhere; nothing blurs or overlays the page while it scrolls. */
-body { font-size: 15px; line-height: 1.4; -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 1; }
+/* ---------- redesign (2026-12-08): flat arcade ----------
+   One surface, one line, one accent. Panels are flat (no gradients, no
+   glow), chips and buttons share one shape, the header stays on top while
+   the page scrolls. Rarity colours and card effects are untouched.
+   Inter Tight for titles and numbers, Inter for text. */
+:root {
+  --ink: #0a0b12; --lacquer: #11131d; --panel: #171a27; --panel-2: #1f2334;
+  --line: rgba(255, 255, 255, 0.07); --line-2: rgba(255, 255, 255, 0.13);
+  --text: #f2f3f7; --muted: #a0a5b8;
+  --gold: #f4c24d; --gold-deep: #d39a2a; --on-gold: #1a1204;
+  --radius: 12px; --r-lg: 16px; --nav: 58px;
+}
+body {
+  background: radial-gradient(90% 40% at 50% -5%, rgba(244, 194, 77, 0.07), transparent 70%) no-repeat, var(--ink);
+  font-size: 15px; line-height: 1.4; -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 1;
+}
 h1, h2, h3, .coin, .points, .draw { letter-spacing: -0.01em; }
 button, a, input, [role="button"] { touch-action: manipulation; }
 .grain { display: none; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
-.top { padding: calc(10px + env(safe-area-inset-top)) 12px 8px; gap: 10px; }
+/* header: one solid bar that stays on top */
+.top { position: sticky; top: 0; z-index: 6; padding: calc(10px + env(safe-area-inset-top)) 12px 8px; gap: 10px; background: var(--ink); border-bottom: 1px solid var(--line); }
 .brand { gap: 10px; }
-.seal { width: 36px; height: 36px; border-radius: 10px; font-size: 18px; box-shadow: 0 0 0 1px rgba(255, 240, 200, 0.4) inset; }
+.seal { width: 36px; height: 36px; border-radius: 10px; font-size: 18px; color: var(--on-gold); background: var(--gold); box-shadow: none; }
 h1 { font-size: 18px; }
 .sub { font-size: 12px; margin-top: 1px; }
-.progress { height: 3px; margin-top: 4px; }
+.progress { height: 3px; margin-top: 4px; background: var(--panel-2); }
+.progress i, .shelf-bar i { background: var(--gold); }
 .wallet, .coins { gap: 4px; }
+.coin, .bag { background: var(--panel); border-color: var(--line); }
 .coin { min-height: 30px; padding: 0 9px 0 7px; gap: 4px; font-size: 14px; }
+.coin .plus { background: var(--gold); box-shadow: none; color: var(--on-gold); }
 .bag { width: 32px; height: 30px; }
-.notice { margin: 0 12px 8px; padding: 8px 10px; font-size: 13px; }
+.notice { margin: 8px 12px; padding: 8px 10px; font-size: 13px; }
 
-.nav { background: #0d0b17; backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* tab bar: solid; the tab on view gets a pill behind its icon */
+.nav { background: var(--lacquer); border-top-color: var(--line); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .nav button { gap: 3px; }
-.nav .ic { width: 21px; height: 21px; }
-.nav button.on .ic { filter: none; }
+.nav button::before { top: 6px; width: 46px; height: 28px; border-radius: 999px; background: color-mix(in srgb, var(--gold) 16%, transparent); box-shadow: none; transform: translateX(-50%) scale(0.6); opacity: 0; transition: transform 0.2s ease, opacity 0.2s ease; }
+.nav button.on::before { transform: translateX(-50%) scale(1); opacity: 1; }
+.nav .ic { position: relative; width: 21px; height: 21px; }
+.nav button.on .ic { filter: none; transform: none; }
 .nav button b { font: 600 11px/1.1 var(--fd); letter-spacing: -0.01em; }
-.nav .dot { top: 7px; }
+.nav .dot { top: 6px; box-shadow: 0 0 0 2px var(--lacquer); }
 
-.search { margin: 2px 12px 4px; height: 42px; padding: 0 12px; }
+/* one panel */
+.welcome, .poll, .auto, .offer, .anime-row, .arena-me, .arena-block, .quest-entry, .quests, .gift, .shop-item, .table li, .inbox-row {
+  background: var(--panel); border: 1px solid var(--line); box-shadow: none;
+}
+.welcome, .poll, .arena-me, .arena-block, .quests, .gift, .offer { border-radius: var(--r-lg); }
+.quest, .foe, .gift-list button, .gift input { background: var(--lacquer); border-color: var(--line); }
+.quest.done { background: color-mix(in srgb, var(--gold) 9%, var(--lacquer)); }
+.quest-entry.ready { box-shadow: none; }
+.qe-icon, .quest-icon { background: var(--panel-2); box-shadow: none; }
+.table li.me { background: color-mix(in srgb, var(--gold) 8%, var(--panel)); box-shadow: none; }
+.hist.won { background: color-mix(in srgb, #3fae5a 9%, var(--lacquer)); }
+.hist.lost { background: color-mix(in srgb, #e0565b 9%, var(--lacquer)); }
+
+/* one chip */
+.sets button, .odds li, .arena-week .prizes span, .bs-tabs button { background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
+.sets button.on, .sets button[aria-pressed="true"], .bs-tabs button[aria-selected="true"] { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+.qe-count, .quests-done { background: color-mix(in srgb, var(--gold) 14%, transparent); }
+
+/* one primary button, one secondary */
+.draw, .inbox-row button { color: var(--on-gold); background: linear-gradient(180deg, #ffd36e, var(--gold) 55%, var(--gold-deep)); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 4px 12px rgba(244, 194, 77, 0.18); }
+.draw { min-height: 48px; border-radius: 14px; transition: transform 0.12s ease, filter 0.2s ease; }
+.draw.small { min-height: 40px; border-radius: 12px; }
+.draw:disabled { box-shadow: none; }
+.ghost { border-color: var(--line-2); color: var(--text); }
+.ghost:active, .draw:active, .sets button:active, .anime-row:active, .foe .who:active { transform: scale(0.97); }
+.link { color: var(--gold); }
+
+/* collection */
+.search { margin: 10px 12px 4px; height: 42px; padding: 0 12px; background: var(--panel); border-color: var(--line); }
+.search:focus-within { border-color: var(--gold); }
 .sets { gap: 6px; padding: 4px 12px 2px; }
 .sets button { min-height: 36px; padding: 0 12px; }
-.shelf { padding: 10px 12px 2px; }
+.shelf { padding: 12px 12px 2px; }
 .shelf-head { margin-bottom: 8px; }
-.shelf-head h2 { font-size: 12px; letter-spacing: 0.08em; }
+.shelf-head h2 { display: flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: 0.08em; }
+.shelf-head h2::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+.shelf-bar { background: var(--panel-2); }
 .grid { gap: 8px; }
-.card { border-radius: 12px; box-shadow: 0 0 0 1.5px var(--c) inset, 0 3px 8px rgba(0, 0, 0, 0.35); }
+.card { border-radius: 12px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); }
+.card:not(.locked) { outline: 1.5px solid var(--c); outline-offset: -1.5px; }
 .card .name { left: 6px; right: 6px; bottom: 6px; }
-.card .count { top: 5px; right: 5px; padding: 0 6px; }
-.loading { padding: 6px 12px; }
-.welcome, .poll { margin: 8px 12px 4px; padding: 14px; border-radius: 14px; }
+.card .count { top: 5px; right: 5px; padding: 0 6px; background: rgba(10, 11, 18, 0.8); }
+.card.locked { background: var(--lacquer); box-shadow: 0 0 0 1px var(--line) inset; }
+.card.locked .glyph { font-size: 22px; color: color-mix(in srgb, var(--c) 45%, transparent); }
+.loading { padding: 10px 12px; }
+.loading .grid i { background: linear-gradient(100deg, var(--panel) 30%, var(--panel-2) 50%, var(--panel) 70%) 0 0 / 300% 100%; }
+.welcome, .poll { margin: 10px 12px 4px; padding: 14px; }
 .welcome b { font-size: 17px; }
 .welcome p { margin-bottom: 12px; font-size: 14px; }
 .poll > b { font-size: 15px; }
+.poll-option { background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 16%, transparent) var(--share, 0%), var(--lacquer) var(--share, 0%)); border-color: var(--line); }
+.event-banner, .quest-entry { width: calc(100% - 24px); margin: 10px 12px 0; border-radius: var(--r-lg); box-shadow: none; }
+.event-banner { background: color-mix(in srgb, var(--sakura) 12%, var(--panel)); border-color: color-mix(in srgb, var(--sakura) 40%, transparent); }
+.event-banner + .quest-entry { margin-top: 8px; }
 
-.stage { padding: 4px 12px 0; }
+/* draw */
+.stage { padding: 8px 12px 0; }
 .deck { width: min(58vw, 240px); margin: 4px 0 10px; }
-.draw { min-height: 48px; border-radius: 14px; box-shadow: 0 6px 18px rgba(232, 200, 120, 0.22); }
+.back { background: radial-gradient(circle at 50% 45%, rgba(244, 194, 77, 0.2), transparent 55%), linear-gradient(160deg, #1f2336, #0f111a); box-shadow: 0 0 0 2px var(--gold) inset, 0 0 0 7px var(--ink) inset, 0 0 0 8px rgba(244, 194, 77, 0.4) inset, 0 14px 32px rgba(0, 0, 0, 0.5); }
 .result { margin-bottom: 8px; }
 .timer { margin-top: 8px; font-size: 13px; }
 .auto { margin-top: 12px; padding: 10px 12px; gap: 12px; border-radius: 14px; }
+.switch { background: var(--panel-2); border-color: var(--line-2); }
 .odds { margin-top: 12px; gap: 5px; }
-.odds li { padding: 4px 9px; }
+.odds li { padding: 4px 9px; border-color: color-mix(in srgb, var(--c) 35%, transparent); color: var(--text); }
 
-.table { margin: 4px 12px; gap: 6px; }
+/* market, anime, shop, event, arena: the same margins as the rest */
+.market-head, .offers, .arena { margin-inline: 12px; }
+.offers, .arena-foes, .anime-list { gap: 8px; }
+.anime-list, #animeCards { padding: 8px 12px 16px; }
+.anime-row { border-radius: 14px; }
+.shop { gap: 16px; padding: 10px 12px 0; }
+.shop-title { font-size: 15px; color: var(--text); }
+.pack-btn { background: var(--panel); border-color: var(--line); }
+.box-btn { background: color-mix(in srgb, var(--gold) 10%, var(--panel)); border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
+.shop-item { background: color-mix(in srgb, var(--tier, var(--r1)) 8%, var(--panel)); border-color: color-mix(in srgb, var(--tier, var(--r1)) 28%, transparent); }
+.event { padding: 12px; border-radius: var(--r-lg); background: color-mix(in srgb, var(--sakura) 10%, var(--panel)); box-shadow: none; }
+.arena { gap: 10px; margin-top: 10px; }
+.arena-me, .arena-block { padding: 12px; }
+.slot { background: var(--lacquer); }
+.slot.empty-slot { background: var(--lacquer); border-color: color-mix(in srgb, var(--gold) 35%, transparent); }
+
+/* ranking */
+.table { margin: 8px 12px; gap: 6px; }
 .table li { min-height: 50px; padding: 6px 12px; gap: 8px; border-radius: 12px; grid-template-columns: 34px minmax(0, 1fr) auto; }
 .table .pos { font-size: 16px; }
 .table .pts { font-size: 14px; }
 
-.sheet { padding: 16px; padding-top: calc(58px + env(safe-area-inset-top)); overscroll-behavior: contain; }
+/* sheet, toast */
+.sheet { padding: 16px; padding-top: calc(58px + env(safe-area-inset-top)); overscroll-behavior: contain; background: rgba(6, 7, 12, 0.96); }
 .sheet-card { width: min(86vw, 330px); animation-duration: 0.22s; }
 .stats { gap: 6px; margin-top: 10px; }
-.stats div { padding: 7px 4px; border-radius: 10px; }
-.gift { padding: 12px; border-radius: 14px; }
-.toast { left: 12px; right: 12px; padding: 10px 12px; font-size: 14px; border-radius: 12px; animation-duration: 0.18s; }
-.close { width: 40px; height: 40px; top: calc(10px + env(safe-area-inset-top)); right: 10px; }
+.stats div { padding: 7px 4px; border-radius: 10px; background: var(--panel); border-color: var(--line); }
+.gift { padding: 12px; }
+.toast { left: 12px; right: 12px; padding: 10px 12px; font-size: 14px; border-radius: 12px; background: var(--panel-2); border-color: var(--line-2); animation-duration: 0.18s; }
+.close { width: 40px; height: 40px; top: calc(10px + env(safe-area-inset-top)); right: 10px; background: var(--panel); border-color: var(--line-2); }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .nav button::before { transition: none; } }
