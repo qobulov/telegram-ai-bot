@@ -2851,12 +2851,10 @@
         title: "📊 Jang statlari", physical: "🗡️ Fizik zarba", magic: "🌀 Magik zarba", spec: (n) => `⭐ Kuchli tomoni: ${n}`,
         names: { speed: "⏩ Tezlik", defense: "🛡 Himoya", penetration: "🗡 Teshib o'tish", crit: "💥 Krit", crit_damage: "💥 Krit zarari", crit_res: "🧱 Krit rezisti", dodge: "💨 Chetlanish", accuracy: "🎯 Aniqlik", phys_res: "🪨 Fizik rezist", magic_res: "🔷 Magik rezist", control_res: "💫 Nazorat rezisti" },
         crit: "krit", dodged: "chetlandi", resist: "bardosh berdi", ruleTitle: "📊 Statlar: bilim yulduzdan kuchli",
-        rules: ["🗡️ Fizik zararni 🪨 fizik rezist, 🌀 magik zararni 🔷 magik rezist kamaytiradi. Rezistlar qo'shilmaydi, ko'paytiriladi: 25% va 50% birga 62.5%",
-          "🛡 Himoya har zarbani kamaytiradi, 🗡 teshib o'tish himoyaning bir qismini yo'qqa chiqaradi",
-          "💥 Krit zarbani kuchaytiradi, lekin 🧱 krit rezisti uni to'xtatishi mumkin",
-          "💨 Chetlanish zarbaning yarmini oladi, lekin 🎯 aniqlik uni yo'qqa chiqarishi mumkin",
-          "💫 Nazorat rezisti stundan qutqaradi, ⏩ tezligi yuqori karta birinchi yuradi",
-          "🧠 Raqib jamoasini ko'ring va unga qarshi tering: fizik jamoaga fizik rezistli, kritchilarga krit rezistli kartalar. Shunda kam yulduzli jamoa ham yutadi"] },
+        rules: { defense: "har zarbani kamaytiradi", crit: "zarbani kuchaytiradi", dodge: "zarbaning yarmini oladi",
+          phys_res: "fizik zararni kamaytiradi", magic_res: "magik zararni kamaytiradi", control_res: "stundan qutqaradi", speed: "tezroq karta birinchi yuradi" },
+        counter: "qarshisi", stack: "Rezistlar ko'paytiriladi: 25% va 50% → 62.5%",
+        tip: "🧠 Raqibga qarab tering: fizik jamoaga fizik rezist, kritchilarga krit rezist. Shunda kam yulduzli jamoa ham yutadi" },
       flipHint: "Kartani bosib aylantiring",
       frontNote: "zarbani birinchi oladi", backNote: "yordamchilar shu yerni uradi", addCard: "Karta qo'shing",
       rules: "Qoidalar", ruleClasses: "Rollar", ruleTriangle: "Strelka: kim kimni 25% kuchliroq uradi", ruleSkills: "Skillar · Legendar kartalarda; har Mifning o'z ultimate va passivi bor",
@@ -2917,12 +2915,10 @@
         title: "📊 Боевые статы", physical: "🗡️ Физический урон", magic: "🌀 Магический урон", spec: (n) => `⭐ Сильная сторона: ${n}`,
         names: { speed: "⏩ Скорость", defense: "🛡 Защита", penetration: "🗡 Пробитие", crit: "💥 Крит", crit_damage: "💥 Урон крита", crit_res: "🧱 Сопр. криту", dodge: "💨 Уклонение", accuracy: "🎯 Точность", phys_res: "🪨 Физ. сопр.", magic_res: "🔷 Маг. сопр.", control_res: "💫 Сопр. контролю" },
         crit: "крит", dodged: "уклонился", resist: "устоял", ruleTitle: "📊 Статы: знание сильнее звёзд",
-        rules: ["🗡️ Физический урон снижает 🪨 физ. сопротивление, 🌀 магический — 🔷 маг. сопротивление. Сопротивления не складываются, а перемножаются: 25% и 50% вместе дают 62.5%",
-          "🛡 Защита снижает каждый удар, 🗡 пробитие игнорирует часть защиты",
-          "💥 Крит усиливает удар, но 🧱 сопротивление криту может его остановить",
-          "💨 Уклонение снимает половину урона, но 🎯 точность может его отменить",
-          "💫 Сопротивление контролю спасает от оглушения, ⏩ кто быстрее, тот ходит первым",
-          "🧠 Смотрите на команду соперника и собирайте против неё: против физической — физ. сопротивление, против критов — сопротивление криту. Так побеждает и команда с меньшим числом звёзд"] },
+        rules: { defense: "снижает каждый удар", crit: "усиливает удар", dodge: "снимает половину урона",
+          phys_res: "снижает физический урон", magic_res: "снижает магический урон", control_res: "спасает от оглушения", speed: "кто быстрее, ходит первым" },
+        counter: "контра", stack: "Сопротивления перемножаются: 25% и 50% → 62.5%",
+        tip: "🧠 Собирайте против соперника: против физической команды — физ. сопротивление, против критов — сопротивление криту. Так побеждает и команда с меньшим числом звёзд" },
       flipHint: "Нажмите на карту, чтобы перевернуть",
       frontNote: "принимает удары первым", backNote: "сюда бьёт поддержка", addCard: "Добавить карту",
       rules: "Правила", ruleClasses: "Роли", ruleTriangle: "Стрелка: кто кого бьёт на 25% сильнее", ruleSkills: "Навыки · у Легендарных; у каждой Мифической своя ульта и пассивка",
@@ -2983,12 +2979,10 @@
         title: "📊 Battle stats", physical: "🗡️ Physical damage", magic: "🌀 Magic damage", spec: (n) => `⭐ Strength: ${n}`,
         names: { speed: "⏩ Speed", defense: "🛡 Defense", penetration: "🗡 Penetration", crit: "💥 Crit", crit_damage: "💥 Crit damage", crit_res: "🧱 Crit resist", dodge: "💨 Dodge", accuracy: "🎯 Accuracy", phys_res: "🪨 Physical resist", magic_res: "🔷 Magic resist", control_res: "💫 Control resist" },
         crit: "crit", dodged: "dodged", resist: "resisted", ruleTitle: "📊 Stats: knowledge beats stars",
-        rules: ["🗡️ Physical damage is cut by 🪨 physical resist, 🌀 magic damage by 🔷 magic resist. Resists multiply, never add: 25% and 50% make 62.5%",
-          "🛡 Defense cuts every hit, 🗡 penetration ignores part of it",
-          "💥 A crit hits harder, but 🧱 crit resist can stop it",
-          "💨 A dodge takes half the damage, but 🎯 accuracy can undo it",
-          "💫 Control resist shakes off a stun, ⏩ the faster card moves first",
-          "🧠 Look at the enemy team and build against it: physical resist against a physical team, crit resist against crits. Then a team of fewer stars wins too"] },
+        rules: { defense: "cuts every hit", crit: "a harder hit", dodge: "takes half the damage",
+          phys_res: "cuts physical damage", magic_res: "cuts magic damage", control_res: "shakes off a stun", speed: "the faster card moves first" },
+        counter: "counter", stack: "Resists multiply: 25% and 50% → 62.5%",
+        tip: "🧠 Build against the enemy: physical resist against a physical team, crit resist against crits. Then a team of fewer stars wins too" },
       flipHint: "Tap the card to turn it over",
       frontNote: "takes the hits first", backNote: "supports hit here", addCard: "Add a card",
       rules: "Rules", ruleClasses: "Roles", ruleTriangle: "Arrow: who hits whom 25% harder", ruleSkills: "Skills · on Legendary cards; each Mythic has its own Ultimate and Passive",
@@ -3218,14 +3212,39 @@
       li.querySelector("p").append(at.classInfo[c]);
       classes.append(li);
     }
-    add("p", "guide-line", at.synergy);
+    // the synergy as its steps, one chip each: "2+2 · +10%"
+    const [synHead, synSteps] = at.synergy.split(/:\s(.+)/);
+    add("p", "guide-line", synHead);
+    const syn = add("div", "guide-chips");
+    for (const step of (synSteps || "").split(/,\s*/)) {
+      const [n, pct] = step.split(/\s*—\s*/);
+      const chip = document.createElement("span");
+      chip.innerHTML = "<b></b> <i></i>";
+      chip.querySelector("b").textContent = n;
+      chip.querySelector("i").textContent = pct || "";
+      syn.append(chip);
+    }
+    // each stat on a row: its icon, its name, what it does, and the stat
+    // that answers it
     add("b", "guide-title", at.statsUi.ruleTitle);
-    const statRules = add("ul", "guide-list");
-    for (const r of at.statsUi.rules) {
+    const ui = at.statsUi, statRules = add("ul", "guide-list guide-stats");
+    const split = (key) => { const [icon, ...rest] = ui.names[key].split(" "); return [icon, rest.join(" ")]; };
+    for (const [key, counter] of [["defense", "penetration"], ["crit", "crit_res"], ["dodge", "accuracy"], ["phys_res"], ["magic_res"], ["control_res"], ["speed"]]) {
+      const [icon, label] = split(key);
       const li = document.createElement("li");
-      li.textContent = r;
+      li.innerHTML = '<span aria-hidden="true"></span><p><b></b><br></p>';
+      li.querySelector("span").textContent = icon;
+      li.querySelector("b").textContent = label;
+      li.querySelector("p").append(ui.rules[key]);
+      if (counter) {
+        const vs = document.createElement("em");
+        vs.textContent = `${ui.counter}: ${ui.names[counter]}`;
+        li.querySelector("p").append(vs);
+      }
       statRules.append(li);
     }
+    add("small", "guide-caption", ui.stack);
+    add("p", "guide-tip", ui.tip);
     add("b", "guide-title", at.ruleSkills);
     const skills = add("ul", "guide-list");
     for (const k of SKILLS) {

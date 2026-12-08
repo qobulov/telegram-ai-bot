@@ -2128,3 +2128,18 @@ h1 { font-size: 18px; }
 .close { width: 40px; height: 40px; top: calc(10px + env(safe-area-inset-top)); right: 10px; background: var(--panel); border-color: var(--line-2); }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .nav button::before { transition: none; } }
+
+/* the rules made easy to scan: synergy steps as chips, each stat a row with
+   its counter under it, the advice in a box of its own */
+.guide-body { font-size: 14px; line-height: 1.45; gap: 10px; }
+.guide-title { margin-top: 8px; font-size: 13px; }
+.guide-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.guide-chips span { padding: 4px 9px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); font: 600 13px var(--fb); }
+.guide-chips b { color: var(--text); }
+.guide-chips i { font-style: normal; color: var(--gold); font-weight: 800; }
+.guide-stats { gap: 2px; }
+.guide-stats li { padding: 7px 0; border-bottom: 1px solid var(--line); align-items: center; }
+.guide-stats li:last-child { border-bottom: 0; }
+.guide-stats em { display: table; margin-top: 3px; padding: 1px 8px; border-radius: 999px; background: var(--panel-2); font: normal 600 12px var(--fb); color: var(--text); }
+.guide-stats p { color: var(--muted); }
+.guide-tip { margin: 0; padding: 10px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--gold) 10%, var(--panel)); border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); color: var(--text); }
