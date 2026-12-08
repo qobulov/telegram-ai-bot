@@ -42,9 +42,9 @@ var arenaEventPrizes = []storage.ArenaPrize{
 	{From: 51, To: 100, Tokens: 5},
 }
 
-// arenaWeekPrizes are the prizes of the week that began at week.
+// arenaWeekPrizes are the prizes of the arena week that began at week.
 func arenaWeekPrizes(week time.Time) []storage.ArenaPrize {
-	if week.Equal(ArenaEventWeek) {
+	if isArenaEventWeek(week) {
 		return arenaEventPrizes
 	}
 	return ArenaWeekPrizes
@@ -61,10 +61,28 @@ func arenaWeekStart(now time.Time) time.Time {
 	return day.AddDate(0, 0, -((int(day.Weekday()) + 6) % 7))
 }
 
-// PayArenaWeek pays the last week ended by now, if it is not paid yet, and
-// gives the players paid.
+// arenaWeekEarly is how long before Monday's midnight the arena's week ends,
+// as the owners asked on 2026-12-08: the prizes go on Sunday at 22:00 in
+// Tashkent. The boss and the tower still turn at Monday's midnight.
+const arenaWeekEarly = 2 * time.Hour
+
+// arenaPrizeWeekStart is the Sunday 22:00 in Tashkent that began now's arena
+// week.
+func arenaPrizeWeekStart(now time.Time) time.Time {
+	return arenaWeekStart(now.Add(arenaWeekEarly)).Add(-arenaWeekEarly)
+}
+
+// isArenaEventWeek says whether the arena week that began at week is
+// ArenaEventWeek's, whether it began on Monday's midnight as it did then or
+// on Sunday at 22:00 as it does now.
+func isArenaEventWeek(week time.Time) bool {
+	return arenaWeekStart(week.Add(arenaWeekEarly)).Equal(ArenaEventWeek)
+}
+
+// PayArenaWeek pays the last arena week ended by now, if it is not paid yet,
+// and gives the players paid.
 func PayArenaWeek(ctx context.Context, store ArenaWeekPayer, now time.Time) (int, error) {
-	until := arenaWeekStart(now)
+	until := arenaPrizeWeekStart(now)
 	since := until.AddDate(0, 0, -7)
 	players, _, err := store.PayArenaWeek(ctx, since, until, arenaWeekPrizes(since), arenaWeekNote)
 	return players, err
@@ -88,11 +106,11 @@ func arenaWeekPrize(prizes []storage.ArenaPrize, place int) storage.ArenaPrize {
 }
 
 // payArenaWeek pays the week that ended, the first time any player opens the
-// arena or attacks after Monday's midnight, before the new week's battles
-// move a rating, as the owners asked on 2026-11-22 that prizes go at 00:00;
-// the daily cron pays it too, if no one came.
+// arena or attacks after the week's end (Sunday 22:00 since 2026-12-08,
+// Monday 00:00 before), before the new week's battles move a rating; the
+// daily cron pays it too, if no one came.
 func (h *handler) payArenaWeek(ctx context.Context) {
-	week := arenaWeekStart(h.Now()).Unix()
+	week := arenaPrizeWeekStart(h.Now()).Unix()
 	if h.paidWeek.Load() == week {
 		return
 	}

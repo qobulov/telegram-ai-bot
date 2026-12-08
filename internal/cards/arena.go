@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/binary"
 	"errors"
+	"math"
 	mrand "math/rand/v2"
 	"slices"
 	"time"
@@ -89,6 +90,43 @@ type fighterView struct {
 	Theme int `json:"theme,omitempty"`
 	// Boss marks the boss, whose health is endless.
 	Boss bool `json:"boss,omitempty"`
+	// Stats are its battle stats; none for the boss, whom they do not touch.
+	Stats *statsView `json:"stats,omitempty"`
+}
+
+// statsView is a fighter's battle stats for the page, the shares in whole
+// percent.
+type statsView struct {
+	Type        string `json:"type"` // "physical" or "magic"
+	Specialty   string `json:"specialty"`
+	Speed       int    `json:"speed"`
+	Defense     int    `json:"defense"`
+	Penetration int    `json:"penetration"`
+	Crit        int    `json:"crit"`
+	CritDamage  int    `json:"crit_damage"`
+	CritRes     int    `json:"crit_res"`
+	Dodge       int    `json:"dodge"`
+	Accuracy    int    `json:"accuracy"`
+	PhysRes     int    `json:"phys_res"`
+	MagicRes    int    `json:"magic_res"`
+	ControlRes  int    `json:"control_res"`
+}
+
+var specialtyNames = [...]string{arena.SpecPenetration: "penetration", arena.SpecAccuracy: "accuracy", arena.SpecCrit: "crit",
+	arena.SpecCritRes: "crit_res", arena.SpecDodge: "dodge", arena.SpecPhysRes: "phys_res", arena.SpecMagicRes: "magic_res", arena.SpecControlRes: "control_res"}
+
+// statsViewOf is fighter f's stats as the arena fights it.
+func statsViewOf(f arena.Fighter) *statsView {
+	s := arena.FighterStats(f)
+	pct := func(v float64) int { return int(math.Round(100 * v)) }
+	kind := "physical"
+	if s.Type == arena.Magic {
+		kind = "magic"
+	}
+	return &statsView{Type: kind, Specialty: specialtyNames[s.Specialty], Speed: s.Speed,
+		Defense: pct(s.Defense), Penetration: pct(s.Penetration), Crit: pct(s.Crit), CritDamage: pct(s.CritDamage),
+		CritRes: pct(s.CritRes), Dodge: pct(s.Dodge), Accuracy: pct(s.Accuracy),
+		PhysRes: pct(s.PhysRes), MagicRes: pct(s.MagicRes), ControlRes: pct(s.ControlRes)}
 }
 
 // eventView is one thing that happened in a battle, for the page to replay.
@@ -107,6 +145,9 @@ type eventView struct {
 	ToEnergy int `json:"to_energy"`
 	// Ult is the Ultimate the event is of, when it is.
 	Ult string `json:"ult,omitempty"`
+	// Crit marks a critical hit, Dodged a hit dodged for half its damage.
+	Crit   bool `json:"crit,omitempty"`
+	Dodged bool `json:"dodged,omitempty"`
 }
 
 // fighters is a team in the arena: its fighters, front first, and their
@@ -155,7 +196,7 @@ func themedFighters(held []storage.OwnedCard, ids [5]int64, theme string) (fight
 		slots[i] = f
 		views[i] = fighterView{ID: o.ID, Name: o.Name, Image: o.ImageURL, Rarity: o.Rarity, Stars: stars,
 			Attack: attack, Health: health, Class: classNames[f.Class], Skill: skillNames[f.Skill], Kit: kitViewOf(o.ID, o.Rarity),
-			Anime: animes[i], Synergy: bonus[i], Theme: themed}
+			Anime: animes[i], Synergy: bonus[i], Theme: themed, Stats: statsViewOf(f)}
 	}
 	team := arena.Team{Front: [2]arena.Fighter{slots[0], slots[1]}, Back: [3]arena.Fighter{slots[2], slots[3], slots[4]}}
 	return fighters{team, views}, true
@@ -301,7 +342,7 @@ func (h *handler) arenaView(ctx context.Context, user miniapp.User, shown []int6
 		h.Logger.Error("could not read an arena place", "user_id", user.ID, "error", err)
 		return nil, errUnavailable
 	}
-	weekStart := arenaWeekStart(h.Now())
+	weekStart := arenaPrizeWeekStart(h.Now())
 	weekPrizes := arenaWeekPrizes(weekStart)
 	place, err := h.Store.ArenaWeekPlace(ctx, user.ID, weekStart)
 	if err != nil {
@@ -343,7 +384,7 @@ func (h *handler) arenaView(ctx context.Context, user miniapp.User, shown []int6
 		"me": map[string]any{"place": tablePlace, "total": tableSize},
 		"week": map[string]any{
 			"place": place, "prize": arenaWeekPrize(weekPrizes, place).Tokens, "boxes": arenaWeekPrize(weekPrizes, place).Boxes, "prizes": weekPrizes,
-			"event": weekStart.Equal(ArenaEventWeek),
+			"event": isArenaEventWeek(weekStart),
 			"ends":  weekStart.AddDate(0, 0, 7).UnixMilli(),
 		},
 	}, failure{}
@@ -455,7 +496,7 @@ func (h *handler) arenaAttack(ctx context.Context, user miniapp.User, opponent i
 func eventViews(events []arena.Event) []eventView {
 	views := make([]eventView, len(events))
 	for i, e := range events {
-		views[i] = eventView{Round: e.Round, Side: e.Side, From: e.From, To: e.To, Kind: e.Kind, Amount: e.Amount, HP: e.HP, Edge: e.Edge, Energy: e.Energy, ToEnergy: e.ToEnergy, Ult: e.Ult}
+		views[i] = eventView{Round: e.Round, Side: e.Side, From: e.From, To: e.To, Kind: e.Kind, Amount: e.Amount, HP: e.HP, Edge: e.Edge, Energy: e.Energy, ToEnergy: e.ToEnergy, Ult: e.Ult, Crit: e.Crit, Dodged: e.Dodged}
 	}
 	return views
 }

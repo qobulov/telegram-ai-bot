@@ -172,6 +172,9 @@ type Event struct {
 	Edge                  bool
 	// Ult is the Ultimate the event is of, "" for any other.
 	Ult string
+	// Crit marks a critical hit and Dodged one dodged, at DodgeTaken of its
+	// damage, by the stats.
+	Crit, Dodged bool
 }
 
 type Result struct {
@@ -182,6 +185,9 @@ type Result struct {
 
 type unit struct {
 	Fighter
+	// Stats are its battle stats; zero in a boss fight, which they do not
+	// touch.
+	Stats      Stats
 	side, slot int
 	hp, shield int
 	energy     int
@@ -226,12 +232,17 @@ type fight struct {
 	rounds int
 	// casting is the Ultimate being cast, which its events name.
 	casting string
+	// stats says whether the units' Stats are at work: in the arena and the
+	// tower, not against a boss.
+	stats bool
+	// crit and dodged mark the hit being recorded.
+	crit, dodged bool
 }
 
 // Battle plays the two teams against each other. That a team is valid (five
 // distinct cards the player holds) is the caller's job.
 func Battle(attacker, defender Team, seed int64) Result {
-	f := newFight(attacker, defender, seed)
+	f := newFight(attacker, defender, seed, true)
 	f.run()
 	won := false // the defender wins an exact tie, empty teams included
 	switch {
@@ -284,7 +295,7 @@ const KindLevel = "level"
 // card of the team at random, so the fight ends when the team falls or
 // after MaxRounds. Its Health is not used.
 func BossBattle(team Team, boss Fighter, levels BossLevels, seed int64) BossResult {
-	f := newFight(team, Team{Front: [2]Fighter{boss}}, seed)
+	f := newFight(team, Team{Front: [2]Fighter{boss}}, seed, false)
 	b := f.teams[1][0]
 	b.boss, b.rage, b.hp = true, levels.Rage, levels.HP
 	f.bossLevel, f.bossLevelHP, f.bossBase, f.bossLevels = 1, levels.HP, boss.Attack, levels
@@ -310,11 +321,15 @@ func (f *fight) run() {
 	}
 }
 
-func newFight(attacker, defender Team, seed int64) *fight {
-	f := &fight{rng: rand.New(rand.NewSource(seed)), first: int(seed & 1), rounds: MaxRounds}
+func newFight(attacker, defender Team, seed int64, stats bool) *fight {
+	f := &fight{rng: rand.New(rand.NewSource(seed)), first: int(seed & 1), rounds: MaxRounds, stats: stats}
 	for side, team := range [2]Team{attacker, defender} {
 		for slot, fighter := range team.slots() {
-			f.teams[side][slot] = &unit{Fighter: fighter, side: side, slot: slot, hp: fighter.Health, energy: StartEnergy(fighter.Class)}
+			u := &unit{Fighter: fighter, side: side, slot: slot, hp: fighter.Health, energy: StartEnergy(fighter.Class)}
+			if stats {
+				u.Stats = FighterStats(fighter)
+			}
+			f.teams[side][slot] = u
 		}
 	}
 	f.applyKits()
@@ -331,8 +346,9 @@ func speed(c Class) int {
 	return 1
 }
 
-// order lists the living units of both sides by speed, then attack, then
-// the round's first side, then slot.
+// order lists the living units of both sides by speed (the Speed stat when
+// the stats are at work), then attack, then the round's first side, then
+// slot.
 func (f *fight) order() []*unit {
 	var all []*unit
 	for _, side := range f.teams {
@@ -345,6 +361,9 @@ func (f *fight) order() []*unit {
 	first := (f.first + f.round + 1) % 2
 	sort.SliceStable(all, func(i, j int) bool {
 		a, b := all[i], all[j]
+		if f.stats && a.Stats.Speed != b.Stats.Speed {
+			return a.Stats.Speed > b.Stats.Speed
+		}
 		if speed(a.Class) != speed(b.Class) {
 			return speed(a.Class) > speed(b.Class)
 		}
@@ -459,7 +478,7 @@ func (f *fight) skillHit(u *unit) {
 		f.hit(u, target, StrikeFactor, KindStrike)
 	case Stun:
 		if f.hit(u, target, 1, KindStun); target.alive() {
-			target.stunFor(1)
+			f.stun(target, 1)
 		}
 	case Poison:
 		if f.hit(u, target, 1, KindPoison); target.alive() {
@@ -597,21 +616,38 @@ func (f *fight) strike(from, to *unit, factor float64, kind string, pierce bool)
 	if v := from.passive(Executioner); v > 0 && to.hp < int(ExecuteBelow*float64(to.Health)) {
 		factor *= 1 + v
 	}
-	if v := from.passive(Crit); v > 0 && f.rng.Float64() < v {
-		factor *= CritFactor
-		if kind == KindHit {
-			kind = KindStrike
+	f.crit, f.dodged = false, false
+	if f.stats {
+		// Souls' order: the crit, then the target's CritRes; the dodge,
+		// then the attacker's Accuracy.
+		if f.chance(from.Stats.Crit) && !f.chance(to.Stats.CritRes) {
+			factor *= 1 + from.Stats.CritDamage
+			f.crit = true
 		}
+		if f.chance(to.Stats.Dodge) && !f.chance(from.Stats.Accuracy) {
+			factor *= DodgeTaken
+			f.dodged = true
+		}
+	} else if v := from.passive(Crit); v > 0 && f.rng.Float64() < v {
+		factor *= CritFactor
+		f.crit = true
+	}
+	if f.crit && kind == KindHit {
+		kind = KindStrike
 	}
 	spread := DamageSpreadLo + (DamageSpreadHi-DamageSpreadLo)*f.rng.Float64()
-	dmg := int(float64(from.Attack)*factor*spread + 0.5)
+	raw := float64(from.Attack) * factor * spread
+	if f.stats {
+		raw = mitigated(raw, from, to)
+	}
+	dmg := int(raw + 0.5)
 	if dmg < 1 {
 		dmg = 1
 	}
 	if to.provoking > 0 && to.provoking >= f.round {
 		dmg = max(int(float64(dmg)*ProvokeGuard+0.5), 1)
 	}
-	if v := to.passive(Armor); v > 0 {
+	if v := to.passive(Armor); v > 0 && !f.stats {
 		dmg = max(int(float64(dmg)*(1-v)+0.5), 1)
 	}
 	rest := dmg
@@ -623,6 +659,7 @@ func (f *fight) strike(from, to *unit, factor float64, kind string, pierce bool)
 	f.hurt(to, rest)
 	to.gain(EnergyWhenHit)
 	f.record(kind, from, to, dmg, edged)
+	f.crit, f.dodged = false, false
 	if !to.alive() {
 		f.record(KindFall, to, to, 0, false)
 	}
@@ -677,6 +714,7 @@ func (f *fight) record(kind string, from, to *unit, amount int, edged bool) {
 	f.events = append(f.events, Event{
 		Round: f.round, Side: from.side, From: from.slot, To: to.slot, Kind: kind,
 		Amount: amount, HP: to.hp, Energy: from.energy, ToEnergy: to.energy, Edge: edged, Ult: f.casting,
+		Crit: f.crit, Dodged: f.dodged,
 	})
 }
 

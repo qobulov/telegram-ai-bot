@@ -870,6 +870,7 @@
       '<div class="ib-stats"><div><small></small><b></b></div></div>' +
       '<small class="ib-stars"></small>' +
       '<div class="ib-row ib-class"><span class="ib-icon" aria-hidden="true"></span><div><b></b><p></p></div></div>' +
+      '<div class="ib-row ib-statrow" hidden><span class="ib-icon" aria-hidden="true">📊</span><div><b></b><p></p><dl class="ib-statgrid"></dl></div></div>' +
       '<div class="ib-row ib-skill"><span class="ib-icon" aria-hidden="true"></span><div><b></b><p></p></div></div>' +
       '<div class="ib-row ib-passive" hidden><span class="ib-icon" aria-hidden="true">🔆</span><div><b></b><p></p></div></div>' +
       '<div class="ib-row ib-anime"><span class="ib-icon" aria-hidden="true">🔗</span><div><b></b><p></p></div></div>' +
@@ -885,6 +886,24 @@
     cls.querySelector(".ib-icon").textContent = CLASS_ICON[f.class];
     cls.querySelector("b").textContent = at.classes[f.class];
     cls.querySelector("p").textContent = at.classInfo[f.class];
+    const st = f.stats || card.stats;
+    if (st) {
+      // the battle stats, as in Souls: what the card is best at and whom it counters
+      const row = back.querySelector(".ib-statrow"), su = at.statsUi;
+      row.hidden = false;
+      row.querySelector("b").textContent = `${su.title} · ${st.type === "magic" ? su.magic : su.physical}`;
+      row.querySelector("p").textContent = su.spec(su.names[st.specialty] || st.specialty);
+      const grid = row.querySelector(".ib-statgrid");
+      for (const k of ["speed", "defense", "penetration", "crit", "crit_damage", "crit_res", "dodge", "accuracy", "phys_res", "magic_res", "control_res"]) {
+        const v = st[k] || 0;
+        if (!v) continue;
+        const dt = document.createElement("dt"), dd = document.createElement("dd");
+        dt.textContent = su.names[k];
+        dd.textContent = k === "speed" ? String(v) : `${v}%`;
+        if (k === st.specialty) dd.className = "spec";
+        grid.append(dt, dd);
+      }
+    }
     const skill = back.querySelector(".ib-skill");
     if (f.kit) {
       // a Mythic's own Ultimate and Passive, as heroes have in MLBB
@@ -2823,11 +2842,21 @@
       starsLine: (s, m, top) => (s < 5 ? `★${s}: kuch ×${m} · ★5 da ×${top}` : `★5: kuch ×${m}`),
       skillTitle: (n) => `Skill: ${n}`, ultTitle: (n) => `Ultimate: ${n}`, passiveTitle: (n) => `Passiv: ${n}`, miss: "qochdi", noSkillTitle: "Skill: yo'q", noSkill: "Skill Legendar va Mifik kartalarda bo'ladi",
       animeNote: "Jamoada shu animedan 2 ta: +5%, 3 ta va ko'p: +10% hujum va jon",
+      statsUi: {
+        title: "📊 Jang statlari", physical: "🗡️ Fizik zarba", magic: "🌀 Magik zarba", spec: (n) => `⭐ Kuchli tomoni: ${n}`,
+        names: { speed: "⏩ Tezlik", defense: "🛡 Himoya", penetration: "🗡 Teshib o'tish", crit: "💥 Krit", crit_damage: "💥 Krit zarari", crit_res: "🧱 Krit rezisti", dodge: "💨 Chetlanish", accuracy: "🎯 Aniqlik", phys_res: "🪨 Fizik rezist", magic_res: "🔷 Magik rezist", control_res: "💫 Nazorat rezisti" },
+        crit: "krit", dodged: "chetlandi", resist: "bardosh berdi", ruleTitle: "📊 Statlar: bilim yulduzdan kuchli",
+        rules: ["🗡️ Fizik zararni 🪨 fizik rezist, 🌀 magik zararni 🔷 magik rezist kamaytiradi. Rezistlar qo'shilmaydi, ko'paytiriladi: 25% va 50% birga 62.5%",
+          "🛡 Himoya har zarbani kamaytiradi, 🗡 teshib o'tish himoyaning bir qismini yo'qqa chiqaradi",
+          "💥 Krit zarbani kuchaytiradi, lekin 🧱 krit rezisti uni to'xtatishi mumkin",
+          "💨 Chetlanish zarbaning yarmini oladi, lekin 🎯 aniqlik uni yo'qqa chiqarishi mumkin",
+          "💫 Nazorat rezisti stundan qutqaradi, ⏩ tezligi yuqori karta birinchi yuradi",
+          "🧠 Raqib jamoasini ko'ring va unga qarshi tering: fizik jamoaga fizik rezistli, kritchilarga krit rezistli kartalar. Shunda kam yulduzli jamoa ham yutadi"] },
       flipHint: "Kartani bosib aylantiring",
       frontNote: "zarbani birinchi oladi", backNote: "yordamchilar shu yerni uradi", addCard: "Karta qo'shing",
       rules: "Qoidalar", ruleClasses: "Rollar", ruleTriangle: "Strelka: kim kimni 25% kuchliroq uradi", ruleSkills: "Skillar · Legendar kartalarda; har Mifning o'z ultimate va passivi bor",
       ruleTickets: (m) => `🎫 Har hujum 1 tiket oladi: ${m} tagacha, har soatda 1 ta qaytadi`, ruleTokens: (n) => `🎟 G'alaba 1 karta tokeni beradi: kuniga ${n} tagacha`,
-      ruleRating: "🏅 G'alaba reytingni oshiradi, mag'lubiyat tushiradi. Karta yo'qolmaydi", ruleWeek: "🏆 Har dushanba 00:00 da haftaning top 100 tasi token oladi, reyting 1000 ga qaytadi", toTable: "Reytingni ko'rish →",
+      ruleRating: "🏅 G'alaba reytingni oshiradi, mag'lubiyat tushiradi. Karta yo'qolmaydi", ruleWeek: "🏆 Har yakshanba 22:00 da haftaning top 100 tasi token oladi, reyting 1000 ga qaytadi", toTable: "Reytingni ko'rish →",
       foeTeam: "Jamoasini ko'rish", noFoeTeam: "Jamoasi hali saqlanmagan", them: "Raqib",
       synergyTotal: (p) => `🔗 Jamoa bonusi: +${p}%`,
       rating: "Arena reytingi", record: (w, l) => `${w} g'alaba · ${l} mag'lubiyat`,
@@ -2839,7 +2868,7 @@
       slot: (row, n) => `${row} · ${n}-o'rin`, inTeam: "jamoada", saved: "✅ Jamoa saqlandi",
       attack: "⚔️ Hujum", noFoes: "Hozircha raqib yo'q: boshqalar ham jamoa saqlasin", teamFirst: "Hujum uchun avval jamoani saqlang", noAttacks: "Tiketlar tugadi: har soatda 1 ta qo'shiladi",
       round: (n) => `Raund ${n}`, skip: "O'tkazib yuborish", won: "🏆 G'alaba!", lost: "💀 Mag'lubiyat", change: (d) => `Reyting ${d >= 0 ? "+" : "−"}${Math.abs(d)}`, token: "🎟 +1 token",
-      week: "🏆 Haftalik mukofot", weekRule: "Har dushanba 00:00 da: hafta davomida kamida 1 marta hujum qilgan top 100 ga token pochtaga keladi, keyin hammaning reytingi 1000 dan qayta boshlanadi", weekEvent: "🎉 Event: bu hafta top 5 ga almaz box ham beriladi", weekPlace: (n, p, b) => (n ? `Siz hozir ${n}-o'rindasiz${p ? ` · +${p} 🎟` : ""}${b ? ` · +${b} 🎁` : ""}` : "Mukofot uchun bu hafta kamida 1 marta hujum qiling"), weekEnds: (d, h, m) => (d ? `Hafta tugashiga ${d} kun ${h} soat ${m} daqiqa` : `Hafta tugashiga ${h} soat ${m} daqiqa`), weekRow: (a, b) => (a === b ? `${a}-o'rin` : `${a}–${b}`),
+      week: "🏆 Haftalik mukofot", weekRule: "Har yakshanba 22:00 da: hafta davomida kamida 1 marta hujum qilgan top 100 ga token pochtaga keladi, keyin hammaning reytingi 1000 dan qayta boshlanadi", weekEvent: "🎉 Event: bu hafta top 5 ga almaz box ham beriladi", weekPlace: (n, p, b) => (n ? `Siz hozir ${n}-o'rindasiz${p ? ` · +${p} 🎟` : ""}${b ? ` · +${b} 🎁` : ""}` : "Mukofot uchun bu hafta kamida 1 marta hujum qiling"), weekEnds: (d, h, m) => (d ? `Hafta tugashiga ${d} kun ${h} soat ${m} daqiqa` : `Hafta tugashiga ${h} soat ${m} daqiqa`), weekRow: (a, b) => (a === b ? `${a}-o'rin` : `${a}–${b}`),
       you: "Siz", topEmpty: "Arenada hali hech kim jang qilmagan", topRow: (w, l, p) => `${w} G · ${l} M · ⚡${p}`,
       skills: { strike: "Kuchli zarba", heal: "Davolash", shield: "Qalqon", stun: "Hayratlantirish", poison: "Zahar", provoke: "Chaqiriq" }, fell: (n) => `💀 ${n} yiqildi`,
       skillInfo: { strike: "energiya to'lganda 1.8 barobar zarba", heal: "energiya to'lganda eng zaif yarador ittifoqchiga jonining 80% igacha qaytaradi va uradi", shield: "energiya to'lganda o'ziga va eng zaif ittifoqchiga jonining 30% i qalqon beradi va uradi", stun: "energiya to'lganda urib, raqibning keyingi yurishini o'tkazdiradi", poison: "energiya to'lganda urib zaharlaydi: 3 yurish davomida 15% jon", provoke: "energiya to'lganda 3 raund raqib tank, hujumchi va tabiblarini o'ziga tortadi va zarbani 30% kam oladi" },
@@ -2879,11 +2908,21 @@
       starsLine: (s, m, top) => (s < 5 ? `★${s}: сила ×${m} · на ★5 ×${top}` : `★5: сила ×${m}`),
       skillTitle: (n) => `Навык: ${n}`, ultTitle: (n) => `Ульта: ${n}`, passiveTitle: (n) => `Пассивка: ${n}`, miss: "уклонился", noSkillTitle: "Навык: нет", noSkill: "Навыки есть у Легендарных и Мифических карт",
       animeNote: "2 карты этого аниме в команде: +5%, 3 и больше: +10% атаки и здоровья",
+      statsUi: {
+        title: "📊 Боевые статы", physical: "🗡️ Физический урон", magic: "🌀 Магический урон", spec: (n) => `⭐ Сильная сторона: ${n}`,
+        names: { speed: "⏩ Скорость", defense: "🛡 Защита", penetration: "🗡 Пробитие", crit: "💥 Крит", crit_damage: "💥 Урон крита", crit_res: "🧱 Сопр. криту", dodge: "💨 Уклонение", accuracy: "🎯 Точность", phys_res: "🪨 Физ. сопр.", magic_res: "🔷 Маг. сопр.", control_res: "💫 Сопр. контролю" },
+        crit: "крит", dodged: "уклонился", resist: "устоял", ruleTitle: "📊 Статы: знание сильнее звёзд",
+        rules: ["🗡️ Физический урон снижает 🪨 физ. сопротивление, 🌀 магический — 🔷 маг. сопротивление. Сопротивления не складываются, а перемножаются: 25% и 50% вместе дают 62.5%",
+          "🛡 Защита снижает каждый удар, 🗡 пробитие игнорирует часть защиты",
+          "💥 Крит усиливает удар, но 🧱 сопротивление криту может его остановить",
+          "💨 Уклонение снимает половину урона, но 🎯 точность может его отменить",
+          "💫 Сопротивление контролю спасает от оглушения, ⏩ кто быстрее, тот ходит первым",
+          "🧠 Смотрите на команду соперника и собирайте против неё: против физической — физ. сопротивление, против критов — сопротивление криту. Так побеждает и команда с меньшим числом звёзд"] },
       flipHint: "Нажмите на карту, чтобы перевернуть",
       frontNote: "принимает удары первым", backNote: "сюда бьёт поддержка", addCard: "Добавить карту",
       rules: "Правила", ruleClasses: "Роли", ruleTriangle: "Стрелка: кто кого бьёт на 25% сильнее", ruleSkills: "Навыки · у Легендарных; у каждой Мифической своя ульта и пассивка",
       ruleTickets: (m) => `🎫 Атака стоит 1 билет: до ${m}, каждый час возвращается 1`, ruleTokens: (n) => `🎟 Победа даёт токен на карту: до ${n} в день`,
-      ruleRating: "🏅 Победа поднимает рейтинг, поражение снижает. Карты не теряются", ruleWeek: "🏆 Каждый понедельник в 00:00 топ 100 недели получают токены, рейтинг снова 1000", toTable: "Смотреть рейтинг →",
+      ruleRating: "🏅 Победа поднимает рейтинг, поражение снижает. Карты не теряются", ruleWeek: "🏆 Каждое воскресенье в 22:00 топ 100 недели получают токены, рейтинг снова 1000", toTable: "Смотреть рейтинг →",
       foeTeam: "Посмотреть команду", noFoeTeam: "Команда ещё не сохранена", them: "Соперник",
       synergyTotal: (p) => `🔗 Бонус команды: +${p}%`,
       rating: "Рейтинг арены", record: (w, l) => `${w} побед · ${l} поражений`,
@@ -2895,7 +2934,7 @@
       slot: (row, n) => `${row} · место ${n}`, inTeam: "в команде", saved: "✅ Команда сохранена",
       attack: "⚔️ Атака", noFoes: "Пока нет соперников: пусть другие тоже сохранят команду", teamFirst: "Чтобы атаковать, сохраните команду", noAttacks: "Билеты закончились: каждый час добавляется 1",
       round: (n) => `Раунд ${n}`, skip: "Пропустить", won: "🏆 Победа!", lost: "💀 Поражение", change: (d) => `Рейтинг ${d >= 0 ? "+" : "−"}${Math.abs(d)}`, token: "🎟 +1 токен",
-      week: "🏆 Награда недели", weekRule: "Каждый понедельник в 00:00: топ 100, атаковавшие на неделе хотя бы раз, получают токены почтой, затем у всех рейтинг снова 1000", weekEvent: "🎉 Ивент: на этой неделе топ 5 получат ещё и алмазные боксы", weekPlace: (n, p, b) => (n ? `Сейчас вы на ${n}-м месте${p ? ` · +${p} 🎟` : ""}${b ? ` · +${b} 🎁` : ""}` : "Чтобы получить награду, атакуйте хотя бы раз на этой неделе"), weekEnds: (d, h, m) => (d ? `До конца недели ${d} дн ${h} ч ${m} мин` : `До конца недели ${h} ч ${m} мин`), weekRow: (a, b) => (a === b ? `${a} место` : `${a}–${b}`),
+      week: "🏆 Награда недели", weekRule: "Каждое воскресенье в 22:00: топ 100, атаковавшие на неделе хотя бы раз, получают токены почтой, затем у всех рейтинг снова 1000", weekEvent: "🎉 Ивент: на этой неделе топ 5 получат ещё и алмазные боксы", weekPlace: (n, p, b) => (n ? `Сейчас вы на ${n}-м месте${p ? ` · +${p} 🎟` : ""}${b ? ` · +${b} 🎁` : ""}` : "Чтобы получить награду, атакуйте хотя бы раз на этой неделе"), weekEnds: (d, h, m) => (d ? `До конца недели ${d} дн ${h} ч ${m} мин` : `До конца недели ${h} ч ${m} мин`), weekRow: (a, b) => (a === b ? `${a} место` : `${a}–${b}`),
       you: "Вы", topEmpty: "На арене ещё никто не сражался", topRow: (w, l, p) => `${w} В · ${l} П · ⚡${p}`,
       skills: { strike: "Сильный удар", heal: "Лечение", shield: "Щит", stun: "Оглушение", poison: "Яд", provoke: "Провокация" }, fell: (n) => `💀 ${n} пал(а)`,
       skillInfo: { strike: "при полной энергии удар ×1.8", heal: "при полной энергии возвращает самому слабому раненому союзнику до 80% здоровья и бьёт", shield: "при полной энергии щит в 30% здоровья себе и самому слабому союзнику, и бьёт", stun: "при полной энергии бьёт, и соперник пропускает следующий ход", poison: "при полной энергии бьёт и отравляет: 15% здоровья 3 хода", provoke: "при полной энергии 3 раунда притягивает танков, атакующих и лекарей соперника и получает на 30% меньше урона" },
@@ -2935,11 +2974,21 @@
       starsLine: (s, m, top) => (s < 5 ? `★${s}: power ×${m} · at ★5 ×${top}` : `★5: power ×${m}`),
       skillTitle: (n) => `Skill: ${n}`, ultTitle: (n) => `Ultimate: ${n}`, passiveTitle: (n) => `Passive: ${n}`, miss: "dodged", noSkillTitle: "Skill: none", noSkill: "Legendary and Mythic cards have skills",
       animeNote: "2 cards of this anime in a team: +5%, 3 or more: +10% attack and health",
+      statsUi: {
+        title: "📊 Battle stats", physical: "🗡️ Physical damage", magic: "🌀 Magic damage", spec: (n) => `⭐ Strength: ${n}`,
+        names: { speed: "⏩ Speed", defense: "🛡 Defense", penetration: "🗡 Penetration", crit: "💥 Crit", crit_damage: "💥 Crit damage", crit_res: "🧱 Crit resist", dodge: "💨 Dodge", accuracy: "🎯 Accuracy", phys_res: "🪨 Physical resist", magic_res: "🔷 Magic resist", control_res: "💫 Control resist" },
+        crit: "crit", dodged: "dodged", resist: "resisted", ruleTitle: "📊 Stats: knowledge beats stars",
+        rules: ["🗡️ Physical damage is cut by 🪨 physical resist, 🌀 magic damage by 🔷 magic resist. Resists multiply, never add: 25% and 50% make 62.5%",
+          "🛡 Defense cuts every hit, 🗡 penetration ignores part of it",
+          "💥 A crit hits harder, but 🧱 crit resist can stop it",
+          "💨 A dodge takes half the damage, but 🎯 accuracy can undo it",
+          "💫 Control resist shakes off a stun, ⏩ the faster card moves first",
+          "🧠 Look at the enemy team and build against it: physical resist against a physical team, crit resist against crits. Then a team of fewer stars wins too"] },
       flipHint: "Tap the card to turn it over",
       frontNote: "takes the hits first", backNote: "supports hit here", addCard: "Add a card",
       rules: "Rules", ruleClasses: "Roles", ruleTriangle: "Arrow: who hits whom 25% harder", ruleSkills: "Skills · on Legendary cards; each Mythic has its own Ultimate and Passive",
       ruleTickets: (m) => `🎫 Each attack takes 1 ticket: up to ${m}, one back every hour`, ruleTokens: (n) => `🎟 A win gives a card token: up to ${n} a day`,
-      ruleRating: "🏅 A win raises your rating, a loss lowers it. No card is lost", ruleWeek: "🏆 Every Monday at 00:00 the week's top 100 get tokens and ratings go back to 1000", toTable: "See the ranking →",
+      ruleRating: "🏅 A win raises your rating, a loss lowers it. No card is lost", ruleWeek: "🏆 Every Sunday at 22:00 the week's top 100 get tokens and ratings go back to 1000", toTable: "See the ranking →",
       foeTeam: "View team", noFoeTeam: "No team saved yet", them: "Opponent",
       synergyTotal: (p) => `🔗 Team bonus: +${p}%`,
       rating: "Arena rating", record: (w, l) => `${w} wins · ${l} losses`,
@@ -2951,7 +3000,7 @@
       slot: (row, n) => `${row} · slot ${n}`, inTeam: "in the team", saved: "✅ Team saved",
       attack: "⚔️ Attack", noFoes: "No opponents yet: others need to save a team too", teamFirst: "Save a team to attack", noAttacks: "No tickets left: one comes back every hour",
       round: (n) => `Round ${n}`, skip: "Skip", won: "🏆 Victory!", lost: "💀 Defeat", change: (d) => `Rating ${d >= 0 ? "+" : "−"}${Math.abs(d)}`, token: "🎟 +1 token",
-      week: "🏆 Weekly prize", weekRule: "Every Monday at 00:00 the top 100 who attacked at least once that week get tokens by mail, then everyone's rating starts again at 1000", weekEvent: "🎉 Event: this week the top 5 get diamond boxes too", weekPlace: (n, p, b) => (n ? `You are #${n} now${p ? ` · +${p} 🎟` : ""}${b ? ` · +${b} 🎁` : ""}` : "Attack at least once this week to earn a prize"), weekEnds: (d, h, m) => (d ? `Week ends in ${d}d ${h}h ${m}m` : `Week ends in ${h}h ${m}m`), weekRow: (a, b) => (a === b ? `#${a}` : `#${a}–${b}`),
+      week: "🏆 Weekly prize", weekRule: "Every Sunday at 22:00 the top 100 who attacked at least once that week get tokens by mail, then everyone's rating starts again at 1000", weekEvent: "🎉 Event: this week the top 5 get diamond boxes too", weekPlace: (n, p, b) => (n ? `You are #${n} now${p ? ` · +${p} 🎟` : ""}${b ? ` · +${b} 🎁` : ""}` : "Attack at least once this week to earn a prize"), weekEnds: (d, h, m) => (d ? `Week ends in ${d}d ${h}h ${m}m` : `Week ends in ${h}h ${m}m`), weekRow: (a, b) => (a === b ? `#${a}` : `#${a}–${b}`),
       you: "You", topEmpty: "Nobody has fought in the arena yet", topRow: (w, l, p) => `${w} W · ${l} L · ⚡${p}`,
       skills: { strike: "Power strike", heal: "Heal", shield: "Shield", stun: "Stun", poison: "Poison", provoke: "Provoke" }, fell: (n) => `💀 ${n} fell`,
       skillInfo: { strike: "when energy is full, hits ×1.8", heal: "when energy is full, gives the weakest hurt ally back up to 80% of its health, and hits", shield: "when energy is full, shields itself and its weakest ally for 30% of their health, and hits", stun: "when energy is full, hits and the target skips its next turn", poison: "when energy is full, hits and poisons: 15% health for 3 turns", provoke: "when energy is full, draws enemy tanks, dealers and healers for 3 rounds and takes 30% less damage" },
@@ -3072,7 +3121,7 @@
   function fighterOf(card) {
     const cls = card.class || (card.health >= 4 * card.attack ? "tank" : card.health <= 3 * card.attack ? "support" : "dealer");
     const skill = card.rarity >= 3 ? card.skill || SKILLS[((card.id % 6) + 6) % 6] : "";
-    return { id: card.id, name: card.name, image: card.image, rarity: card.rarity, stars: card.stars || 1, attack: card.attack || 0, health: card.health || 0, class: cls, skill, kit: card.kit || null, anime: franchise(card.anime || "") };
+    return { id: card.id, name: card.name, image: card.image, rarity: card.rarity, stars: card.stars || 1, attack: card.attack || 0, health: card.health || 0, class: cls, skill, kit: card.kit || null, anime: franchise(card.anime || ""), stats: card.stats || null };
   }
   // withSynergy raises the whole team by its cards of one anime as the
   // server does: two pairs 10%, three 12%, three and a pair 15%, four 17%,
@@ -3165,6 +3214,13 @@
       classes.append(li);
     }
     add("p", "guide-line", at.synergy);
+    add("b", "guide-title", at.statsUi.ruleTitle);
+    const statRules = add("ul", "guide-list");
+    for (const r of at.statsUi.rules) {
+      const li = document.createElement("li");
+      li.textContent = r;
+      statRules.append(li);
+    }
     add("b", "guide-title", at.ruleSkills);
     const skills = add("ul", "guide-list");
     for (const k of SKILLS) {
@@ -4081,10 +4137,12 @@
           }
           if ((e.kind !== "hit" || e.ult) && actor) flash(actor, "strike");
           flash(target, "hurt");
-          const mark = (e.kind === "stun" ? " 💫" : e.kind === "poison" ? " ☠" : "") + (e.edge ? " ⚡" : "");
-          float(target, `−${spaced(e.amount)}${mark}`, e.kind === "strike" ? "crit" : e.kind === "poison" ? "poison" : "dmg");
-          const by = e.ult ? `✨ ${e.ult}: ` : e.kind !== "hit" ? `${SKILL_ICON[e.kind]} ${at.skills[e.kind]}: ` : "";
-          say(by, name(actor), " → ", name(target), ` −${spaced(e.amount)}` + (e.edge ? ` · ⚡ ${at.edge}` : ""));
+          const mark = (e.kind === "stun" ? " 💫" : e.kind === "poison" ? " ☠" : "") + (e.edge ? " ⚡" : "") + (e.crit ? " 💥" : "") + (e.dodged ? " 💨" : "");
+          float(target, `−${spaced(e.amount)}${mark}`, e.kind === "strike" || e.crit ? "crit" : e.kind === "poison" ? "poison" : "dmg");
+          // a crit by the stats is a strike kind with no skill behind it
+          const skilled = e.kind !== "hit" && !(e.kind === "strike" && e.crit);
+          const by = e.ult ? `✨ ${e.ult}: ` : skilled ? `${SKILL_ICON[e.kind]} ${at.skills[e.kind]}: ` : "";
+          say(by, name(actor), " → ", name(target), ` −${spaced(e.amount)}` + (e.edge ? ` · ⚡ ${at.edge}` : "") + (e.crit ? ` · 💥 ${at.statsUi.crit}` : "") + (e.dodged ? ` · 💨 ${at.statsUi.dodged}` : ""));
           haptic(e.kind === "hit" ? "light" : "medium");
         } else if (e.kind === "heal") {
           if (actor) flash(actor, "heal");
@@ -4100,6 +4158,10 @@
           flash(target, "provoke");
           float(target, SKILL_ICON.provoke, "provoke");
           say(e.ult ? `✨ ${e.ult}: ` : `${SKILL_ICON.provoke} ${at.skills.provoke}: `, name(target));
+        } else if (e.kind === "resist") {
+          target.el.classList.remove("stunned");
+          float(target, "💫✖", "shield");
+          say(name(target), ` · 💫 ${at.statsUi.resist}`);
         } else if (e.kind === "stunned") {
           float(target, SKILL_ICON.stun, "stun");
           line.textContent = at.stunned(target.f.name);

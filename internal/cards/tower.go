@@ -119,7 +119,7 @@ func towerTeam(catalog []storage.Card, floor int) (fighters, bool) {
 		f := fighterOf(c.ID, c.Name, c.Rarity, stars, attack, health)
 		slots[i] = f
 		views[i] = fighterView{ID: c.ID, Name: c.Name, Image: c.ImageURL, Rarity: c.Rarity, Stars: stars,
-			Attack: attack, Health: health, Class: classNames[f.Class], Skill: skillNames[f.Skill], Anime: Franchise(c.Anime)}
+			Attack: attack, Health: health, Class: classNames[f.Class], Skill: skillNames[f.Skill], Anime: Franchise(c.Anime), Stats: statsViewOf(f)}
 	}
 	team := arena.Team{Front: [2]arena.Fighter{slots[0], slots[1]}, Back: [3]arena.Fighter{slots[2], slots[3], slots[4]}}
 	return fighters{team, views}, true

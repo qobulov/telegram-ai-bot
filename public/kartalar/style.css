@@ -1796,6 +1796,10 @@ h1 { margin: 0; font: 700 22px/1.1 Unbounded, sans-serif; letter-spacing: 0.02em
 .ib-row > div { min-width: 0; }
 .ib-row b { display: block; font: 800 13px/1.25 Manrope, sans-serif; color: var(--text); }
 .ib-row p { margin: 1px 0 0; color: var(--muted); }
+.ib-statgrid { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin: 6px 0 0; font-size: 12px; }
+.ib-statgrid dt { color: var(--muted); }
+.ib-statgrid dd { margin: 0; text-align: right; font-weight: 800; color: var(--text); }
+.ib-statgrid dd.spec { color: var(--gold, #f5c84b); }
 .ib-icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--c) 18%, var(--lacquer)); font-size: 16px; }
 .ib-skill.none { opacity: 0.7; }
 .ib-skill.none .ib-icon { background: var(--lacquer); color: var(--muted); }

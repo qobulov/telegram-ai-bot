@@ -535,12 +535,15 @@ type cardView struct {
 	Skill string `json:"skill,omitempty"`
 	// Kit is a Mythic's own Passive and Ultimate, in place of Skill.
 	Kit *kitView `json:"kit,omitempty"`
+	// Stats are its battle stats in the arena and the tower.
+	Stats *statsView `json:"stats,omitempty"`
 }
 
 func (h *handler) held(c storage.Card, count int) cardView {
 	v := cardView{ID: c.ID, Rarity: c.Rarity, Set: c.Collection, Name: c.Name, Anime: c.Anime, Image: c.ImageURL, Attack: c.Attack, Health: c.Health, Value: c.Value, Count: count, Limited: storage.CardLimited(c.ID), EventOnly: storage.CardClosed(c)}
 	v.Class, v.Skill = roleNames(c.ID, c.Rarity)
 	v.Kit = kitViewOf(c.ID, c.Rarity)
+	v.Stats = statsViewOf(fighterOf(c.ID, c.Name, c.Rarity, 1, c.Attack, c.Health))
 	return v
 }
 
@@ -556,6 +559,7 @@ func (h *handler) owned(o storage.OwnedCard) cardView {
 		v.Fuse = FuseCost[v.Stars]
 		v.NextAttack, v.NextHealth = Boosted(o.Card, v.Stars+1)
 	}
+	v.Stats = statsViewOf(fighterOf(o.ID, o.Name, o.Rarity, v.Stars, v.Attack, v.Health))
 	return v
 }
 

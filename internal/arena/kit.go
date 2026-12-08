@@ -82,8 +82,12 @@ const (
 	AuraMost     = 0.25 // a side's Auras raise its attack at most this much
 )
 
-// KindMiss is a hit dodged: Amount 0.
-const KindMiss = "miss"
+// KindMiss is a hit dodged: Amount 0. KindResist is a stun shaken off by
+// the target's ControlRes: From == To, the target.
+const (
+	KindMiss   = "miss"
+	KindResist = "resist"
+)
 
 // stunFor stuns u for turns, unless it is a boss, which no stun holds, or
 // its turn after a stun's end guards it.
@@ -179,7 +183,7 @@ func (f *fight) useUlt(u *unit) bool {
 			continue
 		}
 		if ult.Stun > 0 {
-			to.stunFor(ult.Stun)
+			f.stun(to, ult.Stun)
 		}
 		if ult.Poison {
 			to.poisoned = PoisonTurns

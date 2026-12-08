@@ -1,6 +1,10 @@
 package cards
 
-import "telegram-ai-bot/internal/arena"
+import (
+	"math"
+
+	"telegram-ai-bot/internal/arena"
+)
 
 // tier is how strong a Mythic's character is in its story: its arena power
 // (attack and a quarter of its health) is the tier's, shaped by its class.
@@ -73,6 +77,12 @@ func mythicPower(id int64, t tier, r role) float64 {
 // with the kits alone, Imu's Domination and Lelouch's Geass above, Light and
 // Kurapika below). On the whole Mythics are as strong as before the kits.
 // (Before the kits, on 2026-11-25 too, it raised only those below.)
+// On 2026-12-08, with the battle stats of Souls (arena.StatsOf), as the
+// owners asked that all Mythics and Legendaries be balanced, each was moved
+// again by simulating 50000 battles of random ★5 Mythic teams a round
+// (TestSimCatalogBalance), the events' toward winning 68% and the rest
+// toward 50%: the rest won 46-49% of them, the events' 63-64%, where before
+// the rest ran from 39% to 79%.
 var mythicBoost = map[int64]float64{
 	// Dragon Ball's event Mythics, made the strongest there are at the owners'
 	// asking on 2026-11-30, and all six alike (power about 12 700) on
@@ -84,67 +94,67 @@ var mythicBoost = map[int64]float64{
 	// 2026-12-07 the owners found them far too strong: they and Bleach's
 	// four were brought down to win about 52% (migration 185).
 	913:  1.42,  // Vegeta
-	246:  1.020, // Gokuu Son
-	4945: 1.136, // Broly
+	246:  1.189, // Gokuu Son
+	4945: 1.223, // Broly
 	// and its four of 2026-12-01 beside them.
-	146259:  1.053, // Grand Zeno
-	9000913: 1.041, // Vegeta Destroyer
-	9002093: 1.017, // Beast Gohan
-	9000914: 1.054, // Orange Piccolo
+	146259:  1.348, // Grand Zeno
+	9000913: 1.330, // Vegeta Destroyer
+	9002093: 1.148, // Beast Gohan
+	9000914: 1.149, // Orange Piccolo
 	// Bleach's event Mythics of 2026-12-05, as strong as Dragon Ball's,
 	// each by its role as the Dragon Ball four of the same role are.
-	68537:   1.024, // Yhwach
-	9000005: 1.043, // Vasto Lorde Ichigo
-	9001086: 1.004, // Aizen (Hogyoku)
-	9005726: 0.945, // Yamamoto (Bankai)
-	34470:   1.464, // Kurisu Makise
-	80:      1.236, // Light Yagami
-	11:      1.224, // Edward Elric
-	422:     1.218, // Guts
-	1:       1.217, // Spike Spiegel
-	90169:   1.194, // Violet Evergarden
-	123283:  1.193, // Noelle Silva
-	124381:  1.191, // Zero Two
-	28:      1.176, // Kurapika
-	88572:   1.155, // Emilia
-	127222:  1.144, // Mai Sakurajima
-	30:      1.143, // Gon Freecss
-	298761:  1.129, // Satoko Kirigaya
-	5:       1.125, // Ichigo Kurosaki
-	45627:   1.112, // Levi
-	176754:  1.112, // Frieren
-	40881:   1.109, // Mikasa Ackerman
-	126824:  1.084, // Maomao
-	4003:    1.078, // Joutarou Kuujou
-	124440:  1.076, // Yami Sukehiro
-	40882:   1.071, // Eren Yeager
-	127518:  1.070, // Nezuko Kamado
-	123284:  1.070, // Yuno
-	126071:  1.057, // Tanjirou Kamado
-	141918:  1.050, // Kokushibo
-	137080:  1.048, // Makima
-	40:      1.045, // Luffy Monkey
-	27:      1.039, // Killua Zoldyck
-	17:      1.038, // Naruto Uzumaki
-	249281:  1.038, // Tristan Liones
-	141694:  1.038, // Akaza
-	124522:  1.031, // Mereoleona Vermillion
-	127691:  1.016, // Satoru Gojou
-	129928:  1.010, // Jin-U Seong
-	123285:  1.010, // Asta
-	341936:  1.009, // Joy Boy
-	73935:   1.008, // Saitama
-	203633:  1.007, // Qin Shi Huang
-	265209:  1.005, // Lancelot
+	68537:   1.231, // Yhwach
+	9000005: 1.293, // Vasto Lorde Ichigo
+	9001086: 1.146, // Aizen (Hogyoku)
+	9005726: 0.981, // Yamamoto (Bankai)
+	34470:   1.416, // Kurisu Makise
+	80:      1.245, // Light Yagami
+	11:      1.216, // Edward Elric
+	422:     1.018, // Guts
+	1:       1.294, // Spike Spiegel
+	90169:   1.247, // Violet Evergarden
+	123283:  1.232, // Noelle Silva
+	124381:  1.137, // Zero Two
+	28:      1.152, // Kurapika
+	88572:   1.016, // Emilia
+	127222:  1.033, // Mai Sakurajima
+	30:      1.123, // Gon Freecss
+	298761:  1.119, // Satoko Kirigaya
+	5:       1.081, // Ichigo Kurosaki
+	45627:   1.145, // Levi
+	176754:  1.092, // Frieren
+	40881:   1.143, // Mikasa Ackerman
+	126824:  1.108, // Maomao
+	4003:    1.108, // Joutarou Kuujou
+	124440:  1.128, // Yami Sukehiro
+	40882:   0.969, // Eren Yeager
+	127518:  1.043, // Nezuko Kamado
+	123284:  1.120, // Yuno
+	126071:  1.107, // Tanjirou Kamado
+	141918:  1.097, // Kokushibo
+	137080:  1.025, // Makima
+	40:      1.080, // Luffy Monkey
+	27:      1.082, // Killua Zoldyck
+	17:      1.070, // Naruto Uzumaki
+	249281:  1.063, // Tristan Liones
+	141694:  1.090, // Akaza
+	124522:  1.066, // Mereoleona Vermillion
+	127691:  0.993, // Satoru Gojou
+	129928:  1.013, // Jin-U Seong
+	123285:  0.702, // Asta
+	341936:  0.887, // Joy Boy
+	73935:   0.962, // Saitama
+	203633:  0.914, // Qin Shi Huang
+	265209:  1.080, // Lancelot
 	90202:   1.004, // Escanor
-	129132:  0.998, // Muzan Kibutsuji
-	130050:  0.996, // Giyuu Tomioka
-	129131:  0.993, // Zenitsu Agatsuma
-	72921:   0.980, // Meliodas
-	149220:  0.940, // Yoriichi Tsugikuni
-	124435:  0.912, // Julius Novachrono
-	417:     0.890, // Lelouch Lamperouge
-	128130:  0.663, // Imu
+	129132:  1.036, // Muzan Kibutsuji
+	130050:  1.059, // Giyuu Tomioka
+	129131:  1.079, // Zenitsu Agatsuma
+	72921:   1.024, // Meliodas
+	149220:  0.998, // Yoriichi Tsugikuni
+	124435:  0.964, // Julius Novachrono
+	417:     0.986, // Lelouch Lamperouge
+	128130:  0.733, // Imu
 }
 
 // mythicSpreadOf is where id lies among the Mythics of tier t and r's class,
@@ -186,4 +196,114 @@ func mythicStats(id int64) (attack, health int, ok bool) {
 	shape := classShape[r.class]
 	a := mythicPower(id, t, r) / (1 + shape/4)
 	return rounded(int(a)), rounded(int(a * shape)), true
+}
+
+// legendaryBoost scales each Legendary's attack and health, as the owners
+// asked on 2026-12-08 that all Legendaries be balanced with the battle
+// stats: their numbers were drawn at random within the rarity's range, so
+// that some won 30% of random ★5 Legendary teams' battles and others 74%;
+// simulated 50000 battles a round (TestSimCatalogBalance), each was moved
+// until all won 48.5-51.6%, the Legendaries as strong as before on the whole.
+var legendaryBoost = map[int64]float64{
+	12:     0.879, // Alphonse Elric
+	13:     0.950, // Sasuke Uchiha
+	14:     1.219, // Itachi Uchiha
+	31:     1.168, // Hisoka Morow
+	61:     0.896, // Robin Nico
+	62:     1.099, // Zoro Roronoa
+	68:     0.960, // Roy Mustang
+	71:     1.215, // L Lawliet
+	75:     0.937, // Ryuk
+	85:     0.899, // Kakashi Hatake
+	86:     0.718, // Rei Ayanami
+	89:     1.028, // Shinji Ikari
+	94:     1.136, // Asuka Langley Souryuu
+	162:    0.779, // Vash the Stampede
+	305:    1.131, // Sanji
+	310:    1.098, // Hanamichi Sakuragi
+	497:    1.123, // Artoria Pendragon
+	601:    1.043, // Alucard
+	672:    1.282, // Gintoki Sakata
+	723:    0.947, // Nami
+	727:    0.990, // Shanks
+	729:    1.024, // Yuusuke Urameshi
+	2072:   1.109, // Ace Portgas
+	2075:   1.039, // Kamina
+	2257:   0.961, // Simon
+	2423:   0.954, // Jiraiya
+	2535:   1.177, // Minato Namikaze
+	4004:   1.162, // Dio Brando
+	5187:   0.931, // Natsu Dragneel
+	6356:   0.939, // Joseph Joestar
+	10138:  1.208, // Thorfinn Karlsefni
+	10529:  1.115, // Giorno Giovanna
+	13020:  0.922, // Askeladd
+	13767:  0.987, // Law Trafalgar
+	22037:  1.009, // Hitagi Senjougahara
+	35252:  0.822, // Rintarou Okabe
+	36828:  1.161, // Asuna Yuuki
+	38005:  0.967, // Homura Akemi
+	46494:  1.011, // Armin Arlert
+	46496:  0.995, // Erwin Smith
+	53901:  0.878, // Madara Uchiha
+	64769:  1.144, // Shouyou Hinata
+	64771:  0.929, // Tobio Kageyama
+	67065:  0.952, // Hachiman Hikigaya
+	77605:  1.036, // Ban
+	84677:  0.835, // Yato
+	87275:  1.129, // Ken Kaneki
+	88573:  1.083, // Subaru Natsuki
+	88575:  0.966, // Rem
+	88892:  0.979, // Katsuki Bakugou
+	89028:  0.967, // Izuku Midoriya
+	89198:  0.993, // Osamu Dazai
+	89220:  1.054, // Shouto Todoroki
+	89334:  1.058, // Arataka Reigen
+	89361:  0.929, // Megumin
+	89616:  1.071, // Shigeo Kageyama
+	90107:  0.995, // Kusuo Saiki
+	120649: 0.914, // Kaguya Shinomiya
+	123212: 0.880, // Kiyotaka Ayanokouji
+	123962: 1.138, // Rimuru Tempest
+	124142: 0.805, // Senkuu Ishigami
+	126635: 1.081, // Megumi Fushiguro
+	126851: 1.006, // Mael (Estarossa)
+	127212: 0.892, // Yuuji Itadori
+	129130: 0.936, // Inosuke Hashibira
+	129133: 1.154, // Kyoujurou Rengoku
+	130102: 0.784, // Denji
+	131559: 1.153, // Zeldris
+	133676: 0.926, // Marin Kitagawa
+	133700: 0.998, // Nobara Kugisaki
+	133701: 1.023, // Sukuna
+	133704: 1.047, // Kento Nanami
+	137079: 0.973, // Power
+	138100: 0.769, // Anya Forger
+	138101: 1.016, // Loid Forger
+	138102: 0.837, // Yor Forger
+	140636: 0.960, // Brunhilde
+	140638: 1.002, // Thor
+	140640: 0.909, // Zeus
+	140641: 0.990, // Poseidon
+	140645: 1.086, // Lu Bu
+	140646: 0.833, // Kojirou Sasaki
+	140650: 1.151, // Shiva
+	156052: 0.888, // Heracles
+	168999: 1.107, // Raiden Tameemon
+	206212: 0.940, // Percival
+	252553: 0.907, // Hades
+	252554: 0.865, // Beelzebub
+	257562: 0.973, // Hitori Gotou
+	282753: 0.984, // Gawain
+	284632: 1.028, // Nikola Tesla
+	341135: 1.062, // Leonidas
+}
+
+// legendaryStats are a Legendary's attack and health, scaled by its boost.
+func legendaryStats(id int64, attack, health int) (int, int) {
+	b, ok := legendaryBoost[id]
+	if !ok {
+		return attack, health
+	}
+	return rounded(int(math.Round(float64(attack) * b))), rounded(int(math.Round(float64(health) * b)))
 }

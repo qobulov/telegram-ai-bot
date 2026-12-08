@@ -226,7 +226,7 @@ func TestEdgeTriangle(t *testing.T) {
 // soloFight is a fight of a against d in round 1, built as Battle builds
 // it, for a turn to be played by hand.
 func soloFight(a, d Team) *fight {
-	f := newFight(a, d, 2)
+	f := newFight(a, d, 2, false)
 	f.round = 1
 	return f
 }
@@ -246,7 +246,7 @@ func TestStartEnergyByClass(t *testing.T) {
 	a.Front[0] = FighterOf(1, "tank", 1, 1, 100, 500)
 	a.Front[1] = FighterOf(2, "fighter", 1, 1, 100, 350)
 	a.Back[0] = FighterOf(3, "mage", 1, 1, 100, 200)
-	f := newFight(a, Team{}, 1)
+	f := newFight(a, Team{}, 1, false)
 	for slot, want := range []int{StartEnergyTank, StartEnergyDealer, StartEnergySupport} {
 		if got := f.teams[0][slot].energy; got != want {
 			t.Errorf("slot %d starts with %d energy, want %d", slot, got, want)
@@ -455,7 +455,7 @@ func TestProvokeRedirects(t *testing.T) {
 func TestTieBreakIsFair(t *testing.T) {
 	team := commonTeam(100, 350)
 	for _, seed := range []int64{4, 5} {
-		f := newFight(team, team, seed)
+		f := newFight(team, team, seed, true)
 		for round := 1; round <= 2; round++ {
 			f.round = round
 			want := (int(seed&1) + round + 1) % 2

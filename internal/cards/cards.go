@@ -271,6 +271,9 @@ func CardOf(id int64, name, anime, image string, favourites int, r Rarity) stora
 			card.Attack, card.Health = attack, health
 		}
 	}
+	if r == Legendary {
+		card.Attack, card.Health = legendaryStats(id, card.Attack, card.Health)
+	}
 	return card
 }
 

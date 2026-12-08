@@ -238,7 +238,7 @@ func TestArenaView(t *testing.T) {
 		t.Errorf("top = %v", row)
 	}
 	// The fake places the player 12th: 11 to 30 get 15 tokens.
-	if week := out["week"].(map[string]any); week["place"] != 12.0 || week["prize"] != 15.0 || len(week["prizes"].([]any)) != len(ArenaWeekPrizes) || week["ends"] != float64(arenaWeekStart(now).AddDate(0, 0, 7).UnixMilli()) {
+	if week := out["week"].(map[string]any); week["place"] != 12.0 || week["prize"] != 15.0 || len(week["prizes"].([]any)) != len(ArenaWeekPrizes) || week["ends"] != float64(arenaPrizeWeekStart(now).AddDate(0, 0, 7).UnixMilli()) {
 		t.Errorf("week = %v", week)
 	}
 }
@@ -255,11 +255,20 @@ func TestArenaWeek(t *testing.T) {
 	if got, want := arenaWeekStart(monday), time.Date(2026, 11, 23, 0, 0, 0, 0, Location); !got.Equal(want) {
 		t.Errorf("week of Monday starts %v, want %v", got, want)
 	}
+	// Since 2026-12-08 the arena's week ends on Sunday at 22:00; the boss's
+	// and the tower's still at Monday's midnight.
+	before, at := time.Date(2026, 12, 13, 21, 59, 0, 0, Location), time.Date(2026, 12, 13, 22, 0, 0, 0, Location)
+	if got, want := arenaPrizeWeekStart(before), time.Date(2026, 12, 6, 22, 0, 0, 0, Location); !got.Equal(want) {
+		t.Errorf("arena week of Sunday 21:59 starts %v, want %v", got, want)
+	}
+	if got := arenaPrizeWeekStart(at); !got.Equal(at) {
+		t.Errorf("arena week of Sunday 22:00 starts %v, want %v", got, at)
+	}
 	payer := &fakeWeekPayer{}
 	if _, err := PayArenaWeek(context.Background(), payer, monday.Add(8*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	if !payer.since.Equal(time.Date(2026, 11, 16, 0, 0, 0, 0, Location)) || !payer.until.Equal(time.Date(2026, 11, 23, 0, 0, 0, 0, Location)) {
+	if !payer.since.Equal(time.Date(2026, 11, 15, 22, 0, 0, 0, Location)) || !payer.until.Equal(time.Date(2026, 11, 22, 22, 0, 0, 0, Location)) {
 		t.Errorf("paid %v to %v", payer.since, payer.until)
 	}
 	if payer.note != "🏆 Arena haftalik mukofoti: 3-o'rin" {
@@ -492,16 +501,16 @@ func TestArenaTeamSynergy(t *testing.T) {
 }
 
 // The week that ended is paid the first time a player opens the arena or
-// attacks after Monday's midnight, once, before the new week's battles.
-func TestArenaWeekPaidAtMidnight(t *testing.T) {
-	monday := arenaWeekStart(time.Date(2026, 11, 30, 12, 0, 0, 0, Location))
-	now := monday.Add(time.Minute)
+// attacks after Sunday's 22:00, once, before the new week's battles.
+func TestArenaWeekPaidAtWeekEnd(t *testing.T) {
+	end := time.Date(2026, 12, 13, 22, 0, 0, 0, Location)
+	now := end.Add(time.Minute)
 	store := &fakeStore{}
 	call := arenaHandler(t, store, now)
 	call(7, map[string]any{"action": "arena"})
 	call(8, map[string]any{"action": "arena"})
-	if len(store.weeksPaid) != 1 || !store.weeksPaid[0].Equal(monday.AddDate(0, 0, -7)) {
-		t.Fatalf("weeks paid = %v, want only the week before %v", store.weeksPaid, monday)
+	if len(store.weeksPaid) != 1 || !store.weeksPaid[0].Equal(end.AddDate(0, 0, -7)) {
+		t.Fatalf("weeks paid = %v, want only the week before %v", store.weeksPaid, end)
 	}
 }
 

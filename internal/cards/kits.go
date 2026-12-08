@@ -60,7 +60,7 @@ var kits = map[int64]arena.Kit{
 	// (poison) and its armour of flame burns whoever strikes him (Thorns).
 	68537:   kit(ult("Auswählen", 0.6, arena.TargetAll).lifesteal(0.5), arena.Dodge, 0.18),                              // Yhwach
 	9000005: kit(ult("Cero", 2.5, arena.TargetNormal).pierce(), arena.Berserk, 0.4),                                     // Vasto Lorde Ichigo
-	9001086: kit(ult("Kurohitsugi", 1.2, arena.TargetTwo).stun(1), arena.Regen, 0.07),                                   // Aizen (Hogyoku)
+	9001086: kit(ult("Kurohitsugi", 0.8, arena.TargetTwo).stun(1), arena.Regen, 0.05),                                   // Aizen (Hogyoku)
 	9005726: kit(ult("Zanka no Tachi", 0.7, arena.TargetAll).poison().provoke(), arena.Thorns, 0.25),                    // Yamamoto (Bankai)
 	298761:  kit(ult("Firefly Light", 0, arena.TargetNormal).heal(arena.WhoAll, 0.25), arena.Regen, 0.04),               // Satoko Kirigaya
 	176754:  kit(ult("Zoltraak", 0.8, arena.TargetAll), arena.Executioner, 0.3),                                         // Frieren
