@@ -93,7 +93,7 @@ func TestBuyArenaTicket(t *testing.T) {
 	ctx := context.Background()
 	seedArena(t, store)
 	setArenaCoins(t, store, 1, 100)
-	if _, _, _, err := store.BuyArenaTicket(ctx, 1, 20, arenaRules); !errors.Is(err, ErrArenaTicketsFull) {
+	if _, _, _, err := store.BuyArenaTicket(ctx, 1, 20, 1, arenaRules); !errors.Is(err, ErrArenaTicketsFull) {
 		t.Fatalf("a ticket with all 8 held = %v, want ErrArenaTicketsFull", err)
 	}
 	for i := range 2 {
@@ -103,7 +103,7 @@ func TestBuyArenaTicket(t *testing.T) {
 	}
 	later := arenaRules
 	later.Now = arenaNow.Add(20 * time.Minute)
-	coins, tickets, next, err := store.BuyArenaTicket(ctx, 1, 20, later)
+	coins, tickets, next, err := store.BuyArenaTicket(ctx, 1, 20, 1, later)
 	if err != nil || coins != 80 || tickets != 7 || next != 40*time.Minute {
 		t.Fatalf("a ticket = %d coins, %d tickets, next in %v, %v", coins, tickets, next, err)
 	}
@@ -111,11 +111,22 @@ func TestBuyArenaTicket(t *testing.T) {
 		t.Errorf("after a ticket: %+v", p)
 	}
 	setArenaCoins(t, store, 1, 19)
-	if _, _, _, err := store.BuyArenaTicket(ctx, 1, 20, later); !errors.Is(err, ErrArenaCoins) {
+	if _, _, _, err := store.BuyArenaTicket(ctx, 1, 20, 1, later); !errors.Is(err, ErrArenaCoins) {
 		t.Fatalf("with 19 coins = %v, want ErrArenaCoins", err)
 	}
 	if p, _ := store.ArenaPlayerOf(ctx, 1, later); p.Tickets != 7 || p.Coins != 19 {
 		t.Errorf("a refused ticket changed the player: %+v", p)
+	}
+	setArenaCoins(t, store, 1, 100)
+	if _, _, _, err := store.BuyArenaTicket(ctx, 1, 20, 2, later); !errors.Is(err, ErrArenaTicketsFull) {
+		t.Fatalf("2 tickets with 7 held = %v, want ErrArenaTicketsFull", err)
+	}
+	if _, err := store.RecordArenaBattle(ctx, 1, 2, 2, true, later, CardQuest{}); err != nil {
+		t.Fatal(err)
+	}
+	coins, tickets, _, err = store.BuyArenaTicket(ctx, 1, 20, 2, later)
+	if err != nil || coins != 60 || tickets != 8 {
+		t.Fatalf("2 tickets = %d coins, %d tickets, %v", coins, tickets, err)
 	}
 }
 

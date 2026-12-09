@@ -24,16 +24,16 @@ func (f *fakeStore) BuyArenaToken(_ context.Context, userID int64, _ string, pri
 	return f.arena.coins[userID], f.tokens, nil
 }
 
-// BuyArenaTicket gives back one of the attacks the fake counts.
-func (f *fakeStore) BuyArenaTicket(_ context.Context, userID int64, price int, rules storage.ArenaRules) (int, int, time.Duration, error) {
+// BuyArenaTicket gives back count of the attacks the fake counts.
+func (f *fakeStore) BuyArenaTicket(_ context.Context, userID int64, price, count int, rules storage.ArenaRules) (int, int, time.Duration, error) {
 	switch {
-	case f.arena.attacks[userID] <= 0:
+	case f.arena.attacks[userID] < count:
 		return 0, 0, 0, storage.ErrArenaTicketsFull
-	case f.arena.coins[userID] < price:
+	case f.arena.coins[userID] < price*count:
 		return 0, 0, 0, storage.ErrArenaCoins
 	}
-	f.arena.coins[userID] -= price
-	f.arena.attacks[userID]--
+	f.arena.coins[userID] -= price * count
+	f.arena.attacks[userID] -= count
 	return f.arena.coins[userID], rules.Tickets - f.arena.attacks[userID], rules.TicketEvery, nil
 }
 
@@ -118,6 +118,15 @@ func TestArenaCoinsAndShop(t *testing.T) {
 	if _, out := call(7, map[string]any{"action": "arena_shop", "item": "ticket"}); out["refused"] != "tickets_full" || store.arena.coins[7] != 1000 {
 		t.Errorf("a ticket with the tickets full = %v", out)
 	}
+	store.arena.attacks[7] = 3
+	store.arena.coins[7] = 3 * ticket.Price
+	if _, out := call(7, map[string]any{"action": "arena_shop", "item": "ticket", "count": 3}); out["coins"] != 0.0 || out["tickets"] != float64(ArenaTickets) || out["bought"] != float64(3) {
+		t.Fatalf("3 tickets = %v", out)
+	}
+	if code, _ := call(7, map[string]any{"action": "arena_shop", "item": "ticket", "count": ArenaTickets + 1}); code != 400 {
+		t.Errorf("%d tickets at once: %d", ArenaTickets+1, code)
+	}
+	store.arena.coins[7] = 1000
 	store.arena.coins[7] = 449
 	if _, out := call(7, map[string]any{"action": "arena_shop", "item": "legendary"}); out["refused"] != "coins" || store.arena.coins[7] != 449 {
 		t.Errorf("with %d coins = %v", store.arena.coins[7], out)

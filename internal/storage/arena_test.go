@@ -536,7 +536,7 @@ func TestArenaAttacksADay(t *testing.T) {
 	if _, err := store.RecordArenaBattle(ctx, 1, 2, 3, true, rules, CardQuest{}); !errors.Is(err, ErrArenaDaily) {
 		t.Fatalf("a fourth attack = %v, want ErrArenaDaily", err)
 	}
-	if _, _, _, err := store.BuyArenaTicket(ctx, 1, 20, rules); !errors.Is(err, ErrArenaDaily) {
+	if _, _, _, err := store.BuyArenaTicket(ctx, 1, 20, 1, rules); !errors.Is(err, ErrArenaDaily) {
 		t.Errorf("a ticket bought past the day's attacks = %v, want ErrArenaDaily", err)
 	}
 	if alice, _ := store.ArenaPlayerOf(ctx, 1, rules); alice.AttacksLeft != 0 || alice.Tickets != 5 {

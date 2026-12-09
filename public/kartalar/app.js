@@ -3171,7 +3171,7 @@
   // SKILLS is the skills by card id, id % 6 picking one, as arena.FighterOf does.
   const SKILLS = ["strike", "heal", "shield", "stun", "poison", "provoke"];
   const EMPTY_TEAM = [0, 0, 0, 0, 0];
-  let arenaData = null, arenaBusy = false, ticketAt = 0;
+  let arenaData = null, arenaBusy = false, ticketAt = 0, ticketCount = 0;
   // teamDrafts are the teams being made, one for each mode, as the owners
   // asked on 2026-11-25: the arena, the tower and the boss each have their
   // own; teamFrom is the data each draft was last taken from.
@@ -3422,20 +3422,57 @@
       const button = row.querySelector("button");
       button.textContent = at.coins(spaced(item.price));
       button.disabled = buying || item.price > coins || (item.tokens && shop.tokens_left <= 0) || (item.tickets && (p.tickets >= p.tickets_max || (p.attacks_daily && p.tickets >= p.attacks_left)));
-      button.addEventListener("click", () => arenaBuy(item));
+      button.addEventListener("click", () => arenaBuy(item, item.tickets ? ticketCount : 1));
+      if (item.tickets) ticketStepper(row, item, coins);
       list.append(row);
     }
   }
 
-  // arenaBuy buys an arena shop item, laying a pack out as the crystal
-  // shop does.
-  async function arenaBuy(item) {
+  // ticketMost is how many tickets one purchase can bring: as many as fit
+  // under the most held and the day's attacks left, and as the coins pay for.
+  function ticketMost(price, coins) {
+    const p = arenaData.player;
+    let room = p.tickets_max - p.tickets;
+    if (p.attacks_daily) room = Math.min(room, p.attacks_left - p.tickets);
+    return Math.max(0, Math.min(room, Math.floor(coins / price)));
+  }
+
+  // ticketStepper lets the ticket row buy several at once, as the owners
+  // asked on 2026-12-09: − and + pick how many, starting at the most that
+  // fit, and the button shows what they cost together.
+  function ticketStepper(row, item, coins) {
+    const most = ticketMost(item.price, coins);
+    ticketCount = most < 1 ? 1 : Math.min(Math.max(ticketCount || most, 1), most);
+    const button = row.querySelector("button");
+    const label = row.querySelector("b");
+    const step = document.createElement("div");
+    step.className = "ticket-step";
+    step.innerHTML = '<button type="button" class="ghost" aria-label="−">−</button><span></span><button type="button" class="ghost" aria-label="+">+</button>';
+    const [less, more] = step.querySelectorAll("button");
+    const count = step.querySelector("span");
+    const show = () => {
+      count.textContent = ticketCount;
+      label.textContent = at.shopTicket.replace(/^1/, ticketCount);
+      button.textContent = at.coins(spaced(item.price * ticketCount));
+      less.disabled = buying || ticketCount <= 1;
+      more.disabled = buying || ticketCount >= most;
+    };
+    less.addEventListener("click", () => { ticketCount = Math.max(1, ticketCount - 1); haptic("light"); show(); });
+    more.addEventListener("click", () => { ticketCount = Math.min(most, ticketCount + 1); haptic("light"); show(); });
+    show();
+    row.classList.add("ticket-row");
+    button.before(step);
+  }
+
+  // arenaBuy buys an arena shop item, count of them for tickets, laying a
+  // pack out as the crystal shop does.
+  async function arenaBuy(item, count = 1) {
     if (buying) return;
     buying = true;
     arenaShopList();
     haptic("medium");
     try {
-      const data = await api("arena_shop", { item: item.id });
+      const data = await api("arena_shop", item.tickets ? { item: item.id, count } : { item: item.id });
       if (data.refused) { toast(at.shopRefused[data.refused] || t.unavailable); return; }
       tokens = data.tokens ?? tokens;
       shards = data.shards ?? shards;
@@ -3443,7 +3480,8 @@
       if (item.tickets) {
         arenaData.player.tickets = data.tickets;
         ticketAt = Date.now() + (data.next_ticket_in || 0);
-        toast(at.shopTicket.replace(/^1/, "+1"));
+        toast(at.shopTicket.replace(/^1/, "+" + (data.bought || count)));
+        ticketCount = 0;
         arenaFoes();
       } else if (item.tokens) {
         arenaData.shop.tokens_left = Math.max(0, arenaData.shop.tokens_left - item.tokens);

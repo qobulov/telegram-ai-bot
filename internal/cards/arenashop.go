@@ -41,14 +41,22 @@ func arenaShopItem(id string) (ShopItem, bool) {
 // arenaShop buys an arena shop item for coins: a token, or a pack opened as
 // the crystal shop opens one, or an arena ticket. A purchase refused says
 // why: "coins" (too few), "daily" (the day's tokens bought) or
-// "tickets_full" (the tickets already full).
-func (h *handler) arenaShop(ctx context.Context, user miniapp.User, id string) (any, failure) {
+// "tickets_full" (the tickets already full). Tickets come count at a time,
+// as the owners asked on 2026-12-09: up to ArenaTickets in one purchase,
+// one when count is not given.
+func (h *handler) arenaShop(ctx context.Context, user miniapp.User, id string, count int) (any, failure) {
 	item, ok := arenaShopItem(id)
 	if !ok {
 		return nil, errBadRequest
 	}
 	if item.Tickets > 0 {
-		return h.arenaTicket(ctx, user, item.Price)
+		if count == 0 {
+			count = 1
+		}
+		if count < 1 || count > ArenaTickets {
+			return nil, errBadRequest
+		}
+		return h.arenaTicket(ctx, user, item.Price, count)
 	}
 	if item.Tokens > 0 {
 		coins, tokens, err := h.Store.BuyArenaToken(ctx, user.ID, name(user), item.Price, ArenaShopTokensDaily, DayStart(h.Now()))
@@ -81,16 +89,16 @@ func (h *handler) arenaShop(ctx context.Context, user miniapp.User, id string) (
 	return map[string]any{"drawn": drawn, "points": opened.Points, "tokens": opened.Tokens, "shards": opened.Shards, "coins": coins}, failure{}
 }
 
-func (h *handler) arenaTicket(ctx context.Context, user miniapp.User, price int) (any, failure) {
-	coins, tickets, next, err := h.Store.BuyArenaTicket(ctx, user.ID, price, arenaRules(h.Now()))
+func (h *handler) arenaTicket(ctx context.Context, user miniapp.User, price, count int) (any, failure) {
+	coins, tickets, next, err := h.Store.BuyArenaTicket(ctx, user.ID, price, count, arenaRules(h.Now()))
 	if refused, ok := arenaShopRefusal(err); ok {
 		return refused, failure{}
 	}
 	if err != nil {
-		h.Logger.Error("could not sell an arena ticket", "user_id", user.ID, "error", err)
+		h.Logger.Error("could not sell arena tickets", "user_id", user.ID, "count", count, "error", err)
 		return nil, errUnavailable
 	}
-	return map[string]any{"coins": coins, "tickets": tickets, "next_ticket_in": next.Milliseconds()}, failure{}
+	return map[string]any{"coins": coins, "tickets": tickets, "bought": count, "next_ticket_in": next.Milliseconds()}, failure{}
 }
 
 func arenaShopRefusal(err error) (map[string]any, bool) {

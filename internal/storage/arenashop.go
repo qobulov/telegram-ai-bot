@@ -110,13 +110,14 @@ func (s *Store) OpenArenaPack(ctx context.Context, userID int64, name string, n 
 	return open, coins, nil
 }
 
-// BuyArenaTicket buys the player one arena ticket for price arena coins,
-// counting the tickets they hold as RecordArenaBattle does: ErrArenaCoins
-// with too few coins, ErrArenaTicketsFull with rules.Tickets already held,
-// ErrArenaDaily with as many held as the day's attacks left.
+// BuyArenaTicket buys the player count arena tickets for price arena coins
+// each, counting the tickets they hold as RecordArenaBattle does:
+// ErrArenaCoins with too few coins for them all, ErrArenaTicketsFull when
+// count more would hold over rules.Tickets, ErrArenaDaily when they would
+// pass the day's attacks left.
 // The hour toward the next free ticket keeps running. It gives the coins
 // and the tickets after, and the wait for the next free one.
-func (s *Store) BuyArenaTicket(ctx context.Context, userID int64, price int, rules ArenaRules) (coins, tickets int, next time.Duration, err error) {
+func (s *Store) BuyArenaTicket(ctx context.Context, userID int64, price, count int, rules ArenaRules) (coins, tickets int, next time.Duration, err error) {
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `INSERT INTO arena_players (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING`, userID); err != nil {
 			return err
@@ -135,18 +136,18 @@ func (s *Store) BuyArenaTicket(ctx context.Context, userID int64, price int, rul
 			return err
 		}
 		switch {
-		case held >= rules.Tickets:
+		case held+count > rules.Tickets:
 			return ErrArenaTicketsFull
-		case left >= 0 && held >= left:
+		case left >= 0 && held+count > left:
 			return ErrArenaDaily
-		case coins < price:
+		case coins < price*count:
 			return ErrArenaCoins
 		}
-		tickets = held + 1
+		tickets = held + count
 		next = rules.nextTicket(tickets, since)
 		return tx.QueryRow(ctx, `
 			UPDATE arena_players SET coins = coins - $2, tickets = $3, tickets_at = $4
-			WHERE user_id = $1 RETURNING coins`, userID, price, tickets, since).Scan(&coins)
+			WHERE user_id = $1 RETURNING coins`, userID, price*count, tickets, since).Scan(&coins)
 	})
 	if errors.Is(err, ErrArenaCoins) || errors.Is(err, ErrArenaTicketsFull) || errors.Is(err, ErrArenaDaily) {
 		return 0, 0, 0, err

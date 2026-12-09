@@ -64,7 +64,7 @@ type Store interface {
 	ArenaPlace(ctx context.Context, userID int64) (place, total int, err error)
 	ArenaWeekPlace(ctx context.Context, userID int64, since time.Time) (int, error)
 	BuyArenaToken(ctx context.Context, userID int64, name string, price, daily int, day time.Time) (coins, tokens int, err error)
-	BuyArenaTicket(ctx context.Context, userID int64, price int, rules storage.ArenaRules) (coins, tickets int, next time.Duration, err error)
+	BuyArenaTicket(ctx context.Context, userID int64, price, count int, rules storage.ArenaRules) (coins, tickets int, next time.Duration, err error)
 	TowerPlayerOf(ctx context.Context, userID int64, day time.Time) (storage.TowerPlayer, error)
 	RecordTowerFight(ctx context.Context, userID int64, name string, floor int, won bool, rules storage.TowerRules) (storage.TowerOutcome, error)
 	TowerTop(ctx context.Context, limit int) ([]storage.TowerRow, error)
@@ -346,7 +346,8 @@ type request struct {
 	Offset int  `json:"offset"`
 	// Count is how many cards "open" opens: 1, Batch or BigBatch, or "event_open" of
 	// the event Event names, by its key; for "poll_vote" it is the choice in
-	// the poll Event names.
+	// the poll Event names; for "arena_shop" it is how many tickets to buy,
+	// 1 to ArenaTickets.
 	Count int    `json:"count"`
 	Event string `json:"event"`
 	// Shown is the opponents the arena shows now, for "arena": a refresh
@@ -485,7 +486,7 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 		h.payBossWeek(ctx)
 		return h.bossTop(ctx, opened.User, req.Query == "total")
 	case "arena_shop":
-		return h.arenaShop(ctx, opened.User, req.Item)
+		return h.arenaShop(ctx, opened.User, req.Item, req.Count)
 	case "salvage":
 		return h.salvageView(ctx, opened.User)
 	case "salvage_do":
