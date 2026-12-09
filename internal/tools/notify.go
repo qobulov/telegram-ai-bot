@@ -31,10 +31,11 @@ type NoticeQuota interface {
 	ReleaseOwnerNotice(ctx context.Context, id int64) error
 }
 
-// NoticeSender looks up chats and sends messages on Telegram.
+// NoticeSender looks up chats, and sends and copies messages on Telegram.
 type NoticeSender interface {
 	GetChat(ctx context.Context, chatID int64) (telegram.Chat, error)
 	SendMessage(ctx context.Context, msg telegram.Outgoing) (int64, error)
+	CopyMessage(ctx context.Context, chatID, fromChatID, messageID int64, caption string) (int64, error)
 }
 
 // NotifyOptions configures the notify_owner tool. Quota, Telegram and Owners
@@ -113,6 +114,11 @@ func notifyOwner(ctx context.Context, opts NotifyOptions, raw json.RawMessage) (
 		switch {
 		case err == nil:
 			sent = append(sent, owner.label)
+			if caller.Media {
+				// The text is already with them; a copy that fails leaves
+				// them the link to the message.
+				_, _ = opts.Telegram.CopyMessage(ctx, owner.id, caller.ChatID, caller.MessageID, "")
+			}
 		case errors.As(err, &apiErr) && apiErr.Code == http.StatusForbidden:
 			notStarted = true
 		}

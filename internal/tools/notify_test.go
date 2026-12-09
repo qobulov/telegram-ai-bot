@@ -48,6 +48,16 @@ type fakeOwnerChats struct {
 	chats   map[int64]telegram.Chat
 	blocked map[int64]bool
 	sent    []telegram.Outgoing
+	copies  []copiedMessage
+}
+
+type copiedMessage struct{ to, from, id int64 }
+
+func (f *fakeOwnerChats) CopyMessage(_ context.Context, chatID, fromChatID, messageID int64, _ string) (int64, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.copies = append(f.copies, copiedMessage{to: chatID, from: fromChatID, id: messageID})
+	return 2, nil
 }
 
 func (f *fakeOwnerChats) GetChat(_ context.Context, chatID int64) (telegram.Chat, error) {
@@ -114,6 +124,25 @@ func TestNotifyOwnerSendsTheAskersWordsToTheNamedOwner(t *testing.T) {
 	msg := env.chats.sent[0]
 	if msg.ChatID != ownerA || !strings.Contains(msg.Text, "Do'stlar") || !strings.Contains(msg.Text, "Muhammadqodir @mq") || !strings.Contains(msg.Text, "лимит бўйича сўров тушяпти") {
 		t.Errorf("message = %+v", msg)
+	}
+}
+
+// A photo is passed on itself, after the notice: its label alone, "<photo>",
+// told the owner nothing (2026-12-09).
+func TestNotifyOwnerCopiesTheAskersPhoto(t *testing.T) {
+	env := newNotifyEnv(t)
+	ctx := WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Name: "Dima", Human: true, MessageID: 50, Words: "<photo>", Media: true}, &Sink{})
+	if got := env.notify(ctx, `{"owner":"pronium"}`); !got.OK {
+		t.Fatalf("notify = %+v", got)
+	}
+	want := []copiedMessage{{to: ownerA, from: groupA, id: 50}}
+	if len(env.chats.copies) != 1 || env.chats.copies[0] != want[0] {
+		t.Errorf("copies = %+v, want %+v", env.chats.copies, want)
+	}
+	env2 := newNotifyEnv(t)
+	env2.notify(notifying("faqat matn"), `{"owner":"pronium"}`)
+	if len(env2.chats.copies) != 0 {
+		t.Errorf("text message copied: %+v", env2.chats.copies)
 	}
 }
 

@@ -40,6 +40,10 @@ type Caller struct {
 	// its own or the replied one's, for tools that look at it; nil when
 	// there is none.
 	Picture []byte
+	// Media is true when the message being answered carries a photo, a
+	// video, a file or other media, which notify_owner passes on as it is:
+	// its label alone, "<photo>", tells an owner nothing (2026-12-09).
+	Media bool
 	// Sound is the message's voice message, audio, video or round video, or
 	// else the replied one's, for tools that listen to it; nil when there is
 	// none. Only its file is named: it is downloaded when a tool asks.

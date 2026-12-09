@@ -1281,6 +1281,7 @@ func startOfDay(now time.Time, location *time.Location) time.Time {
 // caller is who the turn is for, as the tools see them. Everything in it
 // comes from the update.
 func (s *Service) caller(in incoming) tools.Caller {
+	_, hasMedia := s.mediaOf(in.msg)
 	return tools.Caller{
 		UserID:    in.userID,
 		ChatID:    in.scope.ChatID,
@@ -1292,6 +1293,7 @@ func (s *Service) caller(in incoming) tools.Caller {
 		Target:    s.target(in.msg.ReplyToMessage),
 		Mentions:  s.mentions(in),
 		Words:     ownWords(in),
+		Media:     hasMedia,
 		Sound:     cmp.Or(soundOf(in.msg), soundOf(in.msg.ReplyToMessage)),
 		Forum:     in.msg.Chat.IsForum,
 		TopicID:   topicOf(in.msg),
