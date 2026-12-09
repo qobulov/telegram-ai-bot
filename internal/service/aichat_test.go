@@ -82,14 +82,14 @@ func TestAIGroupsButtons(t *testing.T) {
 	}
 }
 
-// A Russian group is told in Russian that AI is off, with the owners linked
-// to write to and not tagged (2026-11-30).
+// A Russian group is told in Russian that AI is off, naming no owner, by tag
+// or by link (2026-12-09).
 func TestAIOffNoticeInTheWritersLanguage(t *testing.T) {
 	f := newFixture()
 	f.opts.Extras = newMemoryExtras()
 	f.opts.OwnerUsernames = []string{"boss"}
 	sent := f.run(inGroup(groupMessage("Mira, привет, как дела?")))
-	if len(sent) != 1 || !strings.Contains(sent[0].text, "ИИ-чат не включён") || !strings.Contains(sent[0].text, "t.me/boss") || strings.Contains(sent[0].text, "@boss") {
+	if len(sent) != 1 || !strings.Contains(sent[0].text, "ИИ-чат не включён") || strings.Contains(sent[0].text, "boss") {
 		t.Fatalf("sent = %+v", sent)
 	}
 }
