@@ -191,6 +191,14 @@
   // fresh shows the saved page at once, if there is one, then asks the
   // server and shows its answer when it differs. It fails only when there
   // was nothing to show.
+  // shownPage lays out a page an action's answer brought, and keeps it as
+  // that page's, so that it is not asked for again; without one it is.
+  async function shownPage(page, action, extra, show, load) {
+    if (!page) return load();
+    cacheSet(cacheKey(action, extra), page);
+    show(page);
+  }
+
   async function fresh(action, extra, use) {
     const key = cacheKey(action, extra), hit = cacheGet(key);
     if (hit) use(hit, true);
@@ -2195,8 +2203,9 @@
   async function openBag() {
     haptic("light");
     try {
-      const [data, salvage] = await Promise.all([api("inbox"), api("salvage").catch(() => null)]);
-      data.salvage = salvage;
+      // the server sends the salvage with the inbox, one request for both
+      const data = await api("inbox");
+      if (!data.salvage) data.salvage = await api("salvage").catch(() => null);
       bagBadge({
         boxes: (data.boxes || []).reduce((n, b) => n + b.count, 0),
         mail: (data.mail || []).filter((m) => !m.claimed).length,
@@ -2318,7 +2327,7 @@
           toast(t.matDone(res.broken, res.gained));
           haptic("medium");
           // the cards' free copies changed: read them again
-          applyState(await api("state"));
+          applyState(res.state || await api("state"));
         } catch (error) {
           notice(error);
         } finally {
@@ -3753,7 +3762,7 @@
       const data = await api("arena_attack", { opponent: foe.id });
       if (data.refused) {
         toast(at.refused[data.refused] || t.unavailable);
-        if (data.refused !== "self") await arenaPage();
+        if (data.refused !== "self") await shownPage(data.page, "arena", { shown: [] }, arenaShow, arenaPage);
         return;
       }
       if (data.token) { tokens += 1; drawButton(); }
@@ -3764,7 +3773,7 @@
       if (data.coins !== undefined) arenaData.player.coins = data.coins;
       arenaMe();
       await replay(data, foe);
-      await arenaPage();
+      await shownPage(data.page, "arena", { shown: [] }, arenaShow, arenaPage);
     } catch (error) {
       notice(error);
     } finally {
@@ -3868,13 +3877,13 @@
       const data = await api("tower_fight");
       if (data.refused) {
         toast(at.tower.refused[data.refused] || t.unavailable);
-        await towerPage();
+        await shownPage(data.page, "tower", undefined, towerShow, towerPage);
         return;
       }
       if (data.tokens !== undefined) { tokens = data.tokens; drawButton(); }
       if (data.coins !== undefined && arenaData) arenaData.player.coins = data.coins;
       await replay(data, { name: at.tower.floorN(data.fought) });
-      await towerPage();
+      await shownPage(data.page, "tower", undefined, towerShow, towerPage);
     } catch (error) {
       notice(error);
     } finally {
@@ -3979,13 +3988,13 @@
       const data = await api("boss_fight");
       if (data.refused) {
         toast(at.boss.refused[data.refused] || t.unavailable);
-        await bossPage();
+        await shownPage(data.page, "boss", undefined, bossShow, bossPage);
         return;
       }
       if (data.coins !== undefined && arenaData) arenaData.player.coins = data.coins;
       data.record = data.level > (bossData.best_level || 0) || (data.level === bossData.best_level && data.damage > (bossData.best || 0));
       await replay(data, { name: bossData.boss ? bossData.boss.name : "" });
-      await bossPage();
+      await shownPage(data.page, "boss", undefined, bossShow, bossPage);
     } catch (error) {
       notice(error);
     } finally {

@@ -14,7 +14,7 @@ import (
 )
 
 // Taps count up to what a person taps in the time since the last hit, at
-// most three seconds' worth and a few more.
+// most six seconds' worth and a few more.
 func TestStrikeCountsWhatAPersonTaps(t *testing.T) {
 	hero := storage.RaidHero{Sword: 1, Crit: 0, Seed: 12345}
 	for _, tc := range []struct {
@@ -24,7 +24,7 @@ func TestStrikeCountsWhatAPersonTaps(t *testing.T) {
 	}{
 		{3, time.Second, 3},
 		{50, 500 * time.Millisecond, TapsPerSecond/2 + tapBurst},
-		{50, time.Hour, 3*TapsPerSecond + tapBurst},
+		{100, time.Hour, 6*TapsPerSecond + tapBurst},
 		{50, -time.Second, tapBurst},
 		{-5, time.Second, 0},
 	} {

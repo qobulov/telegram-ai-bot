@@ -183,6 +183,8 @@
     pendingDamage = 0;
     try {
       const data = await api({ action: "hit", taps: inflight });
+      // a hit's answer is the state too, so no poll is needed for a while
+      polled = performance.now();
       inflight = 0;
       inflightDamage = 0;
       apply(data);
@@ -903,12 +905,12 @@
     message(t.noSession);
   } else {
     poll();
-    // Taps go to the server every 1.5 s and the state is asked for every
-    // 5 s, as the owners asked on 2026-11-30 when the page's requests used
-    // up Vercel's free month (it was 0.4 s and 2.4 s); the taps show at once
-    // on the page all the same.
-    setInterval(flush, 1500);
-    setInterval(() => { if (performance.now() - polled > 5000) poll(); }, 1000);
+    // Taps go to the server every 3 s and the state is asked for after 10 s
+    // with no answer, a hit's included, as the owners asked on 2026-12-09 to
+    // cut the requests again (it was 1.5 s and 5 s, and 0.4 s and 2.4 s
+    // before 2026-11-30); the taps show at once on the page all the same.
+    setInterval(flush, 3000);
+    setInterval(() => { if (performance.now() - polled > 10000) poll(); }, 1000);
   }
 })();
 

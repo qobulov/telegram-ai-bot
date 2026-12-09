@@ -1,6 +1,7 @@
 package cards
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -441,7 +442,8 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 	case "anime_claim":
 		return h.animeClaim(ctx, opened.User, req.Query)
 	case "inbox":
-		return h.inbox(ctx, opened.User)
+		res, fail := h.inbox(ctx, opened.User)
+		return withPage(res, fail, "salvage", func() (any, failure) { return h.salvageView(ctx, opened.User) })
 	case "poll_vote":
 		return h.pollVote(ctx, opened.User, req.Event, req.Count)
 	case "mail_claim":
@@ -465,17 +467,20 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 		return h.arenaTeam(ctx, opened.User, req.Mode, req.Front, req.Back)
 	case "arena_attack":
 		h.payArenaWeek(ctx)
-		return h.arenaAttack(ctx, opened.User, req.Opponent)
+		res, fail := h.arenaAttack(ctx, opened.User, req.Opponent)
+		return withPage(res, fail, "page", func() (any, failure) { return h.arenaView(ctx, opened.User, nil) })
 	case "tower":
 		return h.towerView(ctx, opened.User)
 	case "tower_fight":
-		return h.towerFight(ctx, opened.User)
+		res, fail := h.towerFight(ctx, opened.User)
+		return withPage(res, fail, "page", func() (any, failure) { return h.towerView(ctx, opened.User) })
 	case "boss":
 		h.payBossWeek(ctx)
 		return h.bossView(ctx, opened.User)
 	case "boss_fight":
 		h.payBossWeek(ctx)
-		return h.bossFight(ctx, opened.User)
+		res, fail := h.bossFight(ctx, opened.User)
+		return withPage(res, fail, "page", func() (any, failure) { return h.bossView(ctx, opened.User) })
 	case "boss_top":
 		h.payBossWeek(ctx)
 		return h.bossTop(ctx, opened.User, req.Query == "total")
@@ -484,7 +489,8 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 	case "salvage":
 		return h.salvageView(ctx, opened.User)
 	case "salvage_do":
-		return h.salvage(ctx, opened.User, req.Rarity)
+		res, fail := h.salvage(ctx, opened.User, req.Rarity)
+		return withPage(res, fail, "state", func() (any, failure) { return h.state(ctx, opened.User) })
 	case "material_box":
 		return h.materialBoxOpen(ctx, opened.User, req.Item)
 	case "quests":
@@ -493,6 +499,32 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 		return h.claimQuest(ctx, opened.User, req.Quest)
 	}
 	return nil, errBadRequest
+}
+
+// withPage adds to an action's answer, under key, the page it changed, so
+// that the mini app need not ask for that page again: one request where
+// there were two (2026-12-09). A page that cannot be read leaves the answer
+// as it was, and the app asks for the page itself.
+func withPage(result any, fail failure, key string, page func() (any, failure)) (any, failure) {
+	if fail != (failure{}) {
+		return result, fail
+	}
+	view, pageFail := page()
+	if pageFail != (failure{}) {
+		return result, fail
+	}
+	raw, err := json.Marshal(result)
+	if err != nil {
+		return result, fail
+	}
+	out := map[string]any{}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	if err := decoder.Decode(&out); err != nil {
+		return result, fail
+	}
+	out[key] = view
+	return out, fail
 }
 
 // cardView is a card as the page shows it; one not held is only its

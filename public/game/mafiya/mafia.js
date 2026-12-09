@@ -62,6 +62,7 @@
 
   // ---------- server ----------
 
+  let answered = 0;
   async function api(action, extra) {
     const response = await fetch("/api/mafia", {
       method: "POST",
@@ -74,6 +75,7 @@
       throw new Error(data.error);
     }
     apply(data);
+    answered = Date.now();
     return data;
   }
 
@@ -551,9 +553,10 @@
     $("progress").classList.toggle("low", share > 0 && left <= 5);
     if (timed && left === 0 && !asked) { asked = true; poll().finally(() => { asked = false; }); }
   }, 250);
-  // every 4 s (it was 2, until the requests used up Vercel's free month);
-  // a phase's end asks at once all the same, above
-  setInterval(poll, 4000);
+  // every 8 s, as the owners asked on 2026-12-09 to cut the requests (it
+  // was 4, and 2 before Vercel's free month ran out); a phase's end asks at
+  // once all the same, above, and a move's answer is the state too
+  setInterval(() => { if (Date.now() - answered >= 8000) poll(); }, 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
 
   // ---------- the night sky ----------
