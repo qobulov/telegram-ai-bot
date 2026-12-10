@@ -38,7 +38,8 @@ type CardOpening struct {
 // opens none and returns a *CardFundsError. The n cards count toward quest.
 func (s *Store) OpenCards(ctx context.Context, userID int64, name string, n int, roll CardRoll, cost int, day CardDay, now time.Time, quest CardQuest) (CardOpening, error) {
 	var open CardOpening
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := s.inTx(ctx, func(tx pgx.Tx) error {
+		open = CardOpening{}
 		player, err := lockCardPlayer(ctx, tx, userID, name)
 		if err != nil {
 			return err

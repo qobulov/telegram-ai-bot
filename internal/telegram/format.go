@@ -129,9 +129,10 @@ func (f *formatter) quote(lines string) {
 	}
 }
 
-// plain writes text outside code blocks and quotes: its bullets and
-// headings first, then its inline marks.
+// plain writes text outside code blocks and quotes: its LaTeX formulas as
+// plain text, its bullets and headings, then its inline marks.
 func (f *formatter) plain(text string) {
+	text = plainMath(text)
 	text = bulletMarks.ReplaceAllString(text, "• ")
 	text = headingMarks.ReplaceAllStringFunc(text, func(line string) string {
 		title := headingMarks.FindStringSubmatch(line)[1]

@@ -102,7 +102,8 @@ func (s *Store) OpenEventCards(ctx context.Context, userID int64, name string, n
 		return EventOpening{}, ErrCardEventOver
 	}
 	var open EventOpening
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := s.inTx(ctx, func(tx pgx.Tx) error {
+		open = EventOpening{}
 		player, err := lockCardPlayer(ctx, tx, userID, name)
 		if err != nil {
 			return err
