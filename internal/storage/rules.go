@@ -18,7 +18,9 @@ const (
 	RuleInstruction = "instruction"
 	// RuleIgnore names a member the bot does not answer in one group.
 	RuleIgnore = "ignore"
-	// RuleAddress is how the bot addresses one owner, everywhere.
+	// RuleAddress was how the bot addressed one owner, everywhere. It is no
+	// longer written: an owner's form of address is the call name on their
+	// users row (migration 0188).
 	RuleAddress = "address"
 	// RuleSwearGuard has the group's swearing warned about, then muted, in
 	// code; its UserName is whom a mute tags, "" for the group's creator.

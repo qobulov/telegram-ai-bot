@@ -96,9 +96,8 @@ const (
 )
 
 // rulesHeader follows chatHeader: the owners' standing rules for a group,
-// its instructions and then the members not to answer, and, when an owner is
-// writing, the form of address they asked for. It is "" when there is none
-// of these. Rules are given with every turn, so the model cannot forget
+// its instructions and then the members not to answer. It is "" when there
+// are none. Rules are given with every turn, so the model cannot forget
 // them as it forgets what scrolled out of the log.
 func (s *Service) rulesHeader(rules []storage.GroupRule, in incoming) string {
 	var parts []string
@@ -106,9 +105,6 @@ func (s *Service) rulesHeader(rules []storage.GroupRule, in incoming) string {
 		if lines := s.ruleLines(rules); len(lines) > 0 {
 			parts = append(parts, rulesOpening+"\n"+strings.Join(lines, "\n")+"]")
 		}
-	}
-	if address := s.addressFor(rules, in); address != "" {
-		parts = append(parts, `[Address the owner who is writing as: "`+inQuotes(address)+`".]`)
 	}
 	return strings.Join(parts, "\n")
 }
@@ -120,20 +116,20 @@ type ProfileBook interface {
 }
 
 // profileLine tells the model how to talk to the person writing: by the
-// name they or an owner asked for in every chat, unless an owner's own form
-// of address wins; "siz", for everyone, is the persona's, even for someone
+// call name on their users row, in every chat, which for an owner is the
+// form of address they asked for; "siz", for everyone, is the persona's, even for someone
 // who swore at the bot, as the owners decided on 2026-11-21. The name says
 // how to call them, not that every reply must: told it as a must, the model
 // opened or ended most replies with it. It is "" when there is nothing to tell.
-func (s *Service) profileLine(ctx context.Context, in incoming, rules []storage.GroupRule) string {
+func (s *Service) profileLine(ctx context.Context, in incoming) string {
 	if in.fromBot {
 		return ""
 	}
 	ctx, cancel := context.WithTimeout(ctx, logTimeout)
 	defer cancel()
 	var lines []string
-	if name := s.callName(ctx, in); name != "" && s.addressFor(rules, in) == "" {
-		lines = append(lines, `[If you use the name of the person writing, in any chat, it is "`+inQuotes(name)+`"; most replies use no name, and never open or end one with it.]`)
+	if name := s.callName(ctx, in); name != "" {
+		lines = append(lines, s.nameLine(name, in))
 	}
 	if place := s.placeOf(ctx, in); place != "" {
 		lines = append(lines, `[The person writing is roughly in "`+inQuotes(place)+`", judged from where they last opened one of the bot's apps or games. When they ask about the weather, the time or anything local without naming a place, answer for this place, passing its town to get_weather. Do not bring it up otherwise. You do not know their IP address or any address of theirs: never give or guess one.]`)
@@ -279,17 +275,14 @@ func (s *Service) punishmentLine(r storage.GroupRule) string {
 		r.ID, who, what, does, r.ExpiresAt.In(s.opts.Location).Format(ruleDayLayout))
 }
 
-// addressFor is how the owner who is writing asked to be addressed, or "".
-func (s *Service) addressFor(rules []storage.GroupRule, in incoming) string {
-	if !s.isOwner(in.msg.From) {
-		return ""
+// nameLine gives the call name of the person writing: an owner's is the
+// form of address they asked for, which may be "sen" (see the agent's
+// senAllowed); anyone else's is the name to use if one is used.
+func (s *Service) nameLine(name string, in incoming) string {
+	if s.isOwner(in.msg.From) {
+		return `[Address the owner who is writing as: "` + inQuotes(name) + `".]`
 	}
-	for _, r := range rules {
-		if r.Kind == storage.RuleAddress && r.UserID == in.userID {
-			return r.Text
-		}
-	}
-	return ""
+	return `[If you use the name of the person writing, in any chat, it is "` + inQuotes(name) + `"; most replies use no name, and never open or end one with it.]`
 }
 
 // rightWords names each admin right the way the header lists it, in the

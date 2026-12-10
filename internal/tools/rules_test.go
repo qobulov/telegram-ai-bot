@@ -13,13 +13,25 @@ import (
 	"telegram-ai-bot/internal/storage"
 )
 
-// fakeRules keeps rules in memory the way the store does: an ignore or an
-// address replaces the one before it for the same person.
+// fakeRules keeps rules in memory the way the store does: an ignore
+// replaces the one before it for the same person. profiles are the call
+// names set_address keeps on users rows.
 type fakeRules struct {
-	mu     sync.Mutex
-	rules  []storage.GroupRule
-	nextID int64
-	setErr error
+	mu       sync.Mutex
+	rules    []storage.GroupRule
+	profiles map[int64]string
+	nextID   int64
+	setErr   error
+}
+
+func (f *fakeRules) SetProfile(_ context.Context, p storage.UserProfile) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.profiles == nil {
+		f.profiles = map[int64]string{}
+	}
+	f.profiles[p.UserID] = p.CallName
+	return nil
 }
 
 func (f *fakeRules) SetGroupRule(_ context.Context, r storage.GroupRule) (int64, error) {
@@ -307,7 +319,9 @@ func TestRulesToolGroupActionsRefusedInPrivate(t *testing.T) {
 	}
 }
 
-func TestSetAddressIsGlobal(t *testing.T) {
+// An owner's form of address is the call name on their users row, the one
+// place a person's name to be called by is kept, and no group rule.
+func TestSetAddressKeepsTheCallName(t *testing.T) {
 	store := &fakeRules{}
 	registry := rulesRegistry(t, store)
 
@@ -315,18 +329,14 @@ func TestSetAddressIsGlobal(t *testing.T) {
 		t.Fatalf("set_address = %+v", env)
 	}
 	env := rules(registry, ownerReplying(groupA, nil), `{"action":"set_address","text":"  aka "}`)
-	if !env.OK || string(env.Result) != `{"address":"aka","id":2,"saved":true}` {
+	if !env.OK || string(env.Result) != `{"call_name":"aka","saved":true}` {
 		t.Fatalf("set_address = %+v %s", env, env.Result)
 	}
-	want := storage.GroupRule{ID: 2, ChatID: 0, Kind: storage.RuleAddress, UserID: userID, Text: "aka", SetBy: userID}
-	if got := store.all(); len(got) != 1 || got[0] != want {
-		t.Errorf("rules = %+v\nwant     [%+v]", got, want)
+	if got := store.profiles[userID]; got != "aka" {
+		t.Errorf("call name = %q, want %q", got, "aka")
 	}
-	// Listed from another group and from a private chat alike.
-	for _, chatID := range []int64{groupB, userID} {
-		if env := rules(registry, ownerReplying(chatID, nil), `{"action":"list"}`); !strings.Contains(string(env.Result), `"aka"`) {
-			t.Errorf("list in %d = %s, want the address", chatID, env.Result)
-		}
+	if got := store.all(); len(got) != 0 {
+		t.Errorf("rules = %+v, want none: the address is no rule", got)
 	}
 }
 
@@ -437,38 +447,8 @@ func TestRulesToolChecksItsArguments(t *testing.T) {
 	}
 }
 
-// An owner's form of address is theirs: another owner neither sees it in
-// list nor removes it by its id.
-func TestRulesToolKeepsAnOwnersAddressTheirs(t *testing.T) {
-	store := &fakeRules{}
-	registry := rulesRegistry(t, store)
-	if env := rules(registry, ownerReplying(groupA, nil), `{"action":"set_address","text":"aka"}`); !env.OK {
-		t.Fatalf("set_address = %+v", env)
-	}
-
-	const otherOwner = int64(9003)
-	other := WithTurn(context.Background(), Caller{UserID: otherOwner, ChatID: groupA, Owner: true, Human: true, UpdateID: 2, MessageID: 31}, &Sink{})
-	for _, c := range []struct{ args, want string }{
-		{`{"action":"list"}`, `{"rules":[]}`},
-		{`{"action":"remove","id":1}`, `{"removed":false}`},
-	} {
-		var env envelope
-		_ = json.Unmarshal([]byte(registry.Execute(other, otherOwner, "group_rules", c.args)), &env)
-		if !env.OK || string(env.Result) != c.want {
-			t.Errorf("another owner's %s = %+v %s, want %s", c.args, env, env.Result, c.want)
-		}
-	}
-	if got := store.all(); len(got) != 1 {
-		t.Fatalf("rules = %+v, want the address kept", got)
-	}
-
-	if env := rules(registry, ownerReplying(userID, nil), `{"action":"remove","id":1}`); string(env.Result) != `{"removed":true}` {
-		t.Errorf("the owner's own remove = %+v %s", env, env.Result)
-	}
-}
-
 // The longest list there can be fits in the tool's result: every
-// instruction a group may have and the form of address, at their longest
+// instruction a group may have, at its longest
 // and in the character JSON spends most on, ids of 19 digits, and more
 // ignores than are listed, with names longer than any member has.
 func TestRulesToolListsTheLongestRules(t *testing.T) {
@@ -490,10 +470,6 @@ func TestRulesToolListsTheLongestRules(t *testing.T) {
 	}
 	registry := rulesRegistry(t, store)
 	owner := ownerReplying(groupA, nil)
-	if env := rules(registry, owner, `{"action":"set_address","text":"`+strings.Repeat("<", maxAddressRunes)+`"}`); !env.OK {
-		t.Fatalf("set_address = %+v", env)
-	}
-
 	raw := registry.Execute(owner, userID, "group_rules", `{"action":"list"}`)
 
 	var env envelope
@@ -508,7 +484,7 @@ func TestRulesToolListsTheLongestRules(t *testing.T) {
 	if err := json.Unmarshal(env.Result, &list); err != nil {
 		t.Fatalf("list result: %v", err)
 	}
-	if want := storage.MaxInstructions + maxIgnoresListed + 1; len(list.Rules) != want {
+	if want := storage.MaxInstructions + maxIgnoresListed; len(list.Rules) != want {
 		t.Fatalf("listed %d rules, want %d", len(list.Rules), want)
 	}
 	if want := "5 older ignores left out; unignore works on them too"; list.Note != want {
@@ -518,9 +494,6 @@ func TestRulesToolListsTheLongestRules(t *testing.T) {
 	first := list.Rules[storage.MaxInstructions]
 	if first.ID != ignoreIDs[5] || first.Member != strings.Repeat("<", maxListedNameRunes)+"…" {
 		t.Errorf("first ignore listed = %+v, want id %d with its name cut", first, ignoreIDs[5])
-	}
-	if last := list.Rules[len(list.Rules)-1]; last.Kind != storage.RuleAddress {
-		t.Errorf("last = %+v, want the address", last)
 	}
 }
 

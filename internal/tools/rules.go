@@ -52,7 +52,7 @@ const (
 	// rulesOutputBytes fits the longest list there can be: every
 	// instruction a group may have, maxIgnoresListed ignores and the
 	// owner's form of address, each at its longest, and the note.
-	rulesOutputBytes = (storage.MaxInstructions*maxInstructionRunes+maxIgnoresListed*(maxListedNameRunes+1)+maxAddressRunes)*maxEncodedRuneBytes +
+	rulesOutputBytes = (storage.MaxInstructions*maxInstructionRunes+maxIgnoresListed*(maxListedNameRunes+1))*maxEncodedRuneBytes +
 		(storage.MaxInstructions+maxIgnoresListed+1)*listEntryBytes + 200
 )
 
@@ -62,6 +62,9 @@ type RuleStore interface {
 	GroupRules(ctx context.Context, chatID int64) ([]storage.GroupRule, error)
 	RemoveGroupRule(ctx context.Context, chatID, id int64) (bool, error)
 	RemoveIgnore(ctx context.Context, chatID, userID int64) (bool, error)
+	// SetProfile keeps an owner's form of address as the call name on their
+	// users row, where my_profile keeps everyone's.
+	SetProfile(ctx context.Context, p storage.UserProfile) error
 }
 
 // RulesOptions configures the group_rules tool.
@@ -127,7 +130,7 @@ func RulesTool(opts RulesOptions) Tool {
 		Description: "Owners only. Standing rules for the group you are in, kept until they expire, even after /mute. " +
 			"add_instruction: save an owner's order meant to last (an idea for a new feature of yours, \"X funksiyasi qo'shish kerak\", is no order: answer it, never save it) (an order to ban or mute for swearing or a nude picture next time is the punishments tool's instead, which is carried out), its words copied exactly from this message or their own message it replies to, never rephrased (text; hours, default 168); about_member true when it is about the member whose message the owner replied to, or whom your replied-to answer answered (\"uni\", \"bu odam\", \"shu odamga\"): the tool records who. " +
 			"ignore: stop answering the member the owner names (member: their first name or @username), or else the member whose message the owner replied to, or, when they replied to your own answer, the member it answered (hours, default 24); admins too, never owners. unignore: answer that member again. " +
-			"set_address: how to address the owner who is asking, in every chat (text). " +
+			"set_address: how to address the owner who is asking, in every chat (text); it is kept as their call name, the one my_profile shows and changes. " +
 			"watch_swearing: from now on, without you, a member's first insult here gets a warning and the next within a day a 1-hour mute, an exclamation aimed at nobody one warning a day and no mute, and a second swear at you within a day a 15-minute mute without warning that tags the group's creator, or the @username in text when the owner names whom to call; an admin, who cannot be muted, gets the warning and then that tag; the creator and owners are left alone. stop_watching_swearing turns it off. " +
 			"guard: turn on a guard run in code, without you (guard): spam (members on the CAS and lols.bot spammer lists banned) and flood (a member sending 25 messages within 10 seconds, 50 within 30, or the same text or sticker 5 times within a minute muted, 10 minutes, then an hour, then a day, their messages deleted) are on in every group by default, switched by the group's admins with /antispam, so guard and unguard only say so; links deletes links to malware and phishing (Google Safe Browsing, URLhaus), images deletes nude pictures (Sightengine, or a model where it cannot judge), whether sent as a photo, sticker, GIF or file, from anyone, admins and owners too; it never blocks stickers or GIFs as such; spam and links leave admins and owners alone; joins sends everyone who asks to join the group a button in private, letting them in when pressed within 10 minutes and declining them otherwise; unguard turns one off. " +
 			"mute: stop writing in the group at all, until unmute. " +
@@ -398,20 +401,19 @@ func meant(botID int64, target *Target) (*Target, error) {
 	return target.Answered, nil
 }
 
-// setAddress saves how the bot addresses the calling owner. It holds in
-// every chat, so it is stored for chat 0.
+// setAddress saves how the bot addresses the calling owner as the call
+// name on their users row, which holds in every chat, as the owners asked
+// (2026-12-10): one place for the name a person is called by.
 func setAddress(ctx context.Context, opts RulesOptions, caller Caller, args rulesArgs) (any, error) {
 	text, err := ruleText(args.Text, maxAddressRunes)
 	if err != nil {
 		return nil, err
 	}
-	id, err := opts.Store.SetGroupRule(ctx, storage.GroupRule{
-		ChatID: 0, Kind: storage.RuleAddress, UserID: caller.UserID, Text: text, SetBy: caller.UserID,
-	})
-	if err != nil {
+	name := strings.Join(strings.Fields(text), " ")
+	if err := opts.Store.SetProfile(ctx, storage.UserProfile{UserID: caller.UserID, CallName: name}); err != nil {
 		return nil, err
 	}
-	return map[string]any{"saved": true, "id": id, "address": text}, nil
+	return map[string]any{"saved": true, "call_name": name}, nil
 }
 
 // watchSwearing turns the group's swear guard on, which the service runs
@@ -669,10 +671,7 @@ func listRules(ctx context.Context, opts RulesOptions, caller Caller) (any, erro
 }
 
 func listEntry(opts RulesOptions, r storage.GroupRule) ruleEntry {
-	entry := ruleEntry{ID: r.ID, Kind: r.Kind, Text: r.Text}
-	if r.Kind != storage.RuleAddress {
-		entry.Member = cutRunes(r.UserName, maxListedNameRunes)
-	}
+	entry := ruleEntry{ID: r.ID, Kind: r.Kind, Text: r.Text, Member: cutRunes(r.UserName, maxListedNameRunes)}
 	if !r.ExpiresAt.IsZero() {
 		entry.Until = r.ExpiresAt.In(opts.Location).Format(ruleTimeLayout)
 	}
@@ -680,16 +679,10 @@ func listEntry(opts RulesOptions, r storage.GroupRule) ruleEntry {
 }
 
 // visibleRules are the rules in force in the caller's chat, and those that
-// hold everywhere, without other owners' forms of address: each owner's is
-// theirs, to see and to remove.
+// hold everywhere. Forms of address are call names on users rows now, not
+// rules.
 func visibleRules(ctx context.Context, opts RulesOptions, caller Caller) ([]storage.GroupRule, error) {
-	rules, err := opts.Store.GroupRules(ctx, caller.ChatID)
-	if err != nil {
-		return nil, err
-	}
-	return slices.DeleteFunc(rules, func(r storage.GroupRule) bool {
-		return r.Kind == storage.RuleAddress && r.UserID != caller.UserID
-	}), nil
+	return opts.Store.GroupRules(ctx, caller.ChatID)
 }
 
 // removeRule deletes a rule the caller may see, by its id.
