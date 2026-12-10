@@ -101,6 +101,14 @@ func (s *Service) sendMediaOnce(in incoming, out *outcome) int64 {
 		gap = 0
 	}
 	if out.gif != "" && (s.opts.GIFs == nil || s.opts.AnimationSender == nil || s.opts.MediaSlots == nil) {
+		if !stickers.IsCategory(out.gif) {
+			// A GIF of a topic has no sticker to become: without GIPHY the
+			// asker is told so, not left with nothing, as "mikasa gif" was
+			// six times when the key was lost in the move to Cloud Run
+			// (2026-12-10).
+			out.gif, out.text = "", textNoGIF.to(in)
+			return s.reply(in, out.text)
+		}
 		out.sticker, out.gif = out.gif, ""
 	}
 	if out.gif != "" {

@@ -199,13 +199,19 @@ func TestGIFOfATopic(t *testing.T) {
 	}{
 		"sent":       {&fakeGIFs{links: []string{"https://g/1.mp4"}}, 1, "<gif pubg>"},
 		"none found": {&fakeGIFs{}, 0, textNoGIF.uz},
+		// Without GIPHY a topic has no sticker to become either.
+		"no GIPHY wired": {nil, 0, textNoGIF.uz},
 		// Asked for, it does not wait out the gap after the last sticker.
 		"right after a sticker": {&fakeGIFs{links: []string{"https://g/1.mp4"}, slotTaken: true}, 1, "<gif pubg>"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := newFixture()
 			st := withStickers(f)
-			f.opts.GIFs, f.opts.AnimationSender, f.opts.MediaSlots = c.gifs, c.gifs, c.gifs
+			if c.gifs != nil {
+				f.opts.GIFs, f.opts.AnimationSender, f.opts.MediaSlots = c.gifs, c.gifs, c.gifs
+			} else {
+				c.gifs = &fakeGIFs{}
+			}
 			f.replier.gif = "pubg"
 			sent := f.run(inGroup(groupMessage("Mira, pubg haqida gif tasha")))
 			if c.want == 0 && (len(sent) != 1 || sent[0].text != textNoGIF.uz) {
