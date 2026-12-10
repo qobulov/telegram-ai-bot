@@ -42,14 +42,38 @@ type lazy struct {
 	mu      sync.Mutex
 	handler http.Handler
 	close   func()
-	// store is the instance's one database pool, opened with the first
-	// build and kept: the saved settings are read from it and every handler
-	// is built on it, so a handler retired after a change of settings
-	// leaves it to the next. version is the settings' the handler was built
-	// with, last asked about at checked.
+	// store is the instance's one database pool (see sharedStore), taken
+	// with the first build and kept: the saved settings are read from it and
+	// every handler is built on it, so a handler retired after a change of
+	// settings leaves it to the next. version is the settings' the handler
+	// was built with, last asked about at checked.
 	store   *storage.Store
 	version string
 	checked time.Time
+}
+
+// shared is the instance's one database pool, which every function builds
+// on. On Netlify or Vercel each function is a process of its own, but bot
+// web serves them all from one, where a pool for each would open several
+// times the connections the database allows (Aiven's free plan: 20).
+var shared struct {
+	sync.Mutex
+	store *storage.Store
+}
+
+// sharedStore opens the instance's pool on first use and returns it after.
+// A failed open is not remembered, so the next request tries again.
+func sharedStore(ctx context.Context, databaseURL string) (*storage.Store, error) {
+	shared.Lock()
+	defer shared.Unlock()
+	if shared.store == nil {
+		store, err := storage.Open(ctx, databaseURL)
+		if err != nil {
+			return nil, err
+		}
+		shared.store = store
+	}
+	return shared.store, nil
 }
 
 // inFlight counts this instance's requests being served; the last one to
@@ -88,7 +112,7 @@ func (l *lazy) ready() (http.Handler, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), setupTimeout)
 	defer cancel()
 	if l.store == nil {
-		store, err := storage.Open(ctx, env.DatabaseURL)
+		store, err := sharedStore(ctx, env.DatabaseURL)
 		if err != nil {
 			return nil, err
 		}
