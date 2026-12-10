@@ -29,7 +29,7 @@ func (s *Service) nameCallAnswer(ctx context.Context, in incoming) (outcome, boo
 	}
 	// the name the member asked to be called by goes into the line, as the
 	// owners asked on 2026-11-25: "Labbay, qirolicham?"
-	callName := strings.TrimSpace(s.callName(ctx, in))
+	callName := strings.TrimSpace(s.callName(ctx, in.userID))
 	lines := nameCallLines
 	if s.isOwner(in.msg.From) && callName == "" {
 		lines = nameCallOwnerLines

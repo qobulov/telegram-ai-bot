@@ -128,9 +128,10 @@ func (s *Service) profileLine(ctx context.Context, in incoming) string {
 	ctx, cancel := context.WithTimeout(ctx, logTimeout)
 	defer cancel()
 	var lines []string
-	if name := s.callName(ctx, in); name != "" {
+	if name := s.callName(ctx, in.userID); name != "" {
 		lines = append(lines, s.nameLine(name, in))
 	}
+	lines = append(lines, s.othersNames(ctx, in)...)
 	if place := s.placeOf(ctx, in); place != "" {
 		lines = append(lines, `[The person writing is roughly in "`+inQuotes(place)+`", judged from where they last opened one of the bot's apps or games. When they ask about the weather, the time or anything local without naming a place, answer for this place, passing its town to get_weather. Do not bring it up otherwise. You do not know their IP address or any address of theirs: never give or guess one.]`)
 	}
@@ -199,16 +200,71 @@ func (s *Service) deviceOf(ctx context.Context, in incoming) string {
 
 // callName is the name the person writing asked to be called, "" when they
 // asked for none or it cannot be read.
-func (s *Service) callName(ctx context.Context, in incoming) string {
+func (s *Service) callName(ctx context.Context, userID int64) string {
 	if s.opts.Profiles == nil {
 		return ""
 	}
-	p, err := s.opts.Profiles.Profile(ctx, in.userID)
+	p, err := s.opts.Profiles.Profile(ctx, userID)
 	if err != nil {
-		s.opts.Logger.Warn("could not read a profile", "user_id", in.userID, "error", err)
+		s.opts.Logger.Warn("could not read a profile", "user_id", userID, "error", err)
 		return ""
 	}
 	return p.CallName
+}
+
+// maxOthersNamed is how many people other than the writer a turn tells the
+// call names of.
+const maxOthersNamed = 3
+
+// othersNames tells the model the call names of the people the message is
+// about: the author of the message it replies to and the members it tags
+// without a @username. Told only the writer's, the model called Yashnar by
+// his Telegram name when an owner, replying to him, asked for a poem for
+// him (2026-12-10).
+func (s *Service) othersNames(ctx context.Context, in incoming) []string {
+	var lines []string
+	for _, user := range s.peopleSpokenOf(in) {
+		name := s.callName(ctx, user.ID)
+		if name == "" {
+			continue
+		}
+		lines = append(lines, `[`+inQuotes(personLabel(user))+` is called "`+inQuotes(name)+`": if you name them, use that.]`)
+	}
+	return lines
+}
+
+// peopleSpokenOf are the people a message is about, the writer, bots and
+// repeats left out, at most maxOthersNamed.
+func (s *Service) peopleSpokenOf(in incoming) []*telegram.User {
+	var candidates []*telegram.User
+	if replied := in.msg.ReplyToMessage; replied != nil {
+		candidates = append(candidates, replied.From)
+	}
+	for _, e := range append(in.msg.Entities, in.msg.CaptionEntities...) {
+		if e.Type == "text_mention" {
+			candidates = append(candidates, e.User)
+		}
+	}
+	var people []*telegram.User
+	for _, user := range candidates {
+		if user == nil || user.IsBot || user.ID == in.userID || len(people) == maxOthersNamed {
+			continue
+		}
+		if !slices.ContainsFunc(people, func(p *telegram.User) bool { return p.ID == user.ID }) {
+			people = append(people, user)
+		}
+	}
+	return people
+}
+
+// personLabel is how a member is shown to the model: their name and
+// @username, as the chat log shows them.
+func personLabel(user *telegram.User) string {
+	label := strings.TrimSpace(user.FirstName)
+	if user.Username != "" {
+		label = strings.TrimSpace(label + " @" + user.Username)
+	}
+	return label
 }
 
 // guardLines tell the model what a guard on in the group does without it.

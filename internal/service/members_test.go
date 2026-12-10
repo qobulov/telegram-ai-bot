@@ -197,6 +197,45 @@ func TestProfileReachesThePersonsTurns(t *testing.T) {
 	}
 }
 
+// The call name of the member a message replies to or tags reaches the
+// turn, so that a poem asked for them calls them by it; the writer's own
+// line stays theirs, and a member with none is not named.
+func TestCallNamesOfThePeopleSpokenOf(t *testing.T) {
+	f := newFixture()
+	f.opts.Profiles = fakeProfileBook{
+		userID: {CallName: "Aziz aka"},
+		4242:   {CallName: "otam"},
+		5151:   {CallName: "Qirolicham"},
+	}
+	msg := groupMessage("Mira, unga she'r ayt")
+	msg.ReplyToMessage = &telegram.Message{MessageID: 1, From: &telegram.User{ID: 4242, FirstName: "Yashnar", Username: "yashnar_6"}, Chat: msg.Chat, Text: "Nmaga chaqrdiz"}
+	msg.Entities = []telegram.MessageEntity{
+		{Type: "text_mention", Offset: 0, Length: 4, User: &telegram.User{ID: 5151, FirstName: "Hilola"}},
+		{Type: "text_mention", Offset: 0, Length: 4, User: &telegram.User{ID: 6161, FirstName: "Ann"}},
+		{Type: "text_mention", Offset: 0, Length: 4, User: &telegram.User{ID: 4242, FirstName: "Yashnar"}},
+	}
+
+	f.run(inGroup(msg))
+
+	calls := f.replier.recorded()
+	if len(calls) != 1 {
+		t.Fatalf("model calls = %d", len(calls))
+	}
+	ctx := calls[0].req.Context
+	for _, want := range []string{
+		`[If you use the name of the person writing, in any chat, it is "Aziz aka"`,
+		`[Yashnar @yashnar_6 is called "otam": if you name them, use that.]`,
+		`[Hilola is called "Qirolicham": if you name them, use that.]`,
+	} {
+		if !strings.Contains(ctx, want) {
+			t.Errorf("context lacks %q:\n%s", want, ctx)
+		}
+	}
+	if strings.Count(ctx, `"otam"`) != 1 || strings.Contains(ctx, "Ann is called") {
+		t.Errorf("context names someone twice or with no call name:\n%s", ctx)
+	}
+}
+
 type fakeExchanges struct{ list []storage.Exchange }
 
 func (f fakeExchanges) ExchangesElsewhere(context.Context, int64, int64, time.Time, int) ([]storage.Exchange, error) {
