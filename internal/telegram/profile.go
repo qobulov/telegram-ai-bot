@@ -3,7 +3,9 @@ package telegram
 import (
 	"bytes"
 	"context"
+	"errors"
 	"mime/multipart"
+	"strings"
 )
 
 // Limits Telegram sets on the bot's own profile, in characters.
@@ -118,7 +120,19 @@ func (c *Client) ProfilePhoto(ctx context.Context, userID, maxBytes int64) (data
 // their name. ok is false when they have none, or hide it from the bot.
 func (c *Client) Avatar(ctx context.Context, userID, maxBytes int64) (data []byte, ok bool, err error) {
 	data, _, ok, err = c.profilePhoto(ctx, userID, avatarSide, maxBytes)
+	if isUserNotFound(err) {
+		return nil, false, nil
+	}
 	return data, ok, err
+}
+
+// isUserNotFound reports Telegram not knowing a user, as for an account
+// deleted or never seen by the bot: they have no photo to show, which the
+// pages draw as their initial, not a failure (the owners' logs showed a
+// 502 for each, 2026-12-10).
+func isUserNotFound(err error) bool {
+	var apiErr *APIError
+	return errors.As(err, &apiErr) && apiErr.Code == 400 && strings.Contains(strings.ToLower(apiErr.Description), "user not found")
 }
 
 // profilePhoto downloads a user's current profile photo in the size nearest

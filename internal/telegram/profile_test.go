@@ -62,6 +62,21 @@ func TestSetBotPhotoUploadsAStaticPhoto(t *testing.T) {
 	}
 }
 
+// A user Telegram does not know has no avatar, not a failed one.
+func TestAvatarOfAnUnknownUserIsNone(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = io.WriteString(w, `{"ok":false,"error_code":400,"description":"Bad Request: user not found"}`)
+	}))
+	defer server.Close()
+	client := NewClient(Options{Token: testToken, BaseURL: server.URL})
+
+	data, ok, err := client.Avatar(context.Background(), 777, 1<<20)
+	if err != nil || ok || data != nil {
+		t.Errorf("avatar = %q, %v, %v; want none", data, ok, err)
+	}
+}
+
 // The profile photo is downloaded in the size nearest 640 pixels.
 func TestProfilePhotoTakesTheSizeNear640(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

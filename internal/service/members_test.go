@@ -188,7 +188,7 @@ func TestProfileReachesThePersonsTurns(t *testing.T) {
 	if len(calls) != 2 {
 		t.Fatalf("model calls = %d", len(calls))
 	}
-	want := `[If you use the name of the person writing, in any chat, it is "Aziz aka"; most replies use no name, and never open or end one with it.]`
+	want := `[If you use the name of the person writing, in any chat, it is "Aziz aka", never their Telegram name; most replies use no name, and never open or end one with it.]`
 	if !strings.Contains(calls[0].req.Context, want) {
 		t.Errorf("context = %q, want %q", calls[0].req.Context, want)
 	}
@@ -224,8 +224,8 @@ func TestCallNamesOfThePeopleSpokenOf(t *testing.T) {
 	ctx := calls[0].req.Context
 	for _, want := range []string{
 		`[If you use the name of the person writing, in any chat, it is "Aziz aka"`,
-		`[Yashnar @yashnar_6 is called "otam": if you name them, use that.]`,
-		`[Hilola is called "Qirolicham": if you name them, use that.]`,
+		`[Yashnar @yashnar_6 is called "otam": if you name them, use that, never their Telegram name.]`,
+		`[Hilola is called "Qirolicham": if you name them, use that, never their Telegram name.]`,
 	} {
 		if !strings.Contains(ctx, want) {
 			t.Errorf("context lacks %q:\n%s", want, ctx)
@@ -233,6 +233,26 @@ func TestCallNamesOfThePeopleSpokenOf(t *testing.T) {
 	}
 	if strings.Count(ctx, `"otam"`) != 1 || strings.Contains(ctx, "Ann is called") {
 		t.Errorf("context names someone twice or with no call name:\n%s", ctx)
+	}
+}
+
+// Asked "why otam?" in a reply to its own answer, the model is told whom that
+// answer was to and their call name, so that it does not make one up.
+func TestCallNameOfWhomTheBotsAnswerWasTo(t *testing.T) {
+	f := newFixture()
+	f.opts.Profiles = fakeProfileBook{4242: {CallName: "otam"}}
+	f.opts.Answers = &fakeAnswers{authors: map[int64]storage.Author{29: {ID: 4242, Name: "Yashnar @yashnar_6", MessageID: 28}}}
+	msg := replyingTo(groupMessage("Нме отам?"), botID, "Ha, otam, nima bo'ldi?")
+
+	f.run(inGroup(msg))
+
+	calls := f.replier.recorded()
+	if len(calls) != 1 {
+		t.Fatalf("model calls = %d", len(calls))
+	}
+	want := `[Yashnar @yashnar_6 is called "otam": if you name them, use that, never their Telegram name.]`
+	if !strings.Contains(calls[0].req.Context, want) {
+		t.Errorf("context lacks %q:\n%s", want, calls[0].req.Context)
 	}
 }
 

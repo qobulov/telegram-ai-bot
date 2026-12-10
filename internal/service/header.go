@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -217,44 +218,72 @@ func (s *Service) callName(ctx context.Context, userID int64) string {
 const maxOthersNamed = 3
 
 // othersNames tells the model the call names of the people the message is
-// about: the author of the message it replies to and the members it tags
+// about: the author of the message it replies to (or, for a reply to the
+// bot's own answer, whom that answer was to) and the members it tags
 // without a @username. Told only the writer's, the model called Yashnar by
 // his Telegram name when an owner, replying to him, asked for a poem for
-// him (2026-12-10).
+// him, and asked "why otam?" about its answer to him it made up a meaning
+// (2026-12-10).
 func (s *Service) othersNames(ctx context.Context, in incoming) []string {
 	var lines []string
-	for _, user := range s.peopleSpokenOf(in) {
-		name := s.callName(ctx, user.ID)
+	for _, p := range s.peopleSpokenOf(ctx, in) {
+		name := s.callName(ctx, p.id)
 		if name == "" {
 			continue
 		}
-		lines = append(lines, `[`+inQuotes(personLabel(user))+` is called "`+inQuotes(name)+`": if you name them, use that.]`)
+		lines = append(lines, `[`+inQuotes(p.label)+` is called "`+inQuotes(name)+`": if you name them, use that, never their Telegram name.]`)
 	}
 	return lines
 }
 
+// spokenOf is a person a message is about, and how the model sees them.
+type spokenOf struct {
+	id    int64
+	label string
+}
+
 // peopleSpokenOf are the people a message is about, the writer, bots and
 // repeats left out, at most maxOthersNamed.
-func (s *Service) peopleSpokenOf(in incoming) []*telegram.User {
-	var candidates []*telegram.User
-	if replied := in.msg.ReplyToMessage; replied != nil {
-		candidates = append(candidates, replied.From)
+func (s *Service) peopleSpokenOf(ctx context.Context, in incoming) []spokenOf {
+	var candidates []spokenOf
+	if replied := in.msg.ReplyToMessage; replied != nil && replied.From != nil {
+		if replied.From.IsBot {
+			candidates = append(candidates, s.answeredBy(ctx, in, replied.MessageID)...)
+		} else {
+			candidates = append(candidates, spokenOf{replied.From.ID, personLabel(replied.From)})
+		}
 	}
 	for _, e := range append(in.msg.Entities, in.msg.CaptionEntities...) {
-		if e.Type == "text_mention" {
-			candidates = append(candidates, e.User)
+		if e.Type == "text_mention" && e.User != nil && !e.User.IsBot {
+			candidates = append(candidates, spokenOf{e.User.ID, personLabel(e.User)})
 		}
 	}
-	var people []*telegram.User
-	for _, user := range candidates {
-		if user == nil || user.IsBot || user.ID == in.userID || len(people) == maxOthersNamed {
+	var people []spokenOf
+	for _, p := range candidates {
+		if p.id == 0 || p.id == in.userID || len(people) == maxOthersNamed {
 			continue
 		}
-		if !slices.ContainsFunc(people, func(p *telegram.User) bool { return p.ID == user.ID }) {
-			people = append(people, user)
+		if !slices.ContainsFunc(people, func(q spokenOf) bool { return q.id == p.id }) {
+			people = append(people, p)
 		}
 	}
 	return people
+}
+
+// answeredBy is the person the bot's message botMessageID answered in the
+// group, none when it is not known.
+func (s *Service) answeredBy(ctx context.Context, in incoming, botMessageID int64) []spokenOf {
+	if !in.group || s.opts.Answers == nil {
+		return nil
+	}
+	author, err := s.opts.Answers.AnsweredAuthor(ctx, in.scope.ChatID, botMessageID)
+	if err != nil {
+		if !errors.Is(err, storage.ErrUnknownAuthor) {
+			s.opts.Logger.Warn("could not find whom an answer was to", "chat_id", in.scope.ChatID, "error", err)
+		}
+		return nil
+	}
+	return []spokenOf{{author.ID, author.Name}}
 }
 
 // personLabel is how a member is shown to the model: their name and
@@ -338,7 +367,7 @@ func (s *Service) nameLine(name string, in incoming) string {
 	if s.isOwner(in.msg.From) {
 		return `[Address the owner who is writing as: "` + inQuotes(name) + `".]`
 	}
-	return `[If you use the name of the person writing, in any chat, it is "` + inQuotes(name) + `"; most replies use no name, and never open or end one with it.]`
+	return `[If you use the name of the person writing, in any chat, it is "` + inQuotes(name) + `", never their Telegram name; most replies use no name, and never open or end one with it.]`
 }
 
 // rightWords names each admin right the way the header lists it, in the

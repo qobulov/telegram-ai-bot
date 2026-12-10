@@ -3253,8 +3253,9 @@ func TestOwnersReplyToTheBotsAnswerNamesWhomItAnswered(t *testing.T) {
 	if target := calls[0].caller.Target; target == nil || target.UserID != botID || target.Answered == nil || !reflect.DeepEqual(*target.Answered, want) {
 		t.Errorf("owner's target = %+v, want the bot's message answering %+v", target, want)
 	}
-	// Only owners give such orders; nobody else's turn asks.
-	if target := calls[1].caller.Target; target == nil || target.Answered != nil || len(answers.asked) != 1 {
+	// Only owners give such orders; nobody else's turn is given whom the
+	// answer was to as a target (it is still looked up for call names).
+	if target := calls[1].caller.Target; target == nil || target.Answered != nil || len(answers.asked) == 0 {
 		t.Errorf("member's target = %+v, lookups = %v; want none", target, answers.asked)
 	}
 }
