@@ -734,3 +734,11 @@ func TestRulesToolTurnsTheJoinsGuardOnAndOff(t *testing.T) {
 		t.Errorf("unguard joins = %+v, rules %+v", env, store.all())
 	}
 }
+
+// An order to punish later deeds is not saved: Maria acts only when asked.
+func TestRulesToolRefusesPunishLaterOrders(t *testing.T) {
+	desc := RulesTool(RulesOptions{}).Description
+	if !strings.Contains(desc, "bidirlasa mut qil") || !strings.Contains(desc, "save nothing") {
+		t.Errorf("the rules tool lets an order to punish later deeds be saved: %q", desc)
+	}
+}
