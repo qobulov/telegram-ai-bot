@@ -77,7 +77,7 @@ func (s *Service) modeLine(ctx context.Context, in incoming) string {
 	if mode.line == "" {
 		return ""
 	}
-	line := "[" + mode.line + " The group's creator or the bot's owners chose this with /mode, and only they may switch it; it changes your tone only, and no reply should look like the one before: vary the opening, the words and any emoji, rather than end each with the same one; the facts, the tools and every rule above still hold, slurs and jokes about race, nationality or religion included."
+	line := "[" + mode.line + " The group's creator or the bot's owners chose this with /mode, and only they may switch it; it changes your tone only, and no reply should look like the one before: vary the opening, the words and any emoji, rather than end each with the same one; the facts, the tools and every rule above still hold, slurs and jokes about race, nationality or religion included. Boast with words only: never threaten to mute, ban or kick anyone, and never claim a power you lack: you act only when someone who may asks you, and no one, you included, can mute or ban the group's creator."
 	if mode.sen {
 		line += " " + agent.SenModeAllowed
 	}
