@@ -737,7 +737,7 @@ func TestModerateOwnMessageDeleteAllowedMuteRefused(t *testing.T) {
 	expectRefusal(t, env.moderate(asking(102, botMessage()), `{"action":"mute"}`), "forbidden", "that message of mine is not about a member")
 
 	// The person asking may have their own message deleted or pinned, but
-	// may not mute or ban themselves.
+	// replying to it does not mute or ban them (only their word self does).
 	own := &Target{MessageID: 27, UserID: userID, Name: "Ali"}
 	for i, action := range []string{"delete", "pin", "unpin"} {
 		if said := env.act(t, asking(int64(110+i), own), `{"action":"`+action+`"}`); !strings.HasPrefix(said, "Bajarildi:") {
@@ -1464,4 +1464,34 @@ func TestModerateDemotesItsOwnAdminFirst(t *testing.T) {
 	if calls := env.telegram.made(); len(calls) != 2 {
 		t.Errorf("calls = %q", calls)
 	}
+}
+
+// Any member may have themselves muted, banned, kicked or limited, with no
+// right, by saying so; never unmuted,
+// unbanned or promoted, and the creator is kept off as ever.
+func TestModerateLetsAMemberLimitThemselves(t *testing.T) {
+	env := newModerationEnv(t)
+	env.chat.set(userID, telegram.ChatMember{Status: "member", User: &telegram.User{ID: userID, FirstName: "Ali"}})
+
+	if said := env.act(t, asking(100, nil), `{"action":"mute","self":true,"minutes":5}`); !strings.HasPrefix(said, "Bajarildi:") {
+		t.Fatalf("a member's own mute said %q", said)
+	}
+	if said := env.act(t, asking(101, nil), `{"action":"no_stickers","self":true}`); !strings.HasPrefix(said, "Bajarildi:") {
+		t.Errorf("one's own no_stickers said %q", said)
+	}
+	// Replying to one's own message without saying so is no such word.
+	own := &Target{MessageID: 27, UserID: userID, Name: "Ali"}
+	expectRefusal(t, env.moderate(asking(102, own), `{"action":"mute"}`), "forbidden", "only admins of this group")
+	for i, args := range []string{`{"action":"unmute","self":true}`, `{"action":"promote","self":true}`, `{"action":"allow_stickers","self":true}`} {
+		expectRefusal(t, env.moderate(asking(int64(110+i), nil), args), "forbidden", "I can't do that to")
+	}
+	calls := env.telegram.made()
+	if len(calls) != 2 || !strings.HasPrefix(calls[0], "restrictChatMember -100111 ") || !strings.HasPrefix(calls[1], "restrictChatMember -100111 ") {
+		t.Errorf("calls = %q, want two restrictions of the asker", calls)
+	}
+
+	creator := newModerationEnv(t)
+	creator.chat.set(userID, telegram.ChatMember{Status: "creator"})
+	expectRefusal(t, creator.moderate(asking(120, nil), `{"action":"mute","self":true}`), "forbidden", "that member is the group's creator")
+	creator.nothingActed(t)
 }

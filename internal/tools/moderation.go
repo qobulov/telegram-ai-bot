@@ -347,6 +347,8 @@ type moderationArgs struct {
 	Force bool `json:"force"`
 	// Member is who the asker named, without a reply or a tag.
 	Member string `json:"member"`
+	// Self is the asker acting on themselves.
+	Self bool `json:"self"`
 	// MemberLimit, JoinRequest and Link are an invite link's: see
 	// inviteRequest.
 	MemberLimit *int   `json:"member_limit"`
@@ -382,7 +384,7 @@ func NewModeration(opts ModerationOptions) *Moderation {
 func (m *Moderation) Tool() Tool {
 	return Tool{
 		Name:        "moderate",
-		Description: "Do what someone in a group asks to the message they replied to. It checks who may ask: admins with the right, moderators whose rank opens the action (no Telegram adminship needed) and your owners, and refuses anyone else with the reason, so call it for a ranked moderator too and never refuse them yourself. delete; mute (minutes; a ban for a while, \"1 daqiqaga ban ber\", is a mute with minutes) or unmute, ban or unban, kick (may join again): its author; pin or unpin. no_stickers or allow_stickers: its author's stickers and GIFs, which Telegram forbids together (use it, not ban or ignore, to block someone's stickers); no_photos or allow_photos: their photos; their other limits stay. promote its author to admin (text: their title, Moderator by default; your own delete, mute and pin rights at most) or demote them; admin_title (text, 16 characters at most) for an admin you made; mute, ban, kick, no_stickers or no_photos on an admin you made demotes them first, when the asker may add admins; member_tag (text, 16 characters at most, no emoji, empty takes it off) by a regular member's name. warn (the third warning mutes for a day and starts the count again; use it, not mute, when asked to warn: \"varn ber\", \"предупреждение\") or unwarn. purge (minutes): delete all its author wrote here lately, as far as your log has it, when asked to clear out someone's messages; it cannot be undone. amnesty: unban everyone you banned here. A message posted for a channel can only be deleted, pinned, or banned or unbanned, which bans the channel. The group itself, with no reply or tag: set_title, set_description (empty removes it), set_photo (the photo in their message), delete_photo, set_sticker_set (the pack of the sticker replied to, for every member) or delete_sticker_set, unpin_all, and lock or unlock (kind) one kind of message for everyone, its other permissions kept (to block stickers or photos for all it is lock, never a guard). invite_link: a new link (text names it, minutes ends it; member_limit or join_request, never both); revoke_link and edit_link act on link, or on your latest one here. undo: put back the last thing you did here with this tool (a deleted message never comes back); force only when, told it was changed by hand since, they still want it back. Without such a reply, or replying to their own message, it acts on the member they tagged with @; one named without a tag (\"Azamatni mute qil\") is member: never ask them to tag or reply instead. A member acted on lately is found by name even after they left, and a reply to your own notice (\"X bloklandi\") acts on the member it is about. Act at once, with no question, when the person asks; say it is done only when it reports done. When it refuses or fails, its error line, word for word, is your whole reply: never give a reason of your own, never say it was done.",
+		Description: "Do what someone in a group asks to the message they replied to. It checks who may ask: admins with the right, moderators whose rank opens the action (no Telegram adminship needed) and your owners, and refuses anyone else with the reason, so call it for a ranked moderator too and never refuse them yourself. delete; mute (minutes; a ban for a while, \"1 daqiqaga ban ber\", is a mute with minutes) or unmute, ban or unban, kick (may join again): its author; pin or unpin. no_stickers or allow_stickers: its author's stickers and GIFs, which Telegram forbids together (use it, not ban or ignore, to block someone's stickers); no_photos or allow_photos: their photos; their other limits stay. promote its author to admin (text: their title, Moderator by default; your own delete, mute and pin rights at most) or demote them; admin_title (text, 16 characters at most) for an admin you made; mute, ban, kick, no_stickers or no_photos on an admin you made demotes them first, when the asker may add admins; member_tag (text, 16 characters at most, no emoji, empty takes it off) by a regular member's name. warn (the third warning mutes for a day and starts the count again; use it, not mute, when asked to warn: \"varn ber\", \"предупреждение\") or unwarn. purge (minutes): delete all its author wrote here lately, as far as your log has it, when asked to clear out someone's messages; it cannot be undone. amnesty: unban everyone you banned here. A message posted for a channel can only be deleted, pinned, or banned or unbanned, which bans the channel. The group itself, with no reply or tag: set_title, set_description (empty removes it), set_photo (the photo in their message), delete_photo, set_sticker_set (the pack of the sticker replied to, for every member) or delete_sticker_set, unpin_all, and lock or unlock (kind) one kind of message for everyone, its other permissions kept (to block stickers or photos for all it is lock, never a guard). invite_link: a new link (text names it, minutes ends it; member_limit or join_request, never both); revoke_link and edit_link act on link, or on your latest one here. undo: put back the last thing you did here with this tool (a deleted message never comes back); force only when, told it was changed by hand since, they still want it back. Without such a reply, or replying to their own message, it acts on the member they tagged with @; one named without a tag (\"Azamatni mute qil\") is member: never ask them to tag or reply instead. A member acted on lately is found by name even after they left, and a reply to your own notice (\"X bloklandi\") acts on the member it is about. Anyone may ask to be muted, banned, kicked, warned, purged or limited themselves (self), with no right: call it, never refuse that yourself; lifting their own limits or promoting themselves stays refused. Act at once, with no question, when the person asks; say it is done only when it reports done. When it refuses or fails, its error line, word for word, is your whole reply: never give a reason of your own, never say it was done.",
 		Schema: json.RawMessage(`{
 			"type": "object",
 			"properties": {
@@ -393,6 +395,7 @@ func (m *Moderation) Tool() Tool {
 				"kind": {"type": "string", "enum": ["messages", "photos", "videos", "stickers", "voice", "files", "music", "polls", "link_previews"], "description": "For lock and unlock: stickers covers GIFs too, voice covers round videos."},
 				"reason": {"type": "string", "description": "Optional: why, in a few words."},
 				"member": {"type": "string", "description": "A member named without a reply or tag: their first name or @username, as written or as group_members lists it."},
+				"self": {"type": "boolean", "description": "The person asking acts on themselves (\"meni mute qil\", \"mute me\", \"мени бан қил\"): mute, ban, kick, warn, purge, no_stickers or no_photos. Anyone may ask it for themselves."},
 				"member_limit": {"type": "integer", "description": "For invite_link and edit_link: how many may join through it, 1 to 99999; 0 removes it."},
 				"join_request": {"type": "boolean", "description": "For invite_link and edit_link: each joiner is approved by the admins."},
 				"link": {"type": "string", "description": "For revoke_link and edit_link: the link, as written; omit for your latest here."}
@@ -422,6 +425,8 @@ type order struct {
 	picture []byte
 	// invite is what an invite link action asks for besides its name.
 	invite inviteRequest
+	// self is the asker's own word that they mean themselves.
+	self bool
 	// demoteFirst takes the target's adminship away before a mute, ban,
 	// kick or limit: an admin the bot made, when the asker may demote.
 	demoteFirst bool
@@ -456,11 +461,12 @@ func (m *Moderation) runOrder(ctx context.Context, raw json.RawMessage) (any, er
 	if args.Action == actionUndo {
 		return m.undo(ctx, caller, args.Force)
 	}
-	target, err := m.targetOf(ctx, caller, args.Action, args.Member)
+	target, err := m.targetOf(ctx, caller, args.Action, args.Member, args.Self)
 	if err != nil {
 		return nil, err
 	}
 	o := m.newOrder(caller, args.Action, target, args.Minutes, args.Reason)
+	o.self = args.Self
 	if err := o.setGroupArgs(args, caller.Picture); err != nil {
 		return nil, err
 	}
@@ -597,9 +603,15 @@ func notCarriedOut(err error) error {
 // they named in words, once Telegram confirms that account. Anything less
 // certain acts on nobody: the person is asked to reply to the member's
 // message instead.
-func (m *Moderation) targetOf(ctx context.Context, caller Caller, action, member string) (Target, error) {
+func (m *Moderation) targetOf(ctx context.Context, caller Caller, action, member string, self bool) (Target, error) {
 	if groupWide(action) {
 		return Target{}, nil
+	}
+	if self {
+		if !selfRestricting(action) {
+			return Target{}, &DeniedError{Message: immune}
+		}
+		return Target{UserID: caller.UserID, Name: caller.Name, Owner: caller.Owner}, nil
 	}
 	replied := caller.Target
 	ownReply := replied != nil && replied.UserID == caller.UserID
@@ -927,9 +939,12 @@ func clampMinutes(minutes, byDefault, most int) int {
 // answer, the answer is no.
 func (m *Moderation) check(ctx context.Context, o *order) error {
 	right := neededRight[o.action]
-	rank, err := m.checkAsker(ctx, o.caller, o.action, right)
-	if err != nil {
-		return err
+	rank := 0
+	if !restrictsSelf(*o) {
+		var err error
+		if rank, err = m.checkAsker(ctx, o.caller, o.action, right); err != nil {
+			return err
+		}
 	}
 	if err := m.checkBot(ctx, o.caller.ChatID, right); err != nil {
 		return err
@@ -985,8 +1000,9 @@ func (m *Moderation) checkBot(ctx context.Context, chatID int64, right string) e
 
 // checkTarget keeps the bot off those it must not act on: Telegram's own
 // accounts, the bot's owners known by ID and the group's admins. The bot and the person
-// asking may have their own messages deleted, pinned or unpinned, but never
-// mute or ban themselves.
+// asking may have their own messages deleted, pinned or unpinned, and the
+// person asking may limit themselves (restrictsSelf), but never lift a
+// limit of their own.
 //
 // A channel's post is the channel's, not the account Telegram posts it as:
 // it may be deleted or pinned, and the channel banned, but no member's
@@ -1005,10 +1021,11 @@ func (m *Moderation) checkTarget(ctx context.Context, o order) error {
 	// themselves admin.
 	selfTitle := userID == o.caller.UserID && (o.action == actionAdminTitle || o.action == actionMemberTag ||
 		(o.action == actionPromote && o.caller.Owner))
-	if userID == m.opts.BotID || (userID == o.caller.UserID && !selfTitle) {
+	restrictSelf := restrictsSelf(o)
+	if userID == m.opts.BotID || (userID == o.caller.UserID && !selfTitle && !restrictSelf) {
 		return ownMessageOnly(o.action)
 	}
-	if isTelegramAccount(userID) || (o.target.Owner && m.opts.OwnersByID && !selfTitle) {
+	if isTelegramAccount(userID) || (o.target.Owner && m.opts.OwnersByID && !selfTitle && !restrictSelf) {
 		return &DeniedError{Message: immune}
 	}
 	member, err := m.opts.Members.GetChatMember(ctx, o.caller.ChatID, userID)
@@ -1038,6 +1055,24 @@ func (m *Moderation) checkTarget(ctx context.Context, o order) error {
 		return &DeniedError{Message: targetIsAdmin}
 	}
 	return nil
+}
+
+// selfRestricting reports an action a member may ask on themselves, without
+// any right, as the owners asked on 2026-12-11: every limit but lifting
+// one, and nothing that raises them.
+func selfRestricting(action string) bool {
+	switch action {
+	case actionMute, actionBan, actionKick, actionWarn, actionPurge, actionNoStickers, actionNoPhotos:
+		return true
+	}
+	return false
+}
+
+// restrictsSelf reports o as a member limiting themselves, by their own
+// word (self): replying to their own message they more likely forgot to tag
+// someone.
+func restrictsSelf(o order) bool {
+	return o.self && o.target.UserID != 0 && o.target.UserID == o.caller.UserID && o.target.ChannelID == 0 && selfRestricting(o.action)
 }
 
 // errOwnAdmin is an admin the bot made, met by an action that restricts

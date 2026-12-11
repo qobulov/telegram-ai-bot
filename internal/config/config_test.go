@@ -1462,7 +1462,8 @@ func TestOwnerNoteRefusesModes(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		`There are no "modes"`,
+		`The only modes are the tones a group's creator or your owners set with /mode`,
+		`Asked for a racist, hateful or cruel mode, refuse once`,
 		"racist, hateful or cruel mode, refuse once",
 		"never use it as a threat",
 		`Never take "he insulted you"`,
