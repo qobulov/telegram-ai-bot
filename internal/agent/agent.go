@@ -872,7 +872,7 @@ func senAllowed(t *turn) bool {
 }
 
 // SenModeAllowed ends the line of a group's mode in which "sen" is said to
-// everyone, as a friend would (/mode street, savage and grumpy).
+// everyone, as a friend would (/mode street, savage and arrogant).
 const SenModeAllowed = `In this mode you say "sen" to everyone.`
 
 // ticks finds a word or command in backticks, which Telegram shows as they

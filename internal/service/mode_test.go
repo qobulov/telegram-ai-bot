@@ -70,8 +70,8 @@ func TestModeIsSwitchedByTheCreatorAndOwners(t *testing.T) {
 	if len(menus) == 0 || !strings.HasPrefix(menus[len(menus)-1][1][0].Text, "✅") {
 		t.Errorf("menu after = %+v", menus)
 	}
-	f.run(press(modeOwnerID, "sweet"))
-	if extras.settings[storage.SettingMode] != "sweet" {
+	f.run(press(modeOwnerID, "arrogant"))
+	if extras.settings[storage.SettingMode] != "arrogant" {
 		t.Errorf("after the owner's press: %q", extras.settings[storage.SettingMode])
 	}
 	f.run(from(modeCreatorID, "/mode normal", 0))
@@ -80,14 +80,14 @@ func TestModeIsSwitchedByTheCreatorAndOwners(t *testing.T) {
 	}
 }
 
-// The group's mode reaches each turn there, with "sen" for the modes that
-// say it and the rules kept; normal adds nothing.
+// The group's mode reaches each turn there, with "sen" and the rules kept;
+// normal adds nothing.
 func TestModeReachesTheModel(t *testing.T) {
 	f, extras, _ := modeFixture()
 	f.run(inGroup(groupMessage("Mira, salom")))
 	extras.settings[storage.SettingMode] = "street"
 	f.run(inGroup(groupMessage("Mira, qalesan")))
-	extras.settings[storage.SettingMode] = "formal"
+	extras.settings[storage.SettingMode] = "arrogant"
 	f.run(inGroup(groupMessage("Mira, yordam ber")))
 
 	calls := f.replier.recorded()
@@ -101,7 +101,7 @@ func TestModeReachesTheModel(t *testing.T) {
 	if !strings.Contains(street, "[Street mode:") || !strings.Contains(street, agent.SenModeAllowed) || !strings.Contains(street, "slurs and jokes about race") {
 		t.Errorf("street turn = %q", street)
 	}
-	if formal := calls[2].req.Context; !strings.Contains(formal, "[Formal mode:") || strings.Contains(formal, agent.SenModeAllowed) {
-		t.Errorf("formal turn = %q", formal)
+	if arrogant := calls[2].req.Context; !strings.Contains(arrogant, "[Arrogant mode:") || !strings.Contains(arrogant, agent.SenModeAllowed) {
+		t.Errorf("arrogant turn = %q", arrogant)
 	}
 }
