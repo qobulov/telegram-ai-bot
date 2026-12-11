@@ -56,28 +56,47 @@ func isModeKey(key string) bool {
 // groupMode is the group's mode; normal when none was chosen or it cannot
 // be read.
 func (s *Service) groupMode(ctx context.Context, chatID int64) botMode {
+	return modeByKey(s.modeKey(ctx, chatID))
+}
+
+// modeKey is the mode the group's creator or owners last chose, "" when
+// none was chosen or it cannot be read.
+func (s *Service) modeKey(ctx context.Context, chatID int64) string {
 	if s.opts.Extras == nil {
-		return botModes[0]
+		return ""
 	}
 	key, err := s.opts.Extras.GroupSetting(ctx, chatID, storage.SettingMode)
 	if err != nil {
 		s.opts.Logger.Warn("could not read a group's mode", "chat_id", chatID, "error", err)
-		return botModes[0]
+		return ""
 	}
-	return modeByKey(key)
+	return key
 }
 
-// modeLine tells the model the group's mode, "" in a private chat or in
-// normal mode.
+// normalAgain is the line of a group switched back to normal: without it
+// the model went on in the tone of its earlier replies, as on 2026-12-11,
+// when arrogant Maria stayed arrogant for minutes after the switch.
+const normalAgain = "[Normal mode: the group's creator or the bot's owners switched the earlier tone off with /mode. Talk in your own usual way now, warm and friendly, and do not carry on the tone of your earlier replies in this chat: they were another mode.]"
+
+// otherModeBefore tells a mode's model that earlier replies in another
+// tone are not its own to follow.
+const otherModeBefore = "Earlier replies here in another tone were another mode: talk this way now."
+
+// modeLine tells the model the group's mode: "" in a private chat or in a
+// group that never left normal, normalAgain in one switched back to it.
 func (s *Service) modeLine(ctx context.Context, in incoming) string {
 	if !in.group {
 		return ""
 	}
-	mode := s.groupMode(ctx, in.scope.ChatID)
+	key := s.modeKey(ctx, in.scope.ChatID)
+	mode := modeByKey(key)
 	if mode.line == "" {
-		return ""
+		if key == "" {
+			return ""
+		}
+		return normalAgain
 	}
-	line := "[" + mode.line + " The group's creator or the bot's owners chose this with /mode, and only they may switch it; it changes your tone only, and no reply should look like the one before: vary the opening, the words and any emoji, rather than end each with the same one; the facts, the tools and every rule above still hold, slurs and jokes about race, nationality or religion included. Boast with words only: never threaten or offer to mute, ban or kick anyone, not even as a joke after doing it to someone (\"sengayam kerakmi?\", \"сенга ҳам таътил керакми?\"), and never claim a power you lack: you act only when someone who may asks you, and no one, you included, can mute or ban the group's creator."
+	line := "[" + mode.line + " " + otherModeBefore + " The group's creator or the bot's owners chose this with /mode, and only they may switch it; it changes your tone only, and no reply should look like the one before: vary the opening, the words and any emoji, rather than end each with the same one; the facts, the tools and every rule above still hold, slurs and jokes about race, nationality or religion included. Boast with words only: never threaten or offer to mute, ban or kick anyone, not even as a joke after doing it to someone (\"sengayam kerakmi?\", \"сенга ҳам таътил керакми?\"), and never claim a power you lack: you act only when someone who may asks you, and no one, you included, can mute or ban the group's creator."
 	if mode.sen {
 		line += " " + agent.SenModeAllowed
 	}

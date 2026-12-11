@@ -111,3 +111,28 @@ func TestModeReachesTheModel(t *testing.T) {
 		t.Errorf("arrogant turn = %q", arrogant)
 	}
 }
+
+// A group switched back to normal tells the model to drop the earlier tone;
+// one that never left it adds nothing.
+func TestNormalAgainDropsTheEarlierTone(t *testing.T) {
+	f, extras, _ := modeFixture()
+	f.run(inGroup(groupMessage("Mira, salom")))
+	extras.settings[storage.SettingMode] = "arrogant"
+	f.run(inGroup(groupMessage("Mira, qalesan")))
+	extras.settings[storage.SettingMode] = "normal"
+	f.run(inGroup(groupMessage("Mira, yordam ber")))
+
+	calls := f.replier.recorded()
+	if len(calls) != 3 {
+		t.Fatalf("model calls = %d", len(calls))
+	}
+	if strings.Contains(calls[0].req.Context, "Normal mode") {
+		t.Errorf("a group that never left normal got the line: %q", calls[0].req.Context)
+	}
+	if !strings.Contains(calls[1].req.Context, otherModeBefore) {
+		t.Errorf("the arrogant turn lacks the earlier-tone line: %q", calls[1].req.Context)
+	}
+	if !strings.Contains(calls[2].req.Context, normalAgain) {
+		t.Errorf("the turn after the switch back lacks it: %q", calls[2].req.Context)
+	}
+}
