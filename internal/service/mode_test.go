@@ -101,6 +101,9 @@ func TestModeReachesTheModel(t *testing.T) {
 	if !strings.Contains(street, "[Street mode:") || !strings.Contains(street, agent.SenModeAllowed) || !strings.Contains(street, "slurs and jokes about race") {
 		t.Errorf("street turn = %q", street)
 	}
+	if !strings.Contains(street, "creator or the bot's owners") {
+		t.Errorf("street turn does not say who switches the mode: %q", street)
+	}
 	if arrogant := calls[2].req.Context; !strings.Contains(arrogant, "[Arrogant mode:") || !strings.Contains(arrogant, agent.SenModeAllowed) {
 		t.Errorf("arrogant turn = %q", arrogant)
 	}
