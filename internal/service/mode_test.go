@@ -136,3 +136,14 @@ func TestNormalAgainDropsTheEarlierTone(t *testing.T) {
 		t.Errorf("the turn after the switch back lacks it: %q", calls[2].req.Context)
 	}
 }
+
+// Arrogant Maria may ignore questions the asker could answer, but never an
+// order, a tool question or the creator and owners.
+func TestArrogantModeIgnoresSimpleQuestionsOnly(t *testing.T) {
+	line := modeByKey("arrogant").line
+	for _, want := range []string{"[silent]", "[react 🤔]", "Never ignore the group's creator or the bot's owners", "an order to act"} {
+		if !strings.Contains(line, want) {
+			t.Errorf("the arrogant line lacks %q: %q", want, line)
+		}
+	}
+}
