@@ -101,7 +101,7 @@ func TestModeReachesTheModel(t *testing.T) {
 	if !strings.Contains(street, "[Street mode:") || !strings.Contains(street, agent.SenModeAllowed) || !strings.Contains(street, "slurs and jokes about race") {
 		t.Errorf("street turn = %q", street)
 	}
-	if !strings.Contains(street, "never threaten to mute, ban or kick") {
+	if !strings.Contains(street, "never threaten or offer to mute, ban or kick") {
 		t.Errorf("street turn allows threats: %q", street)
 	}
 	if !strings.Contains(street, "creator or the bot's owners") {
