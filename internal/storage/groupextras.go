@@ -17,6 +17,9 @@ const (
 	// group turned off with /antispam: "flood", "spam" and "newcomers". They
 	// are on everywhere else.
 	SettingAntispamOff = "antispam_off"
+	// SettingMode is the way of talking a group's creator or the bot's
+	// owners chose with /mode: "street", "savage" and so on; "" is normal.
+	SettingMode = "mode"
 )
 
 // GroupSetting is a group's value for key, "" when it has none.

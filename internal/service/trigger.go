@@ -142,7 +142,7 @@ var ownCommands = map[string]bool{
 	"/admins": true, "/report": true, "/voteban": true,
 	"/ping": true, "/id": true,
 	"/mylink": true, "/reports": true, "/warns": true, "/rights": true, "/myinvites": true, "/words": true,
-	"/toprep": true, "/cleanservice": true, "/antispam": true, "/weekawards": true,
+	"/toprep": true, "/cleanservice": true, "/antispam": true, "/mode": true, "/weekawards": true,
 	"/ignore": true, "/unignore": true,
 	"/ship": true, "/shipme": true,
 	"/farosat": true, "/topfarosat": true, "/elita": true,

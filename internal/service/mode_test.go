@@ -1,0 +1,107 @@
+package service
+
+import (
+	"strings"
+	"testing"
+
+	"telegram-ai-bot/internal/agent"
+	"telegram-ai-bot/internal/storage"
+	"telegram-ai-bot/internal/telegram"
+)
+
+const (
+	modeCreatorID = 7070
+	modeOwnerID   = 8080
+)
+
+// modeFixture is a group whose creator is modeCreatorID, with modeOwnerID
+// an owner of the bot.
+func modeFixture() (*fixture, *memoryExtras, *fakeButtons) {
+	f := newFixture()
+	f.members.creator = modeCreatorID
+	f.opts.OwnerIDs = map[int64]bool{modeOwnerID: true}
+	extras := newMemoryExtras()
+	extras.settings[storage.SettingAI] = "on"
+	buttons := &fakeButtons{}
+	f.opts.Extras, f.opts.Buttons = extras, buttons
+	return f, extras, buttons
+}
+
+// /mode shows everyone the modes with a button for each, normal marked.
+func TestModeMenu(t *testing.T) {
+	f, _, _ := modeFixture()
+	sent := f.run(from(5151, "/mode", 0))
+	if len(sent) != 1 || !strings.Contains(sent[0].text, "Maria rejimi: 🙂 Normal") {
+		t.Fatalf("sent = %+v", sent)
+	}
+	var names []string
+	for _, row := range sent[0].buttons {
+		for _, b := range row {
+			names = append(names, b.Text)
+		}
+	}
+	if len(names) != len(botModes) || names[0] != "✅ 🙂 Normal" {
+		t.Errorf("buttons = %q", names)
+	}
+}
+
+// Only the group's creator and the bot's owners switch the mode, by button
+// or by word; anyone else, an admin too, is told so and changes nothing.
+func TestModeIsSwitchedByTheCreatorAndOwners(t *testing.T) {
+	f, extras, buttons := modeFixture()
+	chat := telegram.Chat{ID: groupID, Type: telegram.ChatTypeSupergroup}
+	press := func(user int64, key string) telegram.Update {
+		return pressUpdate(int(user), &telegram.User{ID: user, FirstName: "U"}, chat, "", modeData+key)
+	}
+
+	f.run(press(groupAdminID, "street"), press(5151, "savage"))
+	if extras.settings[storage.SettingMode] != "" || len(buttons.answers) != 2 || !buttons.answers[0].alert || !buttons.answers[1].alert {
+		t.Fatalf("others' presses: mode %q, answers %+v", extras.settings[storage.SettingMode], buttons.answers)
+	}
+	if sent := f.run(from(groupAdminID, "/mode savage", 0)); len(sent) != 1 || sent[0].text != textModeNotYours || extras.settings[storage.SettingMode] != "" {
+		t.Fatalf("an admin's /mode savage: sent %+v, mode %q", sent, extras.settings[storage.SettingMode])
+	}
+
+	f.run(press(modeCreatorID, "street"))
+	if extras.settings[storage.SettingMode] != "street" {
+		t.Fatalf("after the creator's press: %q", extras.settings[storage.SettingMode])
+	}
+	_, menus := buttons.recordedMenus()
+	if len(menus) == 0 || !strings.HasPrefix(menus[len(menus)-1][1][0].Text, "✅") {
+		t.Errorf("menu after = %+v", menus)
+	}
+	f.run(press(modeOwnerID, "sweet"))
+	if extras.settings[storage.SettingMode] != "sweet" {
+		t.Errorf("after the owner's press: %q", extras.settings[storage.SettingMode])
+	}
+	f.run(from(modeCreatorID, "/mode normal", 0))
+	if extras.settings[storage.SettingMode] != "normal" {
+		t.Errorf("after /mode normal: %q", extras.settings[storage.SettingMode])
+	}
+}
+
+// The group's mode reaches each turn there, with "sen" for the modes that
+// say it and the rules kept; normal adds nothing.
+func TestModeReachesTheModel(t *testing.T) {
+	f, extras, _ := modeFixture()
+	f.run(inGroup(groupMessage("Mira, salom")))
+	extras.settings[storage.SettingMode] = "street"
+	f.run(inGroup(groupMessage("Mira, qalesan")))
+	extras.settings[storage.SettingMode] = "formal"
+	f.run(inGroup(groupMessage("Mira, yordam ber")))
+
+	calls := f.replier.recorded()
+	if len(calls) != 3 {
+		t.Fatalf("model calls = %d", len(calls))
+	}
+	if strings.Contains(calls[0].req.Context, " mode: ") {
+		t.Errorf("normal mode adds a line: %q", calls[0].req.Context)
+	}
+	street := calls[1].req.Context
+	if !strings.Contains(street, "[Street mode:") || !strings.Contains(street, agent.SenModeAllowed) || !strings.Contains(street, "slurs and jokes about race") {
+		t.Errorf("street turn = %q", street)
+	}
+	if formal := calls[2].req.Context; !strings.Contains(formal, "[Formal mode:") || strings.Contains(formal, agent.SenModeAllowed) {
+		t.Errorf("formal turn = %q", formal)
+	}
+}

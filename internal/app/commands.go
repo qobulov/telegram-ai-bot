@@ -87,6 +87,7 @@ var adminCommands = []struct {
 	{telegram.BotCommand{Command: "antispam", Description: "Antispam: flood, spamerlar, yangi a'zolar havolasi (tugmalar)"}, []string{telegram.RightRestrictMembers, telegram.RightDeleteMessages}},
 	{telegram.BotCommand{Command: "invites_auto", Description: "Takliflar reytingini avto-e'lon qilish, yoki off"}, nil},
 	{telegram.BotCommand{Command: "weekawards", Description: "Haftalik nominatsiyalar (yoqish/o'chirish)"}, nil},
+	{telegram.BotCommand{Command: "mode", Description: "Maria rejimi: street, savage, sweet... (tugmalar)"}, nil},
 }
 
 var restrict = []string{telegram.RightRestrictMembers}
@@ -170,6 +171,7 @@ var ownerGroupMenu = []telegram.BotCommand{
 	{Command: "antispam", Description: "Antispam: flood, spamerlar, yangi a'zolar havolasi (tugmalar)"},
 	{Command: "invites_auto", Description: "Takliflar reytingini avto-e'lon qilish, yoki off"},
 	{Command: "weekawards", Description: "Haftalik nominatsiyalar (yoqish/o'chirish)"},
+	{Command: "mode", Description: "Maria rejimi: street, savage, sweet... (tugmalar)"},
 }
 
 // ownerOnlyMenu are the owners' own commands, answered only in private.

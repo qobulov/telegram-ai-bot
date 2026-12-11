@@ -418,6 +418,7 @@ var helpSections = map[string]localText{
 /cleanservice — "kirdi", "chiqdi", "qadadi" xabarlarini o'chirishni yoqish yoki o'chirish
 /weekawards — har dushanba haftalik nominatsiyalar (gapdon, tungi boyqush, kulgichi, mute chempioni, omadli): yoqish yoki o'chirish
 /antispam — flood, spamerlar va yangi a'zolar havolasiga qarshi himoya: tugmalar bilan yoqish yoki o'chirish (odatda yoqilgan)
+/mode — Maria rejimi (street, savage, sweet...): tugmalar bilan, guruh egasi yoki bot egalari almashtiradi
 "orqaga qaytar" — oxirgi amalni bekor qilish
 Meni jim qilish: /mute bot, qaytarish: /unmute`,
 		ru: `🛡 Модерация (ответом на сообщение участника или с @username: /demote @user)
@@ -429,6 +430,7 @@ Meni jim qilish: /mute bot, qaytarish: /unmute`,
 /banlist — баны и кнопки разбана; /amnesty — разбан всех
 /reports — нерассмотренные жалобы; /warns — предупреждения
 /antispam — защита от флуда, спамеров и ссылок новичков: кнопки вкл/выкл (по умолчанию включена)
+/mode — режим Марии (street, savage, sweet...): кнопки, меняет владелец группы или владельцы бота
 «верни» — отменить последнее
 Чтобы я молчала: /mute bot, вернуть: /unmute`,
 		en: `🛡 Moderation (as a reply to a member's message, or with their @username: /demote @user)
@@ -440,6 +442,7 @@ Meni jim qilish: /mute bot, qaytarish: /unmute`,
 /banlist — bans with unban buttons; /amnesty — unban everyone
 /reports — open reports; /warns — who has warnings
 /antispam — the flood, spammer and newcomer-link guards: buttons to switch them (on by default)
+/mode — Maria's mode (street, savage, sweet...): buttons, switched by the group's owner or the bot's owners
 "undo" — undo the last action
 To quiet me: /mute bot, to bring me back: /unmute`,
 	},

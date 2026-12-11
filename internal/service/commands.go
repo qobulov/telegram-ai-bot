@@ -891,6 +891,8 @@ func (s *Service) respond(ctx context.Context, in incoming, rules []storage.Grou
 		return s.setWeekAwards(ctx, in)
 	case in.group && s.opts.Extras != nil && commandName(in.text) == "/antispam":
 		return s.antispamCommand(ctx, in)
+	case in.group && s.opts.Extras != nil && commandName(in.text) == "/mode":
+		return s.modeCommand(ctx, in)
 	case !in.group && s.opts.Extras != nil && s.opts.Buttons != nil && commandName(in.text) == "/aigroups":
 		return s.aiGroupsCommand(ctx, in)
 	case in.group && s.opts.Ranks != nil && s.isRightsQuestion(in.text):
@@ -1163,6 +1165,10 @@ func (s *Service) pressed(q *telegram.CallbackQuery) {
 	}
 	if strings.HasPrefix(q.Data, antispamData) && s.opts.Extras != nil {
 		s.pressedAntispam(q)
+		return
+	}
+	if strings.HasPrefix(q.Data, modeData) && s.opts.Extras != nil {
+		s.pressedMode(q)
 		return
 	}
 	if strings.HasPrefix(q.Data, aiData) && s.opts.Extras != nil {
@@ -1596,7 +1602,7 @@ func (s *Service) request(ctx context.Context, in incoming, rules []storage.Grou
 		}
 	}
 	req.LatinScript = replyLanguage(in.text) == latinUzbek
-	req.Context = paragraphs(s.chatHeader(ctx, in), s.rulesHeader(rules, in), s.profileLine(ctx, in), notice, s.talksElsewhere(ctx, in), log, s.noStickersHint(ctx), s.ownerReplyHint(in), s.toThemHint(in), s.ownersHereLine(ctx, in), languageHint(in.text))
+	req.Context = paragraphs(s.chatHeader(ctx, in), s.rulesHeader(rules, in), s.modeLine(ctx, in), s.profileLine(ctx, in), notice, s.talksElsewhere(ctx, in), log, s.noStickersHint(ctx), s.ownerReplyHint(in), s.toThemHint(in), s.ownersHereLine(ctx, in), languageHint(in.text))
 	replied := in.msg.ReplyToMessage
 	if replied != nil {
 		req.Text = withQuote(req.Text, s.quoted(ctx, replied), s.opts.Bot.ID, plainLabel(replied.From))

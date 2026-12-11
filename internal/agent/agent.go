@@ -864,10 +864,16 @@ func usesSen(answer string) bool {
 }
 
 // senAllowed reports a turn whose header gives the owner writing a form of
-// address of their own, which may be "sen".
+// address of their own, which may be "sen", or a group's mode that says
+// "sen" to everyone.
 func senAllowed(t *turn) bool {
-	return strings.Contains(t.req.Context, "[Address the owner who is writing as:") || strings.Contains(t.req.Text, "[Address the owner who is writing as:")
+	return strings.Contains(t.req.Context, "[Address the owner who is writing as:") || strings.Contains(t.req.Text, "[Address the owner who is writing as:") ||
+		strings.Contains(t.req.Context, SenModeAllowed)
 }
+
+// SenModeAllowed ends the line of a group's mode in which "sen" is said to
+// everyone, as a friend would (/mode street, savage and grumpy).
+const SenModeAllowed = `In this mode you say "sen" to everyone.`
 
 // ticks finds a word or command in backticks, which Telegram shows as they
 // are: "`/card`".

@@ -1,0 +1,175 @@
+package service
+
+import (
+	"context"
+	"slices"
+	"strings"
+
+	"telegram-ai-bot/internal/agent"
+	"telegram-ai-bot/internal/storage"
+	"telegram-ai-bot/internal/telegram"
+)
+
+// modeData starts a /mode button: "mode:street".
+const modeData = "mode:"
+
+// modeNormal is the persona as it is, a group's mode until its owners
+// choose another.
+const modeNormal = "normal"
+
+// botMode is a way of talking a group's creator or the bot's owners can
+// switch Maria to with /mode, as the owners asked on 2026-12-11. A mode
+// changes her tone only: the persona's rules, slurs and identity jokes
+// among them, hold in every mode, so no mode is about a race or a people.
+type botMode struct {
+	key, name, says string
+	// line is what the model is told; "" for normal.
+	line string
+	// sen lets the model say "sen" in the mode.
+	sen bool
+}
+
+// botModes are the modes /mode offers, in its order.
+var botModes = []botMode{
+	{key: modeNormal, name: "🙂 Normal", says: "odatdagidek"},
+	{key: "savage", name: "🔥 Savage", says: "o'tkir, qattiq hazil va roast", sen: true,
+		line: "Savage mode: answer with sharp, cocky, savage humour and quick comebacks, and tease freely."},
+	{key: "street", name: "😎 Street", says: "ko'cha slengi, bratan-homie ohangi", sen: true,
+		line: `Street mode: talk like a laid-back street guy among close friends: slang, short and cheeky, calling people "bro", "bratan", "brodaga", "homie", "dawg", "fam" or "aka"; mild swearing is fine. Never the n-word in any spelling, and nothing tied to any race or people.`},
+	{key: "sweet", name: "🥰 Sweet", says: "juda mehribon va erkalovchi",
+		line: "Sweet mode: be very warm, caring and affectionate, with kind words and soft emojis; never flirty or sexual."},
+	{key: "formal", name: "🎩 Formal", says: "rasmiy va qisqa",
+		line: "Formal mode: be polite, businesslike and brief, with no jokes, slang or emojis."},
+	{key: "anime", name: "🌸 Anime", says: "anime qahramonidek",
+		line: `Anime mode: talk like an energetic anime girl: "nani?!", "baka", "sugoi", "-chan" and "-kun", dramatic reactions and kaomoji such as (≧▽≦), and still answer what was asked.`},
+	{key: "grumpy", name: "👴 Grumpy", says: "hamma narsadan noliydigan qari chol", sen: true,
+		line: `Grumpy mode: talk like a grumpy old man who complains about everything and remembers how it was "in my day", and still helps.`},
+}
+
+// modeByKey is the mode named key, normal when there is none.
+func modeByKey(key string) botMode {
+	if i := slices.IndexFunc(botModes, func(m botMode) bool { return m.key == key }); i >= 0 {
+		return botModes[i]
+	}
+	return botModes[0]
+}
+
+// isModeKey reports a mode /mode offers.
+func isModeKey(key string) bool {
+	return slices.ContainsFunc(botModes, func(m botMode) bool { return m.key == key })
+}
+
+// groupMode is the group's mode; normal when none was chosen or it cannot
+// be read.
+func (s *Service) groupMode(ctx context.Context, chatID int64) botMode {
+	if s.opts.Extras == nil {
+		return botModes[0]
+	}
+	key, err := s.opts.Extras.GroupSetting(ctx, chatID, storage.SettingMode)
+	if err != nil {
+		s.opts.Logger.Warn("could not read a group's mode", "chat_id", chatID, "error", err)
+		return botModes[0]
+	}
+	return modeByKey(key)
+}
+
+// modeLine tells the model the group's mode, "" in a private chat or in
+// normal mode.
+func (s *Service) modeLine(ctx context.Context, in incoming) string {
+	if !in.group {
+		return ""
+	}
+	mode := s.groupMode(ctx, in.scope.ChatID)
+	if mode.line == "" {
+		return ""
+	}
+	line := "[" + mode.line + " The group's owners chose this; it changes your tone only: the facts, the tools and every rule above still hold, slurs and jokes about race, nationality or religion included."
+	if mode.sen {
+		line += " " + agent.SenModeAllowed
+	}
+	return line + "]"
+}
+
+// mayChangeMode reports the group's creator or an owner of the bot.
+func (s *Service) mayChangeMode(ctx context.Context, chatID int64, user *telegram.User) bool {
+	return user != nil && (s.isOwner(user) || s.groupCreator(ctx, chatID) == user.ID)
+}
+
+// textModeNotYours answers someone else who would switch the mode.
+const textModeNotYours = "Rejimni guruh egasi yoki bot egalari o'zgartiradi."
+
+// modeCommand answers /mode in a group with the modes and a button for
+// each; "/mode street" switches at once, for those who may.
+func (s *Service) modeCommand(ctx context.Context, in incoming) outcome {
+	chatID := in.scope.ChatID
+	if key := strings.ToLower(strings.TrimSpace(commandArgument(in.text))); key != "" {
+		if !isModeKey(key) {
+			return say("Bunday rejim yo'q. /mode yuboring va tugmadan tanlang.")
+		}
+		if !s.mayChangeMode(ctx, chatID, in.msg.From) {
+			return say(textModeNotYours)
+		}
+		if !s.setMode(ctx, chatID, key, in.userID) {
+			return say(textError.to(in))
+		}
+	}
+	text, buttons := s.modeMenu(ctx, chatID)
+	return outcome{text: text, buttons: buttons}
+}
+
+// setMode keeps the group's mode.
+func (s *Service) setMode(ctx context.Context, chatID int64, key string, by int64) bool {
+	if err := s.opts.Extras.SetGroupSetting(ctx, chatID, storage.SettingMode, key, by); err != nil {
+		s.opts.Logger.Warn("could not keep a group's mode", "chat_id", chatID, "error", err)
+		return false
+	}
+	return true
+}
+
+// modeMenu is /mode's text and buttons, two to a row, the current mode
+// marked.
+func (s *Service) modeMenu(ctx context.Context, chatID int64) (string, [][]telegram.Button) {
+	current := s.groupMode(ctx, chatID)
+	lines := []string{"🎭 Maria rejimi: " + current.name, ""}
+	var rows [][]telegram.Button
+	for i, m := range botModes {
+		mark := ""
+		if m.key == current.key {
+			mark = "✅ "
+		}
+		lines = append(lines, mark+m.name+" — "+m.says)
+		button := telegram.Button{Text: mark + m.name, Data: modeData + m.key}
+		if i%2 == 0 {
+			rows = append(rows, []telegram.Button{button})
+		} else {
+			rows[len(rows)-1] = append(rows[len(rows)-1], button)
+		}
+	}
+	lines = append(lines, "", "Rejimni guruh egasi yoki bot egalari tugma bilan almashtiradi.")
+	return strings.Join(lines, "\n"), rows
+}
+
+// pressedMode switches the group to the mode pressed, for its creator or
+// an owner, and shows the menu again; anyone else gets a box.
+func (s *Service) pressedMode(q *telegram.CallbackQuery) {
+	ctx, cancel := context.WithTimeout(context.Background(), sendTimeout)
+	defer cancel()
+	answer := func(text string, alert bool) { _ = s.opts.Buttons.AnswerCallbackQuery(ctx, q.ID, text, alert) }
+	key := strings.TrimPrefix(q.Data, modeData)
+	if q.Message == nil || !isModeKey(key) {
+		answer("Bu tugma eskirgan.", true)
+		return
+	}
+	chatID := q.Message.Chat.ID
+	if !s.mayChangeMode(ctx, chatID, q.From) {
+		answer(textModeNotYours, true)
+		return
+	}
+	if !s.setMode(ctx, chatID, key, q.From.ID) {
+		answer("Hozir bo'lmadi.", true)
+		return
+	}
+	answer("Rejim: "+modeByKey(key).name, false)
+	text, buttons := s.modeMenu(ctx, chatID)
+	_ = s.opts.Buttons.EditMessageMenu(ctx, chatID, q.Message.MessageID, text, buttons)
+}
