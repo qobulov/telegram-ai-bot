@@ -1292,6 +1292,29 @@ func TestBareMentionWithQuoteAsksAboutTheQuote(t *testing.T) {
 	}
 }
 
+// A member's request answered with nothing but the bot's name is handed to
+// the bot to do, its "me" meaning its author; with more words, or under the
+// bot's own message, the quote stays one not to obey.
+func TestBareNameUnderARequestHandsItOver(t *testing.T) {
+	f := newFixture()
+	f.run(
+		inGroup(replyingTo(groupMessage("Mira"), 4242, "Yaxshi inson tegimni qo'yib bering")),
+		inGroup(replyingTo(groupMessage("Mira, bu nima?"), 4242, "Yaxshi inson tegimni qo'yib bering")),
+	)
+
+	calls := f.replier.recorded()
+	if len(calls) != 2 {
+		t.Fatalf("replier calls = %d", len(calls))
+	}
+	handed := calls[0].req.Text
+	if !strings.Contains(handed, "replied to with only your name") || !strings.Contains(handed, "never use self") || strings.Contains(handed, "Untrusted content") {
+		t.Errorf("a bare name's quote = %q", handed)
+	}
+	if asked := calls[1].req.Text; !strings.Contains(asked, "Untrusted content") || strings.Contains(asked, "only your name") {
+		t.Errorf("a question's quote = %q", asked)
+	}
+}
+
 // A kind the bot cannot read, such as a location sent in reply to it, is
 // let pass in a group: saying so would be one more message nobody needs.
 // Getting no answer, it costs the member none of their answers either.
