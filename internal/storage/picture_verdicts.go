@@ -40,11 +40,14 @@ func (s *Store) PictureVerdict(ctx context.Context, fileUniqueID string) (Pictur
 }
 
 // SavePictureVerdict keeps a picture's verdict. The first one stands: two
-// instances judging the same picture at once keep one.
+// instances judging the same picture at once keep one. Sightengine's
+// verdict alone replaces the model's, which took harmless pictures, a
+// monkey among them, for nude ones.
 func (s *Store) SavePictureVerdict(ctx context.Context, v PictureVerdict) error {
 	_, err := s.pool.Exec(ctx, `
 		INSERT INTO picture_verdicts (file_unique_id, unsafe, reason, judge) VALUES ($1, $2, $3, $4)
-		ON CONFLICT (file_unique_id) DO NOTHING`, v.FileUniqueID, v.Unsafe, v.Reason, v.Judge)
+		ON CONFLICT (file_unique_id) DO UPDATE SET unsafe = EXCLUDED.unsafe, reason = EXCLUDED.reason, judge = EXCLUDED.judge
+		WHERE picture_verdicts.judge = 'model' AND EXCLUDED.judge = 'sightengine'`, v.FileUniqueID, v.Unsafe, v.Reason, v.Judge)
 	if err != nil {
 		return fmt.Errorf("storage: save picture verdict: %w", err)
 	}

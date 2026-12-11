@@ -379,12 +379,20 @@ func (s *Service) knownPicture(ctx context.Context, fileUniqueID string) (verdic
 		s.opts.Logger.Warn("guards: could not read a picture's verdict; judging it", "error", err)
 		return verdict{}, false
 	}
-	if !found {
+	if !found || s.sightengineMayRejudge(kept) {
 		return verdict{}, false
 	}
 	v := verdict{bad: kept.Unsafe, reason: kept.Reason}
 	s.pictureVerdicts.set(fileUniqueID, v)
 	return v, true
+}
+
+// sightengineMayRejudge reports a picture the model took for an unsafe one,
+// when Sightengine can look at it again: the model took harmless pictures
+// for nude ones, and its verdicts were kept for good.
+func (s *Service) sightengineMayRejudge(kept storage.PictureVerdict) bool {
+	_, resting := s.resting.get(storage.JudgeSightengine)
+	return kept.Unsafe && kept.Judge == storage.JudgeModel && s.opts.Guards.CanCheckImages() && !resting
 }
 
 // keepPicture remembers a picture's verdict, in memory and in the store.

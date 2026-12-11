@@ -102,7 +102,7 @@ func (f *fakePictureVerdicts) SavePictureVerdict(_ context.Context, v storage.Pi
 	if f.kept == nil {
 		f.kept = map[string]storage.PictureVerdict{}
 	}
-	if _, ok := f.kept[v.FileUniqueID]; !ok {
+	if old, ok := f.kept[v.FileUniqueID]; !ok || (old.Judge == storage.JudgeModel && v.Judge == storage.JudgeSightengine) {
 		f.kept[v.FileUniqueID] = v
 	}
 	return nil
@@ -514,7 +514,7 @@ func TestImageGuardKeepsVerdictsForGood(t *testing.T) {
 	f, guards, moderator := protectFixture(storage.RuleImageGuard)
 	media := f.opts.Media.(*fakeMedia)
 	book := &fakePictureVerdicts{kept: map[string]storage.PictureVerdict{
-		"known-bad": {FileUniqueID: "known-bad", Unsafe: true, Reason: "nudity", Judge: storage.JudgeModel},
+		"known-bad": {FileUniqueID: "known-bad", Unsafe: true, Reason: "nudity", Judge: storage.JudgeSightengine},
 	}}
 	f.opts.PictureVerdicts = book
 
@@ -555,5 +555,39 @@ func TestImageGuardLeavesAPictureNobodyCouldJudge(t *testing.T) {
 		if len(moderator.deleted) != 0 || len(book.kept) != 0 {
 			t.Errorf("%s: deleted %v, kept %v", name, moderator.deleted, book.kept)
 		}
+	}
+}
+
+// A picture the model took for a nude one is looked at again by Sightengine,
+// once, and stays when Sightengine finds it harmless; without Sightengine
+// the model's verdict still holds.
+func TestSightengineRejudgesTheModelsNudePictures(t *testing.T) {
+	f, guards, moderator := protectFixture(storage.RuleImageGuard)
+	book := &fakePictureVerdicts{kept: map[string]storage.PictureVerdict{
+		"monkey": {FileUniqueID: "monkey", Unsafe: true, Reason: "nudity", Judge: storage.JudgeModel},
+	}}
+	f.opts.PictureVerdicts = book
+
+	f.run(photoFrom(30, "monkey"))
+	if len(moderator.deleted) != 0 || guards.pictures != 1 {
+		t.Fatalf("deleted %v, Sightengine asked %d times; want it asked and the picture kept", moderator.deleted, guards.pictures)
+	}
+	if got := book.kept["monkey"]; got != (storage.PictureVerdict{FileUniqueID: "monkey", Judge: storage.JudgeSightengine}) {
+		t.Errorf("kept = %+v, want Sightengine's verdict", got)
+	}
+	f.run(photoFrom(31, "monkey"))
+	if guards.pictures != 1 {
+		t.Errorf("Sightengine asked again: %d", guards.pictures)
+	}
+
+	f, guards, moderator = protectFixture(storage.RuleImageGuard)
+	guards.images = false
+	f.opts.PictureJudge = &fakePictureJudge{answer: "safe"}
+	f.opts.PictureVerdicts = &fakePictureVerdicts{kept: map[string]storage.PictureVerdict{
+		"monkey": {FileUniqueID: "monkey", Unsafe: true, Reason: "nudity", Judge: storage.JudgeModel},
+	}}
+	f.run(photoFrom(30, "monkey"))
+	if !slices.Equal(moderator.deleted, []int64{30}) {
+		t.Errorf("without Sightengine: deleted %v, want the model's verdict to hold", moderator.deleted)
 	}
 }
