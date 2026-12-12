@@ -95,8 +95,8 @@ type EventGift struct {
 // owners asked (storage.BleachClosed).
 //
 // The Naruto event, as the owners asked on 2026-12-12 with the pictures
-// they sent: from Monday 2026-12-14 19:00 in Tashkent, two hours after
-// Bleach's ends, for a week, shown as coming from 2026-12-12; its six Mythics, Naruto (Six
+// they sent: from 2026-12-12 20:00 in Tashkent, beside Bleach's last two
+// days, for a week, as they asked the same evening; its six Mythics, Naruto (Six
 // Paths), Sasuke (Rinnegan), Madara (Rikudō), Itachi (Mangekyō), Obito
 // (Ten-Tails) and Kaguya Ōtsutsuki, which nothing else gives
 // (storage.NarutoCards), 0.2% a pull between them, and a sure one on the
@@ -125,7 +125,7 @@ var Events = []Event{
 		Starts: time.Date(2026, 12, 7, 17, 0, 0, 0, Location), Ends: time.Date(2026, 12, 14, 17, 0, 0, 0, Location),
 		Shown: time.Date(2026, 12, 6, 0, 0, 0, 0, Location), Gift: EventGift{Note: "💀 Bleach eventi sovg'asi", Boxes: 2}},
 	{Key: "naruto", Anime: "Naruto", Cards: storage.NarutoCards, Mythic: 11, Share: 2.0 / 11, Pity: 400, Price: 1, Batch: 10,
-		Starts: time.Date(2026, 12, 14, 19, 0, 0, 0, Location), Ends: time.Date(2026, 12, 21, 19, 0, 0, 0, Location),
+		Starts: time.Date(2026, 12, 12, 20, 0, 0, 0, Location), Ends: time.Date(2026, 12, 19, 20, 0, 0, 0, Location),
 		Shown: time.Date(2026, 12, 12, 0, 0, 0, 0, Location), Gift: EventGift{Note: "🍥 Naruto eventi sovg'asi", Boxes: 2}},
 }
 

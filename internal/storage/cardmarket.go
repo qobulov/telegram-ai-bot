@@ -201,14 +201,15 @@ func (s *Store) TakeCardOffer(ctx context.Context, id, by int64, rules CardTrade
 }
 
 // CatalogCardsNamed are the cards of the catalog whose name holds name, in
-// any case, the one so named first, then the rarest; at most limit.
+// any case, the one so named first, then the rarest; at most limit. Cards
+// put away (ArchivedCards) are left out.
 func (s *Store) CatalogCardsNamed(ctx context.Context, name string, limit int) ([]Card, error) {
 	name = strings.TrimSpace(name)
 	rows, err := s.pool.Query(ctx, `
 		SELECT id, name, anime, image_url, favourites, rarity, attack, health, value, collection
-		FROM card_catalog WHERE name ILIKE $1
+		FROM card_catalog WHERE name ILIKE $1 AND NOT id = ANY($4)
 		ORDER BY lower(name) = lower($2) DESC, rarity DESC, favourites DESC LIMIT $3`,
-		"%"+likeMarks.Replace(name)+"%", name, limit)
+		"%"+likeMarks.Replace(name)+"%", name, limit, ArchivedCards)
 	if err != nil {
 		return nil, fmt.Errorf("storage: find catalog cards: %w", err)
 	}
@@ -232,14 +233,15 @@ type CatalogPage struct {
 
 // CatalogCards are a page of the catalog's cards of one rarity that may be
 // traded, the most loved first, then by name; more is whether a page
-// follows. Limited cards are left out, as none is traded.
+// follows. Limited cards are left out, as none is traded, and those put
+// away (ArchivedCards).
 func (s *Store) CatalogCards(ctx context.Context, page CatalogPage) (cards []Card, more bool, err error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT id, name, anime, image_url, favourites, rarity, attack, health, value, collection
 		FROM card_catalog
 		WHERE rarity = $1 AND name ILIKE $2 AND id <> $3 AND NOT id = ANY($4)
 		ORDER BY favourites DESC, name, id OFFSET $5 LIMIT $6`,
-		page.Rarity, "%"+likeMarks.Replace(strings.TrimSpace(page.Name))+"%", page.Except, limitedCardIDs(),
+		page.Rarity, "%"+likeMarks.Replace(strings.TrimSpace(page.Name))+"%", page.Except, append(limitedCardIDs(), ArchivedCards...),
 		max(page.Offset, 0), page.Limit+1)
 	if err != nil {
 		return nil, false, fmt.Errorf("storage: read a catalog page: %w", err)

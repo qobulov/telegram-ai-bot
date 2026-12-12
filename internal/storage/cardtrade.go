@@ -75,6 +75,11 @@ var DragonBallCards = []int64{246, 4945, 146259, 9000913, 9002093, 9000914}
 // they asked.
 var ArchivedCards = []int64{913, 13, 14, 53901, 3149}
 
+// CardArchived reports whether the card is put away (ArchivedCards): the
+// app shows it nowhere, so that its anime does not list it beside the form
+// that took its place, as the owners saw with Naruto's on 2026-12-12.
+func CardArchived(id int64) bool { return slices.Contains(ArchivedCards, id) }
+
 // BleachCards are the Bleach event's Mythics, as the owners asked on
 // 2026-12-05 with the pictures they sent: Yhwach (AniList's 68537), and
 // Vasto Lorde Ichigo, Aizen fused with the Hogyoku and Yamamoto in his

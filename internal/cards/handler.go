@@ -615,13 +615,15 @@ func (h *handler) state(ctx context.Context, user miniapp.User) (any, failure) {
 	for _, o := range owned {
 		byID[o.ID] = o
 	}
-	views := make([]cardView, len(catalog))
-	for i, c := range catalog {
-		if o, ok := byID[c.ID]; ok && o.Count > 0 {
+	views := make([]cardView, 0, len(catalog))
+	for _, c := range catalog {
+		o, held := byID[c.ID]
+		switch {
+		case held && o.Count > 0:
 			o.Card = c
-			views[i] = h.owned(o)
-		} else {
-			views[i] = cardView{ID: c.ID, Rarity: c.Rarity, Set: c.Collection, Limited: storage.CardLimited(c.ID)}
+			views = append(views, h.owned(o))
+		case !storage.CardArchived(c.ID):
+			views = append(views, cardView{ID: c.ID, Rarity: c.Rarity, Set: c.Collection, Limited: storage.CardLimited(c.ID)})
 		}
 	}
 	// Opening the app gives the day's tokens, so that the page shows them.
@@ -825,10 +827,14 @@ func (h *handler) animes(ctx context.Context, user miniapp.User) (any, failure) 
 		h.Logger.Error("could not read the card catalog", "error", err)
 		return nil, errUnavailable
 	}
-	views := make([]cardView, len(catalog))
-	for i, c := range catalog {
-		views[i] = h.held(c, 0)
-		views[i].Franchise = Franchise(c.Anime)
+	views := make([]cardView, 0, len(catalog))
+	for _, c := range catalog {
+		if storage.CardArchived(c.ID) {
+			continue
+		}
+		v := h.held(c, 0)
+		v.Franchise = Franchise(c.Anime)
+		views = append(views, v)
 	}
 	claimed, err := h.Store.AnimeRewardsClaimed(ctx, user.ID)
 	if err != nil {

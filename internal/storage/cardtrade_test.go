@@ -383,3 +383,24 @@ func TestTheMarketHasADailyLimit(t *testing.T) {
 		t.Errorf("a second take = %v", err)
 	}
 }
+
+// A card put away is found by no catalog search, as the owners asked that
+// Naruto's old Sasuke not show beside his Rinnegan form.
+func TestCatalogSearchesLeaveOutArchivedCards(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	if _, err := store.pool.Exec(ctx, `
+		INSERT INTO card_catalog (id, name, anime, rarity, attack, health, value) VALUES
+		(13, 'Sasuke Uchiha', 'Naruto', 3, 1, 1, 1), (9000013, 'Sasuke (Rinnegan)', 'Naruto', 3, 1, 1, 1)
+		ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, rarity = EXCLUDED.rarity`); err != nil {
+		t.Fatal(err)
+	}
+	found, err := store.CatalogCardsNamed(ctx, "sasuke", 5)
+	if err != nil || len(found) != 1 || found[0].ID != 9000013 {
+		t.Errorf("search = %+v, %v", found, err)
+	}
+	page, _, err := store.CatalogCards(ctx, CatalogPage{Rarity: 3, Name: "sasuke", Limit: 10})
+	if err != nil || len(page) != 1 || page[0].ID != 9000013 {
+		t.Errorf("page = %+v, %v", page, err)
+	}
+}
