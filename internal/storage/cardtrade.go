@@ -69,11 +69,11 @@ var DragonBallCards = []int64{246, 4945, 146259, 9000913, 9002093, 9000914}
 // ArchivedCards are cards put away: nothing gives them any more and no one
 // holds them. Vegeta (Majin Super Saiyan), as the owners asked on
 // 2026-12-01: his holders' copies became Vegeta Destroyer's (migration 161).
-// Sasuke Uchiha, Itachi Uchiha, Madara Uchiha and Tobi, as the owners asked
-// on 2026-12-12 with the Naruto event: their Rinnegan, Mangekyō, Rikudō and
-// Ten-Tails forms (NarutoCards) take their place. Naruto Uzumaki stays, as
-// they asked.
-var ArchivedCards = []int64{913, 13, 14, 53901, 3149}
+// Sasuke Uchiha, Itachi Uchiha, Madara Uchiha, Tobi and Naruto Uzumaki, as
+// the owners asked on 2026-12-12 with the Naruto event: their Rinnegan,
+// Mangekyō, Rikudō, Ten-Tails and Six Paths forms (NarutoCards) take their
+// place (Naruto's holders were paid in tokens by migration 194).
+var ArchivedCards = []int64{913, 13, 14, 53901, 3149, 17}
 
 // CardArchived reports whether the card is put away (ArchivedCards): the
 // app shows it nowhere, so that its anime does not list it beside the form

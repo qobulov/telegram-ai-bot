@@ -102,8 +102,8 @@ type EventGift struct {
 // (storage.NarutoCards), 0.2% a pull between them, and a sure one on the
 // 400th pull in a row without one. Naruto's other cards only its pulls give
 // (storage.EventAnimes), and they were taken from their holders for tokens
-// (migration 191), all but the old Naruto Uzumaki; the old Sasuke, Itachi,
-// Madara and Tobi were put away for their forms (storage.ArchivedCards).
+// (migrations 191 and 194); the old Naruto, Sasuke, Itachi, Madara and Tobi
+// were put away for their forms (storage.ArchivedCards).
 //
 // The Demon Slayer event, as the owners asked on 2026-11-21: for a week its
 // six Mythics, which nothing else gives (storage.DemonSlayerCards), 0.6% a
