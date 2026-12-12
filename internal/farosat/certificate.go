@@ -22,6 +22,7 @@ import (
 	"golang.org/x/image/font/gofont/gosmallcaps"
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
+	"golang.org/x/text/unicode/norm"
 )
 
 // The certificate is drawn twice its size and scaled down, which smooths
@@ -372,12 +373,13 @@ func wrap(t text, words string, width float64) []string {
 	return append(lines, line)
 }
 
-// Printable is name with what the face cannot draw left out, such as
-// emoji, its spaces made single; a name with nothing left reads
-// "Farosat egasi".
+// Printable is name as the face can draw it: letters styled with Unicode's
+// look-alikes, such as 𝑄𝑢𝑟𝑏𝑜𝑛𝑜𝑣 or 𝐀𝐥𝐢, made plain, what it still cannot
+// draw left out, such as emoji, and its spaces made single; a name with
+// nothing left reads "Farosat egasi".
 func Printable(face font.Face, name string) string {
 	var b strings.Builder
-	for _, r := range name {
+	for _, r := range norm.NFKC.String(name) {
 		if unicode.IsSpace(r) {
 			b.WriteRune(' ')
 			continue

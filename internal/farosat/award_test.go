@@ -79,6 +79,12 @@ func TestPrintableDropsWhatTheFontLacks(t *testing.T) {
 	if got := Printable(face, "🧠🔥"); got != "Farosat egasi" {
 		t.Errorf("Printable of emoji only = %q", got)
 	}
+	if got := Printable(face, "𝑄𝑢𝑟𝑏𝑜𝑛𝑜𝑣 𝑆ℎ𝑒𝑟𝑥𝑜𝑛"); got != "Qurbonov Sherxon" {
+		t.Errorf("Printable of styled letters = %q", got)
+	}
+	if got := Printable(face, "𝐀𝐥𝐢 𝕍𝕒𝕝𝕚 Ｂｅｋ"); got != "Ali Vali Bek" {
+		t.Errorf("Printable of bold, double-struck and wide letters = %q", got)
+	}
 	if got := Printable(face, "Алишер"); got != "Алишер" {
 		t.Errorf("Printable of Cyrillic = %q", got)
 	}
