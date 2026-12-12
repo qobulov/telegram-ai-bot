@@ -140,3 +140,57 @@ func TestTheLimitedCardOncePerPlayer(t *testing.T) {
 		t.Errorf("ten forced Mythic pulls gave her %d times (first %d), pulls %d; want once, first", got, open.Draws[0].Card.ID, open.Pulls)
 	}
 }
+
+// A batch of draws is given as one draw at a time gives them: each copy's
+// count, whether it is new, its serial, the player's points and the waits
+// for a rare card after it.
+func TestAddCardsGivesABatchAsOneAtATime(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	const player = int64(43)
+	gojo := Card{ID: 1, Name: "Gojo", Anime: "JJK", Rarity: 4, Value: 4000}
+	levi := Card{ID: 2, Name: "Levi", Anime: "AoT", Rarity: 0, Value: 100}
+	if err := store.SaveCardCatalog(ctx, []Card{gojo, levi}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.pool.Exec(ctx, `UPDATE card_catalog SET drawn = 7 WHERE id = 2`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.GiveDayTokens(ctx, player, "Ann", CardDay{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.pool.Exec(ctx, `UPDATE card_players SET points = 50, since_legendary = 3, since_mythic = 9 WHERE user_id = $1`, player); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := store.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	before, err := lockCardPlayer(ctx, tx, player, "Ann")
+	if err != nil {
+		t.Fatal(err)
+	}
+	draws := []CardDraw{{Card: levi}, {Card: gojo, Guaranteed: true}, {Card: levi}}
+	if err := addCards(ctx, tx, player, "Ann", before, draws); err != nil {
+		t.Fatal(err)
+	}
+	want := []CardDraw{
+		{Card: levi, New: true, Count: 1, Points: 150, SinceLegendary: 4, SinceMythic: 10, Serial: 8},
+		{Card: gojo, New: true, Count: 1, Points: 4150, Guaranteed: true, Serial: 1},
+		{Card: levi, Count: 2, Points: 4150, SinceLegendary: 1, SinceMythic: 1, Serial: 9},
+	}
+	for i := range want {
+		if draws[i] != want[i] {
+			t.Errorf("draw %d = %+v, want %+v", i, draws[i], want[i])
+		}
+	}
+	var points, cards, drawn, sinceLegendary, sinceMythic int
+	if err := tx.QueryRow(ctx, `SELECT points, cards, draws, since_legendary, since_mythic FROM card_players WHERE user_id = $1`, player).
+		Scan(&points, &cards, &drawn, &sinceLegendary, &sinceMythic); err != nil {
+		t.Fatal(err)
+	}
+	if points != 4150 || cards != 2 || drawn != 3 || sinceLegendary != 1 || sinceMythic != 1 {
+		t.Errorf("player = %d points, %d cards, %d draws, waits %d %d", points, cards, drawn, sinceLegendary, sinceMythic)
+	}
+}

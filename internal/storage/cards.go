@@ -238,6 +238,107 @@ func addCard(ctx context.Context, tx pgx.Tx, userID int64, name string, card Car
 	return draw, err
 }
 
+// addCards gives the player the cards of draws, in order, as addCard gives
+// one, filling in the rest of each draw: before is the player's row as it was
+// locked. It writes the batch in four statements, where addCard one card at a
+// time held a lock on each card's catalog row through a 50-card pull's 150
+// round trips and players pulling at once waited on each other (the catalog's
+// drawn count was 94% of the database's time, as the owners saw on
+// 2026-12-12). The catalog rows are locked last and in id order, so they are
+// held only until the commit and two batches never deadlock.
+func addCards(ctx context.Context, tx pgx.Tx, userID int64, name string, before cardPlayerRow, draws []CardDraw) error {
+	ids := make([]int64, len(draws))
+	for i, d := range draws {
+		ids[i] = d.Card.ID
+	}
+	counts, err := idCounts(ctx, tx, `
+		INSERT INTO card_owned (user_id, card_id, count)
+		SELECT $1, id, count(*)::int FROM unnest($2::bigint[]) AS id GROUP BY id
+		ON CONFLICT (user_id, card_id) DO UPDATE SET count = card_owned.count + EXCLUDED.count
+		RETURNING card_id, count`, userID, ids)
+	if err != nil {
+		return err
+	}
+	newCards, gained := 0, 0
+	for i := len(draws) - 1; i >= 0; i-- {
+		d := &draws[i]
+		d.Count = counts[d.Card.ID]
+		counts[d.Card.ID]--
+		if d.New = d.Count == 1; d.New {
+			newCards, gained = newCards+1, gained+d.Card.Value
+		}
+	}
+	legendary, mythic := before.sinceLegendary, before.sinceMythic
+	for i := range draws {
+		legendary = sinceAfter(legendary, draws[i].Card.Rarity >= legendaryRarity)
+		mythic = sinceAfter(mythic, draws[i].Card.Rarity >= mythicRarity)
+		draws[i].SinceLegendary, draws[i].SinceMythic = legendary, mythic
+	}
+	var points int64
+	var shards int
+	if err := tx.QueryRow(ctx, `
+		UPDATE card_players SET name = coalesce(nullif($4, ''), name), points = points + $2,
+			cards = cards + $3, draws = draws + $5, since_legendary = $6, since_mythic = $7
+		WHERE user_id = $1 RETURNING points, shards`,
+		userID, gained, newCards, name, len(draws), legendary, mythic).Scan(&points, &shards); err != nil {
+		return err
+	}
+	points -= int64(gained)
+	for i := range draws {
+		if draws[i].New {
+			points += int64(draws[i].Card.Value)
+		}
+		draws[i].Points, draws[i].Shards = points, shards
+	}
+	return countDrawn(ctx, tx, ids, draws)
+}
+
+// sinceAfter is a count of draws in a row without a rare card after one
+// more draw, rare or not.
+func sinceAfter(since int, rare bool) int {
+	if rare {
+		return 0
+	}
+	return since + 1
+}
+
+// countDrawn counts the drawn cards ids in the catalog and gives each draw
+// its serial, the copies of its card drawn in all with it.
+func countDrawn(ctx context.Context, tx pgx.Tx, ids []int64, draws []CardDraw) error {
+	if _, err := tx.Exec(ctx, `SELECT id FROM card_catalog WHERE id = ANY($1) ORDER BY id FOR UPDATE`, ids); err != nil {
+		return err
+	}
+	drawn, err := idCounts(ctx, tx, `
+		UPDATE card_catalog c SET drawn = c.drawn + t.n
+		FROM (SELECT id, count(*)::int AS n FROM unnest($1::bigint[]) AS id GROUP BY id) t
+		WHERE c.id = t.id RETURNING c.id, c.drawn`, ids)
+	if err != nil {
+		return err
+	}
+	for i := len(draws) - 1; i >= 0; i-- {
+		id := draws[i].Card.ID
+		draws[i].Serial = drawn[id]
+		drawn[id]--
+	}
+	return nil
+}
+
+// idCounts runs query, which returns an id and a count a row, as a map.
+func idCounts(ctx context.Context, tx pgx.Tx, query string, args ...any) (map[int64]int, error) {
+	rows, err := tx.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	counts := map[int64]int{}
+	var id int64
+	var n int
+	_, err = pgx.ForEachRow(rows, []any{&id, &n}, func() error {
+		counts[id] = n
+		return nil
+	})
+	return counts, err
+}
+
 // CardCounts gives, for each rarity, how many cards there are and how
 // many of them the player holds, and the player's points.
 func (s *Store) CardCounts(ctx context.Context, userID int64) (total, owned map[int]int, points int64, err error) {

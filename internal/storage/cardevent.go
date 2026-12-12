@@ -125,16 +125,13 @@ func (s *Store) OpenEventCards(ctx context.Context, userID int64, name string, n
 				return err
 			}
 		}
+		draws, taken := make([]CardDraw, 0, n), make([]int64, 0, n)
 		for range n {
-			card, sure, err := eventCard(ctx, tx, userID, ev, open.Pulls+1, player, held)
+			card, sure, err := eventCard(ctx, tx, userID, ev, open.Pulls+1, player, held, taken)
 			if err != nil {
 				return err
 			}
-			draw, err := addCard(ctx, tx, userID, name, card, sure)
-			if err != nil {
-				return err
-			}
-			open.Draws = append(open.Draws, draw)
+			draws, taken = append(draws, CardDraw{Card: card, Guaranteed: sure}), append(taken, card.ID)
 			open.Pulls++
 			if slices.Contains(ev.sure(), card.ID) {
 				open.Pulls = 0
@@ -144,6 +141,10 @@ func (s *Store) OpenEventCards(ctx context.Context, userID int64, name string, n
 				open.Pulls = 0
 			}
 		}
+		if err := addCards(ctx, tx, userID, name, player, draws); err != nil {
+			return err
+		}
+		open.Draws = draws
 		if err := countQuest(ctx, tx, userID, quest, n); err != nil {
 			return err
 		}
@@ -167,10 +168,11 @@ func (s *Store) OpenEventCards(ctx context.Context, userID int64, name string, n
 
 // eventCard is the card of an event's pull, the pull-th in a row without
 // the event's cards, and whether the pity made it sure; a player who holds a
-// Once event's card already gets another.
-func eventCard(ctx context.Context, tx pgx.Tx, userID int64, ev CardEvent, pull int, player cardPlayerRow, held bool) (Card, bool, error) {
+// Once event's card already gets another. taken are the cards the pulls before
+// it in the batch gave, held as if they were already.
+func eventCard(ctx context.Context, tx pgx.Tx, userID int64, ev CardEvent, pull int, player cardPlayerRow, held bool, taken []int64) (Card, bool, error) {
 	if !held && pull >= ev.Pity {
-		c, err := pickEventCard(ctx, tx, userID, ev.sure(), -1)
+		c, err := pickEventCard(ctx, tx, userID, ev.sure(), -1, taken)
 		return c, true, err
 	}
 	rarity, raised := ev.Roll(player.sinceLegendary, player.sinceMythic)
@@ -179,7 +181,7 @@ func eventCard(ctx context.Context, tx pgx.Tx, userID int64, ev CardEvent, pull 
 		if ev.AtRarity {
 			of = rarity
 		}
-		c, err := pickEventCard(ctx, tx, userID, ev.Cards, of)
+		c, err := pickEventCard(ctx, tx, userID, ev.Cards, of, taken)
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return c, raised, err
 		}
@@ -217,14 +219,15 @@ func animeOf(anime string, animes []string) bool {
 
 // pickEventCard is one of an event's cards at random, of rarity or of any
 // when it is negative, of those the player lacks while there are, the
-// rarest first; pgx.ErrNoRows when the event has none of that rarity.
-func pickEventCard(ctx context.Context, tx pgx.Tx, userID int64, cards []int64, rarity int) (Card, error) {
+// rarest first, taken counting as held; pgx.ErrNoRows when the event has none
+// of that rarity.
+func pickEventCard(ctx context.Context, tx pgx.Tx, userID int64, cards []int64, rarity int, taken []int64) (Card, error) {
 	var c Card
 	err := tx.QueryRow(ctx, `
 		SELECT c.id, c.name, c.anime, c.image_url, c.favourites, c.rarity, c.attack, c.health, c.value, c.collection
 		FROM card_catalog c WHERE c.id = ANY($1) AND ($3::int < 0 OR c.rarity = $3::int)
-		ORDER BY EXISTS (SELECT 1 FROM card_owned o WHERE o.user_id = $2 AND o.card_id = c.id AND o.count > 0), c.rarity DESC, random()
-		LIMIT 1`, cards, userID, rarity).
+		ORDER BY c.id = ANY(coalesce($4::bigint[], '{}')) OR EXISTS (SELECT 1 FROM card_owned o WHERE o.user_id = $2 AND o.card_id = c.id AND o.count > 0), c.rarity DESC, random()
+		LIMIT 1`, cards, userID, rarity, taken).
 		Scan(&c.ID, &c.Name, &c.Anime, &c.ImageURL, &c.Favourites, &c.Rarity, &c.Attack, &c.Health, &c.Value, &c.Collection)
 	return c, err
 }
