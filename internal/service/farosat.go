@@ -71,7 +71,7 @@ const (
 	textEliteJoined  = "💎 **%s**, siz endi **ELITA** a'zosisiz!\n🧠 300 gram sarflandi. Hozir: **%d gram**\n📈 Endi har kuni +20–30 gram, kamaysa ham atigi 1–2 gram."
 	textEliteAlready = "💎 **%s**, siz allaqachon elitadasiz: har kuni +20–30 gram.\n⚖️ Farosatingiz: **%d gram**"
 	textEliteShort   = "🔒 **%s**, elitaga kirish uchun **300 gram** kerak.\n⚖️ Sizda: **%d gram** — yana **%d gram** yig'ing."
-	textFarosatAward = "🏅 **%s**, farosatingiz **%s gram**ga yetdi!\n🎖 Sizga **%s darajali** farosat sertifikati topshirildi."
+	textFarosatAward = "🏅 %s, farosatingiz **%s gram**ga yetdi!\n🎖 Sizga **%s darajali** farosat sertifikati topshirildi."
 	// farosatNameShown is how much of a name the ranking shows, the rest
 	// cut to "...".
 	farosatNameShown = 17
@@ -128,7 +128,7 @@ func (s *Service) farosat(ctx context.Context, in incoming) outcome {
 	out := say(text)
 	if take.Taken {
 		if award, picture, ok := s.farosatAward(ctx, in.scope.ChatID, in.userID, name, take.Grams); ok {
-			out.text += "\n\n" + fmt.Sprintf(textFarosatAward, name, farosat.GramsText(award.Grams), award.Name)
+			out.text += "\n\n" + fmt.Sprintf(textFarosatAward, mentionMember(in.userID, name), farosat.GramsText(award.Grams), award.Name)
 			out.drawings = []tools.Drawing{picture}
 		}
 	}

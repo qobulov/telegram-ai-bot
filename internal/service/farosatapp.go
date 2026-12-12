@@ -134,7 +134,7 @@ func (s *Service) awardFarosat(ctx context.Context, chatID int64, from *telegram
 	if !ok {
 		return
 	}
-	caption := fmt.Sprintf(textFarosatAward, name, farosat.GramsText(award.Grams), award.Name)
+	caption := fmt.Sprintf(textFarosatAward, mentionMember(from.ID, name), farosat.GramsText(award.Grams), award.Name)
 	if _, err := s.opts.Sender.SendPhoto(ctx, telegram.Photo{ChatID: chatID, Data: picture.Data, Caption: caption}); err != nil {
 		s.opts.Logger.Error("could not send a farosat award to its group", "chat_id", chatID, "user_id", from.ID, "error", err)
 	}

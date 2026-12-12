@@ -236,7 +236,7 @@ func TestFarosatApp(t *testing.T) {
 	if store.grams[userID] != before+100 || len(sent) != sentBefore+2 || !strings.Contains(sent[len(sent)-2].text, "+100 gram") {
 		t.Errorf("after the payment %d (was %d), sent %+v", store.grams[userID], before, sent)
 	}
-	if award := sent[len(sent)-1]; !award.photo || award.chatID != groupID || !strings.Contains(award.text, "farosatingiz **100 gram**ga yetdi!") || !strings.Contains(award.text, "**Bronza darajali**") {
+	if award := sent[len(sent)-1]; !award.photo || award.chatID != groupID || !strings.Contains(award.text, "🏅 [Ann](tg://user?id="+strconv.FormatInt(userID, 10)+"), farosatingiz **100 gram**ga yetdi!") || !strings.Contains(award.text, "**Bronza darajali**") {
 		t.Errorf("the award after buying = %+v", award)
 	}
 	galaxy := "frsg:" + strconv.FormatInt(userID, 10) + ":" + strconv.FormatInt(groupID, 10) + ":13"
@@ -274,7 +274,7 @@ func TestFarosatAward(t *testing.T) {
 
 	sent := f.run(inGroup(groupMessage("/farosat")))
 	last := sent[len(sent)-1]
-	if !last.photo || !strings.Contains(last.text, "\n\n🏅 **Bek**, farosatingiz **100 gram**ga yetdi!\n🎖 Sizga **Bronza darajali** farosat sertifikati topshirildi.") {
+	if !last.photo || !strings.Contains(last.text, "\n\n🏅 [Bek](tg://user?id="+strconv.FormatInt(userID, 10)+"), farosatingiz **100 gram**ga yetdi!\n🎖 Sizga **Bronza darajali** farosat sertifikati topshirildi.") {
 		t.Fatalf("the take reaching 100 = %+v", last)
 	}
 	store.day = map[int64]string{}
