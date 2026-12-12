@@ -118,6 +118,18 @@ func (s *Store) FarosatOf(ctx context.Context, chatID, userID int64) (grams, pla
 	return grams, place, nil
 }
 
+// ClaimFarosatAward marks the award of grams given to a member in a group,
+// once: claimed is false when it, or a higher one, was given before, or
+// the member has no farosat there.
+func (s *Store) ClaimFarosatAward(ctx context.Context, chatID, userID int64, grams int) (claimed bool, err error) {
+	tag, err := s.pool.Exec(ctx, `
+		UPDATE farosat SET award = $3 WHERE chat_id = $1 AND user_id = $2 AND award < $3`, chatID, userID, grams)
+	if err != nil {
+		return false, fmt.Errorf("storage: claim a farosat award: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
 // FarosatPurchase is farosat bought with Stars for a group.
 type FarosatPurchase struct {
 	ChargeID string

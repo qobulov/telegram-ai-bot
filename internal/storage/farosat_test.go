@@ -95,3 +95,24 @@ func TestFarosatElite(t *testing.T) {
 		t.Errorf("top = %+v %v", top, err)
 	}
 }
+
+// An award is claimed once; a lower one after a higher is not, and a
+// member without farosat claims none.
+func TestClaimFarosatAward(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	if _, err := store.TakeFarosat(ctx, -100, 1, "Ali", time.Now(), FarosatGains{Plain: 5, Elite: 25}); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		grams int
+		want  bool
+	}{{100, true}, {100, false}, {1000, true}, {100, false}, {10000, true}} {
+		if claimed, err := store.ClaimFarosatAward(ctx, -100, 1, c.grams); err != nil || claimed != c.want {
+			t.Errorf("claim %d = %v %v, want %v", c.grams, claimed, err, c.want)
+		}
+	}
+	if claimed, err := store.ClaimFarosatAward(ctx, -100, 2, 100); err != nil || claimed {
+		t.Errorf("a member without farosat claimed = %v %v", claimed, err)
+	}
+}

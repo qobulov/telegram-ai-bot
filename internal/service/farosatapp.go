@@ -123,6 +123,21 @@ func (s *Service) recordFarosat(msg *telegram.Message) {
 	}
 	s.opts.Logger.Info("farosat bought", "user_id", msg.From.ID, "chat_id", chatID, "stars", paid.TotalAmount, "grams", grams)
 	s.reply(in, fmt.Sprintf(textFarosatBought, grams, total))
+	s.awardFarosat(ctx, chatID, msg.From, total)
+}
+
+// awardFarosat sends the award a buyer's farosat, grams after buying,
+// newly earned to their group, as the day's take does.
+func (s *Service) awardFarosat(ctx context.Context, chatID int64, from *telegram.User, grams int) {
+	name := cardMarks.Replace(displayName(from))
+	award, picture, ok := s.farosatAward(ctx, chatID, from.ID, name, grams)
+	if !ok {
+		return
+	}
+	caption := fmt.Sprintf(textFarosatAward, name, farosat.GramsText(award.Grams), award.Name)
+	if _, err := s.opts.Sender.SendPhoto(ctx, telegram.Photo{ChatID: chatID, Data: picture.Data, Caption: caption}); err != nil {
+		s.opts.Logger.Error("could not send a farosat award to its group", "chat_id", chatID, "user_id", from.ID, "error", err)
+	}
 }
 
 // refundFarosat takes a refunded payment's grams back.

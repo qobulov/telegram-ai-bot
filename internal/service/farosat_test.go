@@ -19,6 +19,20 @@ type memoryFarosat struct {
 	charges  map[string]bool
 	galaxies []int
 	elite    map[int64]bool
+	awards   map[int64]int
+}
+
+func (m *memoryFarosat) ClaimFarosatAward(_ context.Context, _, userID int64, grams int) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.awards == nil {
+		m.awards = map[int64]int{}
+	}
+	if m.awards[userID] >= grams {
+		return false, nil
+	}
+	m.awards[userID] = grams
+	return true, nil
 }
 
 func (m *memoryFarosat) TakeFarosat(_ context.Context, _, userID int64, _ string, day time.Time, gains storage.FarosatGains) (storage.FarosatTake, error) {
@@ -219,8 +233,11 @@ func TestFarosatApp(t *testing.T) {
 	before, sentBefore := store.grams[userID], len(sent)
 	payment := paymentUpdate(userID, "ch_f", payload, 100)
 	sent = f.run(payment, payment)
-	if store.grams[userID] != before+100 || len(sent) != sentBefore+1 || !strings.Contains(sent[len(sent)-1].text, "+100 gram") {
+	if store.grams[userID] != before+100 || len(sent) != sentBefore+2 || !strings.Contains(sent[len(sent)-2].text, "+100 gram") {
 		t.Errorf("after the payment %d (was %d), sent %+v", store.grams[userID], before, sent)
+	}
+	if award := sent[len(sent)-1]; !award.photo || award.chatID != groupID || !strings.Contains(award.text, "farosatingiz **100 gram**ga yetdi!") || !strings.Contains(award.text, "**Bronza darajali**") {
+		t.Errorf("the award after buying = %+v", award)
 	}
 	galaxy := "frsg:" + strconv.FormatInt(userID, 10) + ":" + strconv.FormatInt(groupID, 10) + ":13"
 	New(f.opts).HandleNow(checkoutUpdate(userID, galaxy, 30))
@@ -244,5 +261,30 @@ func TestFarosatBigGainsAreRarer(t *testing.T) {
 		if n != 10-step {
 			t.Fatalf("step %d holds %d draws, want %d", step, n, 10-step)
 		}
+	}
+}
+
+// A take that brings a member's farosat to 100 grams sends the Bronza
+// certificate with it, once; past 1 000 the next take sends Kumush.
+func TestFarosatAward(t *testing.T) {
+	f := newFixture()
+	store := &memoryFarosat{grams: map[int64]int{}, day: map[int64]string{}}
+	f.opts.Farosat = store
+	store.grams[userID] = 150
+
+	sent := f.run(inGroup(groupMessage("/farosat")))
+	last := sent[len(sent)-1]
+	if !last.photo || !strings.Contains(last.text, "\n\n🏅 **Bek**, farosatingiz **100 gram**ga yetdi!\n🎖 Sizga **Bronza darajali** farosat sertifikati topshirildi.") {
+		t.Fatalf("the take reaching 100 = %+v", last)
+	}
+	store.day = map[int64]string{}
+	sent = f.run(inGroup(groupMessage("/farosat")))
+	if last := sent[len(sent)-1]; last.photo || strings.Contains(last.text, "🏅") {
+		t.Errorf("the award came again: %+v", last)
+	}
+	store.day, store.grams[userID] = map[int64]string{}, 1500
+	sent = f.run(inGroup(groupMessage("/farosat")))
+	if last := sent[len(sent)-1]; !last.photo || !strings.Contains(last.text, "**1 000 gram**ga yetdi") || !strings.Contains(last.text, "**Kumush darajali**") {
+		t.Errorf("the take past 1 000 = %+v", last)
 	}
 }

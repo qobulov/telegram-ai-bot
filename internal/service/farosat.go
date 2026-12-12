@@ -9,8 +9,10 @@ import (
 	"strings"
 	"time"
 
+	"telegram-ai-bot/internal/farosat"
 	"telegram-ai-bot/internal/storage"
 	"telegram-ai-bot/internal/telegram"
+	"telegram-ai-bot/internal/tools"
 )
 
 // Farosat is a daily game in groups, as the owners asked on 2026-11-26, in
@@ -30,6 +32,7 @@ type FarosatStore interface {
 	RefundFarosatPurchase(ctx context.Context, chargeID string) (found bool, err error)
 	RecordFarosatGalaxy(ctx context.Context, p storage.FarosatGalaxyPurchase) (recorded bool, err error)
 	RefundFarosatGalaxy(ctx context.Context, chargeID string) (found bool, err error)
+	ClaimFarosatAward(ctx context.Context, chatID, userID int64, grams int) (claimed bool, err error)
 }
 
 // farosatRange is how much a day's take may gain or lose.
@@ -68,6 +71,7 @@ const (
 	textEliteJoined  = "💎 **%s**, siz endi **ELITA** a'zosisiz!\n🧠 300 gram sarflandi. Hozir: **%d gram**\n📈 Endi har kuni +20–30 gram, kamaysa ham atigi 1–2 gram."
 	textEliteAlready = "💎 **%s**, siz allaqachon elitadasiz: har kuni +20–30 gram.\n⚖️ Farosatingiz: **%d gram**"
 	textEliteShort   = "🔒 **%s**, elitaga kirish uchun **300 gram** kerak.\n⚖️ Sizda: **%d gram** — yana **%d gram** yig'ing."
+	textFarosatAward = "🏅 **%s**, farosatingiz **%s gram**ga yetdi!\n🎖 Sizga **%s darajali** farosat sertifikati topshirildi."
 	// farosatNameShown is how much of a name the ranking shows, the rest
 	// cut to "...".
 	farosatNameShown = 17
@@ -121,7 +125,43 @@ func (s *Service) farosat(ctx context.Context, in incoming) outcome {
 	if take.Elite {
 		text = "💎 " + strings.TrimPrefix(text, "🧠 ")
 	}
-	return s.withFarosatApp(in, say(text))
+	out := say(text)
+	if take.Taken {
+		if award, picture, ok := s.farosatAward(ctx, in.scope.ChatID, in.userID, name, take.Grams); ok {
+			out.text += "\n\n" + fmt.Sprintf(textFarosatAward, name, farosat.GramsText(award.Grams), award.Name)
+			out.drawings = []tools.Drawing{picture}
+		}
+	}
+	return s.withFarosatApp(in, out)
+}
+
+// farosatAward is the award a member's grams of farosat newly earned in a
+// group, and its certificate made out to name; ok is false when they earned
+// none, or theirs was given before. Claimed here, it is given once.
+func (s *Service) farosatAward(ctx context.Context, chatID, userID int64, name string, grams int) (farosat.Award, tools.Drawing, bool) {
+	award, ok := farosat.AwardFor(grams)
+	if !ok {
+		return farosat.Award{}, tools.Drawing{}, false
+	}
+	claimed, err := s.opts.Farosat.ClaimFarosatAward(ctx, chatID, userID, award.Grams)
+	if err != nil {
+		s.opts.Logger.Warn("could not claim a farosat award", "chat_id", chatID, "user_id", userID, "error", err)
+		return farosat.Award{}, tools.Drawing{}, false
+	}
+	if !claimed {
+		return farosat.Award{}, tools.Drawing{}, false
+	}
+	location := s.opts.Location
+	if location == nil {
+		location = time.UTC
+	}
+	picture, err := farosat.Certificate(award, name, s.opts.Now().In(location))
+	if err != nil {
+		s.opts.Logger.Error("could not draw a farosat certificate; the award is marked given", "chat_id", chatID, "user_id", userID, "grams", award.Grams, "error", err)
+		return farosat.Award{}, tools.Drawing{}, false
+	}
+	s.opts.Logger.Info("farosat award given", "chat_id", chatID, "user_id", userID, "grams", award.Grams)
+	return award, tools.Drawing{Data: picture, MimeType: "image/jpeg"}, true
 }
 
 // joinFarosatElite answers /elita: 300 grams given up to join the elite, or why
