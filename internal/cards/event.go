@@ -100,7 +100,7 @@ type EventGift struct {
 // Paths), Sasuke (Rinnegan), Madara (Rikudō), Itachi (Mangekyō), Obito
 // (Ten-Tails) and Kaguya Ōtsutsuki, which nothing else gives
 // (storage.NarutoCards), 0.2% a pull between them, and a sure one on the
-// 400th pull in a row without one. Naruto's other cards only its pulls give
+// 400th pull in a row without one; its gift is one box, as they asked. Naruto's other cards only its pulls give
 // (storage.EventAnimes), and they were taken from their holders for tokens
 // (migrations 191 and 194); the old Naruto, Sasuke, Itachi, Madara and Tobi
 // were put away for their forms (storage.ArchivedCards).
@@ -126,7 +126,7 @@ var Events = []Event{
 		Shown: time.Date(2026, 12, 6, 0, 0, 0, 0, Location), Gift: EventGift{Note: "💀 Bleach eventi sovg'asi", Boxes: 2}},
 	{Key: "naruto", Anime: "Naruto", Cards: storage.NarutoCards, Mythic: 11, Share: 2.0 / 11, Pity: 400, Price: 1, Batch: 10,
 		Starts: time.Date(2026, 12, 12, 20, 0, 0, 0, Location), Ends: time.Date(2026, 12, 19, 20, 0, 0, 0, Location),
-		Shown: time.Date(2026, 12, 12, 0, 0, 0, 0, Location), Gift: EventGift{Note: "🍥 Naruto eventi sovg'asi", Boxes: 2}},
+		Shown: time.Date(2026, 12, 12, 0, 0, 0, 0, Location), Gift: EventGift{Note: "🍥 Naruto eventi sovg'asi", Boxes: 1}},
 }
 
 // sure are the cards the event's pity counts and gives.
