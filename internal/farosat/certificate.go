@@ -373,13 +373,22 @@ func wrap(t text, words string, width float64) []string {
 	return append(lines, line)
 }
 
+// smallCaps turns the small capital letters some names are written in,
+// such as ᴀᴢɪᴢʙᴇᴋ, into capitals: Unicode gives them no plain form.
+var smallCaps = strings.NewReplacer(
+	"ᴀ", "A", "ʙ", "B", "ᴄ", "C", "ᴅ", "D", "ᴇ", "E", "ꜰ", "F", "ɢ", "G",
+	"ʜ", "H", "ɪ", "I", "ᴊ", "J", "ᴋ", "K", "ʟ", "L", "ᴍ", "M", "ɴ", "N",
+	"ᴏ", "O", "ᴘ", "P", "ʀ", "R", "ꜱ", "S", "ᴛ", "T", "ᴜ", "U", "ᴠ", "V",
+	"ᴡ", "W", "ʏ", "Y", "ᴢ", "Z",
+)
+
 // Printable is name as the face can draw it: letters styled with Unicode's
-// look-alikes, such as 𝑄𝑢𝑟𝑏𝑜𝑛𝑜𝑣 or 𝐀𝐥𝐢, made plain, what it still cannot
+// look-alikes, such as 𝑄𝑢𝑟𝑏𝑜𝑛𝑜𝑣, 𝐀𝐥𝐢 or ᴀᴢɪᴢ, made plain, what it still cannot
 // draw left out, such as emoji, and its spaces made single; a name with
 // nothing left reads "Farosat egasi".
 func Printable(face font.Face, name string) string {
 	var b strings.Builder
-	for _, r := range norm.NFKC.String(name) {
+	for _, r := range norm.NFKC.String(smallCaps.Replace(name)) {
 		if unicode.IsSpace(r) {
 			b.WriteRune(' ')
 			continue

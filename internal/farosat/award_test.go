@@ -85,6 +85,9 @@ func TestPrintableDropsWhatTheFontLacks(t *testing.T) {
 	if got := Printable(face, "𝐀𝐥𝐢 𝕍𝕒𝕝𝕚 Ｂｅｋ"); got != "Ali Vali Bek" {
 		t.Errorf("Printable of bold, double-struck and wide letters = %q", got)
 	}
+	if got := Printable(face, "ᴀᴢɪᴢʙᴇᴋ"); got != "AZIZBEK" {
+		t.Errorf("Printable of small capitals = %q", got)
+	}
 	if got := Printable(face, "Алишер"); got != "Алишер" {
 		t.Errorf("Printable of Cyrillic = %q", got)
 	}
