@@ -169,7 +169,7 @@ const simEventWin = 0.68
 
 // simTarget is the share of battles card id is tuned to win.
 func simTarget(id int64) float64 {
-	if slices.Contains(storage.DragonBallCards, id) || slices.Contains(storage.BleachCards, id) {
+	if slices.Contains(storage.DragonBallCards, id) || slices.Contains(storage.BleachCards, id) || slices.Contains(storage.NarutoCards, id) {
 		return simEventWin
 	}
 	return 0.5

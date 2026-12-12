@@ -58,34 +58,51 @@ var kits = map[int64]arena.Kit{
 	// Kurohitsugi binds two under Kyoka Suigetsu (stun) as the Hogyoku
 	// heals him (Regen); Yamamoto's Zanka no Tachi burns the whole side
 	// (poison) and its armour of flame burns whoever strikes him (Thorns).
-	68537:   kit(ult("Auswählen", 0.6, arena.TargetAll).lifesteal(0.5), arena.Dodge, 0.18),                              // Yhwach
-	9000005: kit(ult("Cero", 2.5, arena.TargetNormal).pierce(), arena.Berserk, 0.4),                                     // Vasto Lorde Ichigo
-	9001086: kit(ult("Kurohitsugi", 0.8, arena.TargetTwo).stun(1), arena.Regen, 0.05),                                   // Aizen (Hogyoku)
-	9005726: kit(ult("Zanka no Tachi", 0.7, arena.TargetAll).poison().provoke(), arena.Thorns, 0.25),                    // Yamamoto (Bankai)
-	298761:  kit(ult("Firefly Light", 0, arena.TargetNormal).heal(arena.WhoAll, 0.25), arena.Regen, 0.04),               // Satoko Kirigaya
-	176754:  kit(ult("Zoltraak", 0.8, arena.TargetAll), arena.Executioner, 0.3),                                         // Frieren
-	11:      kit(ult("Alchemy Wall", 1.0, arena.TargetNormal).shield(arena.WhoAll, 0.15), arena.Armor, 0.1),             // Edward Elric
-	30:      kit(ult("Jajanken: Rock", 2.8, arena.TargetNormal), arena.Berserk, 0.25),                                   // Gon Freecss
-	27:      kit(ult("Godspeed", 1.0, arena.TargetTwo).stun(1), arena.Dodge, 0.2),                                       // Killua Zoldyck
-	28:      kit(ult("Chain Jail", 1.0, arena.TargetStrongest).stun(1), arena.Crit, 0.15),                               // Kurapika
-	4003:    kit(ult("Star Platinum: The World", 0.4, arena.TargetAll).stun(1), arena.Crit, 0.15),                       // Joutarou Kuujou
-	127691:  kit(ult("Hollow Purple", 1.0, arena.TargetAll).pierce(), arena.Dodge, 0.2),                                 // Satoru Gojou
-	17:      kit(ult("Rasengan", 1.8, arena.TargetNormal).heal(arena.WhoSelf, 0.2), arena.Regen, 0.05),                  // Naruto Uzumaki
-	128130:  kit(ult("Domination", 0.5, arena.TargetAll).poison(), arena.Aura, 0.08),                                    // Imu
-	341936:  kit(ult("Sun God Nika", 0.6, arena.TargetAll).provoke(), arena.Thorns, 0.2),                                // Joy Boy
-	40:      kit(ult("Gear 5", 2.4, arena.TargetNormal), arena.Armor, 0.1),                                              // Luffy Monkey
-	73935:   kit(ult("Serious Punch", 3.0, arena.TargetNormal), arena.Armor, 0.15),                                      // Saitama
-	127222:  kit(ult("Unseen", 0.6, arena.TargetNormal).stun(2), arena.Dodge, 0.2),                                      // Mai Sakurajima
-	203633:  kit(ult("Chiyou Armor", 1.0, arena.TargetNormal).provoke().shield(arena.WhoSelf, 0.4), arena.Thorns, 0.25), // Qin Shi Huang
-	88572:   kit(ult("Puck's Frost", 0.8, arena.TargetNormal).stun(1).heal(arena.WhoWeakest, 0.6), arena.Regen, 0.05),   // Emilia
-	129928:  kit(ult("Arise", 1.4, arena.TargetTwo), arena.Vampire, 0.15),                                               // Jin-U Seong
-	34470:   kit(ult("Time Leap", 0, arena.TargetNormal).shield(arena.WhoAll, 0.15), arena.Swift, 40),                   // Kurisu Makise
-	126824:  kit(ult("Poison Test", 0.5, arena.TargetAll).poison(), arena.Armor, 0.15),                                  // Maomao
-	72921:   kit(ult("Full Counter", 1.5, arena.TargetNormal).shield(arena.WhoSelf, 0.35), arena.Thorns, 0.25),          // Meliodas
-	265209:  kit(ult("Swift Strike", 2.0, arena.TargetBackWeakest), arena.Dodge, 0.2),                                   // Lancelot
-	249281:  kit(ult("Goddess Light", 0.8, arena.TargetNormal).heal(arena.WhoAll, 0.2), arena.Regen, 0.05),              // Tristan Liones
-	90202:   kit(ult("Cruel Sun", 1.0, arena.TargetAll), arena.Berserk, 0.3),                                            // Escanor
-	90169:   kit(ult("Auto Memory Doll", 1.8, arena.TargetNormal).execute(0.5), arena.Crit, 0.2),                        // Violet Evergarden
+	68537:   kit(ult("Auswählen", 0.6, arena.TargetAll).lifesteal(0.5), arena.Dodge, 0.18),           // Yhwach
+	9000005: kit(ult("Cero", 2.5, arena.TargetNormal).pierce(), arena.Berserk, 0.4),                  // Vasto Lorde Ichigo
+	9001086: kit(ult("Kurohitsugi", 0.8, arena.TargetTwo).stun(1), arena.Regen, 0.05),                // Aizen (Hogyoku)
+	9005726: kit(ult("Zanka no Tachi", 0.7, arena.TargetAll).poison().provoke(), arena.Thorns, 0.25), // Yamamoto (Bankai)
+	// Naruto's six of 2026-12-12, each after what the series gives it:
+	// Naruto's Six Paths Rasenshuriken strikes the whole side as Kurama's
+	// chakra heals his own, and the Nine-Tails mends him (Regen); Sasuke's
+	// Indra's Arrow pierces the strongest, the Rinnegan sure of its mark
+	// (Crit); Madara's Tengai Shinsei falls on all and the Preta Path takes
+	// their chakra (lifesteal), his rage the greater as he is hurt
+	// (Berserk); Itachi's Tsukuyomi holds the strongest two turns, and his
+	// crows' clone takes the blow (Dodge); the Ten-Tails' Obito draws every
+	// blow behind the Truth-Seeking Balls (shield), his body all but
+	// unbreakable (Armor); Kaguya's All-Killing Ash Bones crumble the whole
+	// side (poison) and her Ōtsutsuki body mends (Regen).
+	9000017: kit(ult("Six Paths Rasenshuriken", 0.7, arena.TargetAll).heal(arena.WhoAll, 0.15), arena.Regen, 0.05),         // Naruto (Six Paths)
+	9000013: kit(ult("Indra's Arrow", 2.6, arena.TargetStrongest).pierce(), arena.Crit, 0.2),                               // Sasuke (Rinnegan)
+	9053901: kit(ult("Tengai Shinsei", 0.7, arena.TargetAll).lifesteal(0.4), arena.Berserk, 0.3),                           // Madara (Rikudō)
+	9000014: kit(ult("Tsukuyomi", 0.8, arena.TargetStrongest).stun(2), arena.Dodge, 0.18),                                  // Itachi (Mangekyō)
+	9003149: kit(ult("Truth-Seeking Balls", 0.6, arena.TargetAll).provoke().shield(arena.WhoSelf, 0.3), arena.Armor, 0.15), // Obito (Ten-Tails)
+	126069:  kit(ult("All-Killing Ash Bones", 0.6, arena.TargetAll).poison(), arena.Regen, 0.06),                           // Kaguya Ōtsutsuki
+	298761:  kit(ult("Firefly Light", 0, arena.TargetNormal).heal(arena.WhoAll, 0.25), arena.Regen, 0.04),                  // Satoko Kirigaya
+	176754:  kit(ult("Zoltraak", 0.8, arena.TargetAll), arena.Executioner, 0.3),                                            // Frieren
+	11:      kit(ult("Alchemy Wall", 1.0, arena.TargetNormal).shield(arena.WhoAll, 0.15), arena.Armor, 0.1),                // Edward Elric
+	30:      kit(ult("Jajanken: Rock", 2.8, arena.TargetNormal), arena.Berserk, 0.25),                                      // Gon Freecss
+	27:      kit(ult("Godspeed", 1.0, arena.TargetTwo).stun(1), arena.Dodge, 0.2),                                          // Killua Zoldyck
+	28:      kit(ult("Chain Jail", 1.0, arena.TargetStrongest).stun(1), arena.Crit, 0.15),                                  // Kurapika
+	4003:    kit(ult("Star Platinum: The World", 0.4, arena.TargetAll).stun(1), arena.Crit, 0.15),                          // Joutarou Kuujou
+	127691:  kit(ult("Hollow Purple", 1.0, arena.TargetAll).pierce(), arena.Dodge, 0.2),                                    // Satoru Gojou
+	17:      kit(ult("Rasengan", 1.8, arena.TargetNormal).heal(arena.WhoSelf, 0.2), arena.Regen, 0.05),                     // Naruto Uzumaki
+	128130:  kit(ult("Domination", 0.5, arena.TargetAll).poison(), arena.Aura, 0.08),                                       // Imu
+	341936:  kit(ult("Sun God Nika", 0.6, arena.TargetAll).provoke(), arena.Thorns, 0.2),                                   // Joy Boy
+	40:      kit(ult("Gear 5", 2.4, arena.TargetNormal), arena.Armor, 0.1),                                                 // Luffy Monkey
+	73935:   kit(ult("Serious Punch", 3.0, arena.TargetNormal), arena.Armor, 0.15),                                         // Saitama
+	127222:  kit(ult("Unseen", 0.6, arena.TargetNormal).stun(2), arena.Dodge, 0.2),                                         // Mai Sakurajima
+	203633:  kit(ult("Chiyou Armor", 1.0, arena.TargetNormal).provoke().shield(arena.WhoSelf, 0.4), arena.Thorns, 0.25),    // Qin Shi Huang
+	88572:   kit(ult("Puck's Frost", 0.8, arena.TargetNormal).stun(1).heal(arena.WhoWeakest, 0.6), arena.Regen, 0.05),      // Emilia
+	129928:  kit(ult("Arise", 1.4, arena.TargetTwo), arena.Vampire, 0.15),                                                  // Jin-U Seong
+	34470:   kit(ult("Time Leap", 0, arena.TargetNormal).shield(arena.WhoAll, 0.15), arena.Swift, 40),                      // Kurisu Makise
+	126824:  kit(ult("Poison Test", 0.5, arena.TargetAll).poison(), arena.Armor, 0.15),                                     // Maomao
+	72921:   kit(ult("Full Counter", 1.5, arena.TargetNormal).shield(arena.WhoSelf, 0.35), arena.Thorns, 0.25),             // Meliodas
+	265209:  kit(ult("Swift Strike", 2.0, arena.TargetBackWeakest), arena.Dodge, 0.2),                                      // Lancelot
+	249281:  kit(ult("Goddess Light", 0.8, arena.TargetNormal).heal(arena.WhoAll, 0.2), arena.Regen, 0.05),                 // Tristan Liones
+	90202:   kit(ult("Cruel Sun", 1.0, arena.TargetAll), arena.Berserk, 0.3),                                               // Escanor
+	90169:   kit(ult("Auto Memory Doll", 1.8, arena.TargetNormal).execute(0.5), arena.Crit, 0.2),                           // Violet Evergarden
 }
 
 func kit(u ultimate, passive arena.PassiveKind, value float64) arena.Kit {

@@ -350,7 +350,8 @@
   // one behind it does not show; named for the picture like the cut-outs.
   const PLATED = new Set([1, 5, 11, 17, 27, 28, 30, 40, 80, 246, 417, 422, 4003, 34470, 40881, 40882, 45627, 72921, 73935, 88572, 90169, 90202, 124381, 126071, 126824, 127222, 127518, 127691, 128130, 129928, 137080, 176754, 249281, 265209, 298761, 341936,
     130050, 129131, 141918, 149220, 129132, 141694, 123285, 123284, 124435, 124522, 124440, 123283, 913, 4945,
-    146259, 9000913, 9002093, 9000914, 68537, 9000005, 9001086, 9005726]);
+    146259, 9000913, 9002093, 9000914, 68537, 9000005, 9001086, 9005726,
+    9000017, 9000013, 9053901, 9000014, 9003149, 126069]);
 
   // underImage is the picture a Mythic's cut-out lies on: its plate when it
   // has one for that picture, else the picture itself.
@@ -420,12 +421,20 @@
     9000005: { fx: "hollow", glow: ["#ffb09a", "#d4001a"] }, // Vasto Lorde Ichigo: red and black Hollow reiatsu, ceros, a tremor
     9001086: { fx: "hogyoku", glow: ["#efd9ff", "#8a2bff"] }, // Aizen fused with the Hogyoku: calm purple, crystal shards
     9005726: { fx: "zanka", glow: ["#ffd36b", "#ff4d00"] }, // Yamamoto's Bankai: Zanka no Tachi's flames and embers
+    9000017: { fx: "sage", glow: ["#fff6c0", "#ff9d00"] }, // Naruto (Six Paths): Kurama's gold chakra and sparks
+    9000013: { fx: "chidori", glow: ["#f0dcff", "#8a2bff"] }, // Sasuke (Rinnegan): Susanoo's purple flames, Chidori's lightning
+    9053901: { fx: "rikudo", glow: ["#ffd0d6", "#e0103a"] }, // Madara (Rikudō): red flames, Truth-Seeking Balls rising
+    9000014: { fx: "crow", glow: ["#ffc2c2", "#e00000"] }, // Itachi (Mangekyō): the red moon's glow, crows' black feathers
+    9003149: { fx: "gudo", glow: ["#efd9ff", "#9b30ff"] }, // Obito (Ten-Tails): purple chakra, Truth-Seeking Balls drifting
+    126069: { fx: "ashbone", glow: ["#e6f6ff", "#38a8ff"] }, // Kaguya: cold blue chakra, the All-Killing Ash Bones
   };
 
   // KI are the effects that are a Dragon Ball fighter's ki.
   // Bleach's reiatsu is drawn the same way: the baked glow, the licks and
   // the lite card on a weak phone.
-  const KI = new Set(["ultra", "ssj", "legend", "omni", "ego", "ssj2", "beast", "reishi", "hollow", "hogyoku", "zanka"]);
+  // Naruto's chakra too.
+  const KI = new Set(["ultra", "ssj", "legend", "omni", "ego", "ssj2", "beast", "reishi", "hollow", "hogyoku", "zanka",
+    "sage", "chidori", "rikudo", "crow", "gudo", "ashbone"]);
 
   // FX_PARTS is how many pieces each effect draws behind the character and
   // in front of it, in the grid and in the large view.
@@ -453,6 +462,12 @@
     hollow: { behind: [7, 9], ahead: [3, 5] },
     hogyoku: { behind: [7, 9], ahead: [4, 6] },
     zanka: { behind: [7, 9], ahead: [5, 6] },
+    sage: { behind: [7, 9], ahead: [5, 6] },
+    chidori: { behind: [7, 9], ahead: [4, 6] },
+    rikudo: { behind: [7, 9], ahead: [3, 5] },
+    crow: { behind: [7, 9], ahead: [4, 6] },
+    gudo: { behind: [7, 9], ahead: [3, 5] },
+    ashbone: { behind: [7, 9], ahead: [4, 6] },
   };
 
   // dress adds a special card's mark, petals, fireflies or own effect; the
@@ -2511,6 +2526,7 @@
       "black-clover": { icon: "🍀", title: "🍀 Black Clover", tag: "EVENT · 6 MIF", name: "Black Clover" },
       "dragon-ball": { icon: "🐉", title: "🐉 Dragon Ball", tag: "EVENT · 6 MIF", name: "Dragon Ball" },
       bleach: { icon: "💀", title: "💀 Bleach", tag: "EVENT · 4 MIF", name: "Bleach" },
+      naruto: { icon: "🍥", title: "🍥 Naruto", tag: "EVENT · 6 MIF", name: "Naruto" },
     },
     ru: {
       left: (d, h, m) => (d ? `⏳ Осталось ${d} дн. ${h} ч.` : h ? `⏳ Осталось ${h} ч. ${m} мин.` : `⏳ Осталось ${m} мин.`),
@@ -2522,6 +2538,7 @@
       "black-clover": { icon: "🍀", title: "🍀 Black Clover", tag: "ИВЕНТ · 6 МИФ", name: "Black Clover" },
       "dragon-ball": { icon: "🐉", title: "🐉 Dragon Ball", tag: "ИВЕНТ · 6 МИФ", name: "Dragon Ball" },
       bleach: { icon: "💀", title: "💀 Bleach", tag: "ИВЕНТ · 4 МИФ", name: "Bleach" },
+      naruto: { icon: "🍥", title: "🍥 Naruto", tag: "ИВЕНТ · 6 МИФ", name: "Naruto" },
     },
     en: {
       left: (d, h, m) => (d ? `⏳ ${d} days ${h} hours left` : h ? `⏳ ${h} hours ${m} minutes left` : `⏳ ${m} minutes left`),
@@ -2533,6 +2550,7 @@
       "black-clover": { icon: "🍀", title: "🍀 Black Clover", tag: "EVENT · 6 MYTHIC", name: "Black Clover" },
       "dragon-ball": { icon: "🐉", title: "🐉 Dragon Ball", tag: "EVENT · 6 MYTHIC", name: "Dragon Ball" },
       bleach: { icon: "💀", title: "💀 Bleach", tag: "EVENT · 4 MYTHIC", name: "Bleach" },
+      naruto: { icon: "🍥", title: "🍥 Naruto", tag: "EVENT · 6 MYTHIC", name: "Naruto" },
     },
   };
   const et = eventTexts[language] || eventTexts.uz;
@@ -2541,7 +2559,7 @@
   // OWN_ODDS_ONLY are the events whose block shows their cards' odds alone,
   // not a Mythic's beside them: Demon Slayer's, as the owners asked, and
   // Black Clover's, set out as it is.
-  const OWN_ODDS_ONLY = new Set(["demon-slayer", "black-clover", "dragon-ball", "bleach"]);
+  const OWN_ODDS_ONLY = new Set(["demon-slayer", "black-clover", "dragon-ball", "bleach", "naruto"]);
 
   // eventFace is an event's own texts.
   const eventFace = (ev) => et[ev.key] || et.firefly;

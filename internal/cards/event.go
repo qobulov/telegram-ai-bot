@@ -94,6 +94,17 @@ type EventGift struct {
 // Bleach's other cards, closed to every other draw on 2026-12-07 as the
 // owners asked (storage.BleachClosed).
 //
+// The Naruto event, as the owners asked on 2026-12-12 with the pictures
+// they sent: from Monday 2026-12-14 19:00 in Tashkent, two hours after
+// Bleach's ends, for a week, shown as coming from 2026-12-12; its six Mythics, Naruto (Six
+// Paths), Sasuke (Rinnegan), Madara (Rikudō), Itachi (Mangekyō), Obito
+// (Ten-Tails) and Kaguya Ōtsutsuki, which nothing else gives
+// (storage.NarutoCards), 0.2% a pull between them, and a sure one on the
+// 400th pull in a row without one. Naruto's other cards only its pulls give
+// (storage.EventAnimes), and they were taken from their holders for tokens
+// (migration 191), all but the old Naruto Uzumaki; the old Sasuke, Itachi,
+// Madara and Tobi were put away for their forms (storage.ArchivedCards).
+//
 // The Demon Slayer event, as the owners asked on 2026-11-21: for a week its
 // six Mythics, which nothing else gives (storage.DemonSlayerCards), 0.6% a
 // pull beside the usual 0.5% of other Mythics (as the owners asked the same
@@ -113,6 +124,9 @@ var Events = []Event{
 	{Key: "bleach", Anime: "Bleach", Cards: storage.BleachCards, Extra: storage.BleachClosed, Mythic: 11, Share: 3.0 / 11, Pity: 400, Price: 1, Batch: 10,
 		Starts: time.Date(2026, 12, 7, 17, 0, 0, 0, Location), Ends: time.Date(2026, 12, 14, 17, 0, 0, 0, Location),
 		Shown: time.Date(2026, 12, 6, 0, 0, 0, 0, Location), Gift: EventGift{Note: "💀 Bleach eventi sovg'asi", Boxes: 2}},
+	{Key: "naruto", Anime: "Naruto", Cards: storage.NarutoCards, Mythic: 11, Share: 2.0 / 11, Pity: 400, Price: 1, Batch: 10,
+		Starts: time.Date(2026, 12, 14, 19, 0, 0, 0, Location), Ends: time.Date(2026, 12, 21, 19, 0, 0, 0, Location),
+		Shown: time.Date(2026, 12, 12, 0, 0, 0, 0, Location), Gift: EventGift{Note: "🍥 Naruto eventi sovg'asi", Boxes: 2}},
 }
 
 // sure are the cards the event's pity counts and gives.

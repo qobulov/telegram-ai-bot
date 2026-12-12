@@ -199,7 +199,7 @@ func TestAnEventsAnimeIsClosedToOrdinaryDraws(t *testing.T) {
 	store := newTestStore(t)
 	ctx := context.Background()
 	if _, err := store.pool.Exec(ctx, `INSERT INTO card_catalog (id, name, anime, rarity, attack, health, value) VALUES
-		(701, 'Bulma', 'Dragon Ball Z', 0, 1, 1, 10), (702, 'Sakura', 'Naruto', 0, 1, 1, 10)`); err != nil {
+		(701, 'Bulma', 'Dragon Ball Z', 0, 1, 1, 10), (702, 'Usopp', 'ONE PIECE', 0, 1, 1, 10)`); err != nil {
 		t.Fatal(err)
 	}
 	forgetCatalog()
@@ -231,7 +231,7 @@ func TestAnEventsAnimeIsClosedToOrdinaryDraws(t *testing.T) {
 			t.Fatal("the Bleach event gave Bulma")
 		}
 	}
-	if !CardClosed(Card{ID: 701, Anime: "Dragon Ball Z"}) || CardClosed(Card{ID: 702, Anime: "Naruto"}) {
+	if !CardClosed(Card{ID: 701, Anime: "Dragon Ball Z"}) || CardClosed(Card{ID: 702, Anime: "ONE PIECE"}) {
 		t.Error("CardClosed")
 	}
 }

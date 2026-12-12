@@ -43,6 +43,12 @@ var roles = map[int64]role{
 	9000005: {arena.ClassDealer, arena.Strike},  // Vasto Lorde Ichigo: the Hollow unleashed
 	9001086: {arena.ClassSupport, arena.Stun},   // Aizen (Hogyoku): Kyoka Suigetsu's hypnosis
 	9005726: {arena.ClassTank, arena.Provoke},   // Yamamoto (Bankai): Zanka no Tachi's armour of flame
+	9000017: {arena.ClassDealer, arena.Heal},    // Naruto (Six Paths): Kurama's chakra shared with all
+	9000013: {arena.ClassDealer, arena.Strike},  // Sasuke (Rinnegan): Indra's Arrow
+	9053901: {arena.ClassDealer, arena.Strike},  // Madara (Rikudō): the Ten-Tails' jinchūriki
+	9000014: {arena.ClassSupport, arena.Stun},   // Itachi (Mangekyō): Tsukuyomi's genjutsu
+	9003149: {arena.ClassTank, arena.Provoke},   // Obito (Ten-Tails): the Truth-Seeking Balls as a shield
+	126069:  {arena.ClassSupport, arena.Poison}, // Kaguya Ōtsutsuki: the All-Killing Ash Bones
 	298761:  {arena.ClassHealer, arena.Heal},    // Satoko Kirigaya
 	176754:  {arena.ClassDealer, arena.Strike},  // Frieren
 	11:      {arena.ClassSupport, arena.Shield}, // Edward Elric

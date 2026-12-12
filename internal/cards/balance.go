@@ -55,6 +55,7 @@ var mythicTiers = map[int64]tier{
 	913: tierA, 4945: tierS, // Vegeta, Broly
 	146259: tierS, 9000913: tierS, 9002093: tierS, 9000914: tierS, // Grand Zeno, Vegeta Destroyer, Beast Gohan, Orange Piccolo
 	68537: tierS, 9000005: tierS, 9001086: tierS, 9005726: tierS, // Yhwach, Vasto Lorde Ichigo, Aizen (Hogyoku), Yamamoto (Bankai)
+	9000017: tierS, 9000013: tierS, 9053901: tierS, 9000014: tierS, 9003149: tierS, 126069: tierS, // Naruto's event six
 	417: tierB, 80: tierB, 1: tierB, 90169: tierB, 126824: tierB, 34470: tierB, 88572: tierB, // Lelouch, Light, Spike, Violet, Maomao, Kurisu, Emilia
 	127222: tierB, 298761: tierB, 127518: tierB, 124381: tierB, 123283: tierB, // Mai, Satoko, Nezuko, Zero Two, Noelle
 }
@@ -107,6 +108,14 @@ var mythicBoost = map[int64]float64{
 	9000005: 1.293, // Vasto Lorde Ichigo
 	9001086: 1.146, // Aizen (Hogyoku)
 	9005726: 0.981, // Yamamoto (Bankai)
+	// Naruto's event Mythics of 2026-12-12, as strong as Bleach's: each
+	// wins 64-66% of random Mythic teams' battles at ★5, Bleach's 58-69%.
+	9000017: 1.319, // Naruto (Six Paths)
+	9000013: 1.194, // Sasuke (Rinnegan)
+	9053901: 1.228, // Madara (Rikudō)
+	9000014: 1.258, // Itachi (Mangekyō)
+	9003149: 0.890, // Obito (Ten-Tails)
+	126069:  1.102, // Kaguya Ōtsutsuki
 	34470:   1.416, // Kurisu Makise
 	80:      1.245, // Light Yagami
 	11:      1.216, // Edward Elric
@@ -183,7 +192,8 @@ func mythicSpreadOf(id int64, t tier, r role) float64 {
 // so that adding them moved no other Mythic's numbers: Dragon Ball's four
 // of 2026-12-01, whose power mythicBoost sets.
 var unspread = map[int64]bool{146259: true, 9000913: true, 9002093: true, 9000914: true,
-	68537: true, 9000005: true, 9001086: true, 9005726: true}
+	68537: true, 9000005: true, 9001086: true, 9005726: true,
+	9000017: true, 9000013: true, 9053901: true, 9000014: true, 9003149: true, 126069: true}
 
 // mythicStats are a tiered Mythic's attack and health at ★1, its power
 // shaped by its hand-picked class; ok is false for any other card.
