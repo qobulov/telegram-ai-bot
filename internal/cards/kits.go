@@ -74,11 +74,11 @@ var kits = map[int64]arena.Kit{
 	// unbreakable (Armor); Kaguya's All-Killing Ash Bones crumble the whole
 	// side (poison) and her Ōtsutsuki body mends (Regen).
 	9000017: kit(ult("Six Paths Rasenshuriken", 0.7, arena.TargetAll).heal(arena.WhoAll, 0.15), arena.Regen, 0.05),         // Naruto (Six Paths)
-	9000013: kit(ult("Indra's Arrow", 2.6, arena.TargetStrongest).pierce(), arena.Crit, 0.2),                               // Sasuke (Rinnegan)
-	9053901: kit(ult("Tengai Shinsei", 0.7, arena.TargetAll).lifesteal(0.4), arena.Berserk, 0.3),                           // Madara (Rikudō)
-	9000014: kit(ult("Tsukuyomi", 0.8, arena.TargetStrongest).stun(2), arena.Dodge, 0.18),                                  // Itachi (Mangekyō)
+	9000013: kit(ult("Indra's Arrow", 2.45, arena.TargetStrongest).pierce(), arena.Crit, 0.19),                             // Sasuke (Rinnegan)
+	9053901: kit(ult("Tengai Shinsei", 0.54, arena.TargetAll).lifesteal(0.4), arena.Berserk, 0.23),                         // Madara (Rikudō)
+	9000014: kit(ult("Tsukuyomi", 2.6, arena.TargetStrongest).stun(2), arena.Dodge, 0.3),                                   // Itachi (Mangekyō)
 	9003149: kit(ult("Truth-Seeking Balls", 0.6, arena.TargetAll).provoke().shield(arena.WhoSelf, 0.3), arena.Armor, 0.15), // Obito (Ten-Tails)
-	126069:  kit(ult("All-Killing Ash Bones", 0.6, arena.TargetAll).poison(), arena.Regen, 0.06),                           // Kaguya Ōtsutsuki
+	126069:  kit(ult("All-Killing Ash Bones", 0.24, arena.TargetAll).poison(), arena.Regen, 0.024),                         // Kaguya Ōtsutsuki
 	298761:  kit(ult("Firefly Light", 0, arena.TargetNormal).heal(arena.WhoAll, 0.25), arena.Regen, 0.04),                  // Satoko Kirigaya
 	176754:  kit(ult("Zoltraak", 0.8, arena.TargetAll), arena.Executioner, 0.3),                                            // Frieren
 	11:      kit(ult("Alchemy Wall", 1.0, arena.TargetNormal).shield(arena.WhoAll, 0.15), arena.Armor, 0.1),                // Edward Elric

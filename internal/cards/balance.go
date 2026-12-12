@@ -109,13 +109,17 @@ var mythicBoost = map[int64]float64{
 	9001086: 1.146, // Aizen (Hogyoku)
 	9005726: 0.981, // Yamamoto (Bankai)
 	// Naruto's event Mythics of 2026-12-12, as strong as Bleach's: each
-	// wins 64-66% of random Mythic teams' battles at ★5, Bleach's 58-69%.
+	// wins 63-66% of random Mythic teams' battles at ★5, Bleach's 58-69%.
+	// Their numbers follow the anime, as the owners asked when Itachi's
+	// Attack was the highest of them: Naruto, Madara and Kaguya the
+	// strongest, Itachi's strength in his genjutsu (his kit) rather than
+	// his numbers, Obito a tank's.
 	9000017: 1.319, // Naruto (Six Paths)
 	9000013: 1.194, // Sasuke (Rinnegan)
-	9053901: 1.228, // Madara (Rikudō)
-	9000014: 1.258, // Itachi (Mangekyō)
+	9053901: 1.351, // Madara (Rikudō)
+	9000014: 0.981, // Itachi (Mangekyō)
 	9003149: 0.890, // Obito (Ten-Tails)
-	126069:  1.102, // Kaguya Ōtsutsuki
+	126069:  1.234, // Kaguya Ōtsutsuki
 	34470:   1.416, // Kurisu Makise
 	80:      1.245, // Light Yagami
 	11:      1.216, // Edward Elric
