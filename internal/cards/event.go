@@ -100,8 +100,8 @@ type EventGift struct {
 // Paths), Sasuke (Rinnegan), Madara (Rikudō), Itachi (Mangekyō), Obito
 // (Ten-Tails) and Kaguya Ōtsutsuki, which nothing else gives
 // (storage.NarutoCards), 0.2% a pull between them, and a sure one on the
-// 400th pull in a row without one; its gift is one box, as they asked. Naruto's other cards only its pulls give
-// (storage.EventAnimes), and they were taken from their holders for tokens
+// 400th pull in a row without one; its gift is one box, as they asked.
+// Naruto's other cards only its pulls give (storage.EventAnimes), and they were taken from their holders for tokens
 // (migrations 191 and 194); the old Naruto, Sasuke, Itachi, Madara and Tobi
 // were put away for their forms (storage.ArchivedCards).
 //
@@ -299,7 +299,7 @@ func (h *handler) eventView(ctx context.Context, user miniapp.User, e Event) (an
 		"active": e.runs(now), "soon": now.Before(e.Starts),
 		"starts_in": max(0, e.Starts.Sub(now).Milliseconds()),
 		"ends_at":   e.Ends.UnixMilli(), "ends_in": max(0, e.Ends.Sub(now).Milliseconds()),
-		"pity": pulls, "pity_max": e.Pity, "odds": e.odds(), "share": e.Share,
+		"pity": pulls.InRow, "total": pulls.Total, "pity_max": e.Pity, "odds": e.odds(), "share": e.Share,
 		"price": e.Price, "batch": e.Batch, "big_batch": BigBatch, "cards": views,
 	}, failure{}
 }
@@ -350,7 +350,7 @@ func (h *handler) eventOpen(ctx context.Context, user miniapp.User, key string, 
 	}
 	return map[string]any{
 		"key": e.Key, "drawn": drawn, "points": opened.Points, "tokens": opened.Tokens, "shards": opened.Shards, "given": opened.Given,
-		"pity": opened.Pulls, "pity_max": e.Pity,
+		"pity": opened.Pulls, "total": opened.Total, "pity_max": e.Pity,
 	}, failure{}
 }
 

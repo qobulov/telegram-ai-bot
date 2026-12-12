@@ -50,7 +50,7 @@ type Store interface {
 	FuseCard(ctx context.Context, userID, cardID int64, cost []int, quest storage.CardQuest) (stars int, err error)
 	ResetCardStars(ctx context.Context, userID, cardID int64, cost []int) (free int, err error)
 	OpenEventCards(ctx context.Context, userID int64, name string, n int, ev storage.CardEvent, day storage.CardDay, now time.Time, quest storage.CardQuest) (storage.EventOpening, error)
-	CardEventPulls(ctx context.Context, userID int64, key string, cards []int64) (int, []storage.Card, error)
+	CardEventPulls(ctx context.Context, userID int64, key string, cards []int64) (storage.EventPulls, []storage.Card, error)
 	SaveArenaTeam(ctx context.Context, userID int64, front [2]int64, back [3]int64, power int) error
 	ArenaTeam(ctx context.Context, userID int64) (front [2]int64, back [3]int64, ok bool, err error)
 	SaveModeTeam(ctx context.Context, userID int64, mode string, front [2]int64, back [3]int64) error

@@ -2513,7 +2513,7 @@
   const eventTexts = {
     uz: {
       left: (d, h, m) => (d ? `⏳ ${d} kun ${h} soat qoldi` : h ? `⏳ ${h} soat ${m} daqiqa qoldi` : `⏳ ${m} daqiqa qoldi`),
-      odds: (m, icon, name, s) => `👑 Mifik ${m} · ${icon} ${name} ${s}`, pity: (name, n, max) => `${name} kafolati: ${n}/${max}`,
+      odds: (m, icon, name, s) => `👑 Mifik ${m} · ${icon} ${name} ${s}`, pity: (name, n, max) => `${name} kafolati: ${n}/${max}`, total: (n) => `🎴 Jami tortishlar: ${n}`,
       open: (n, price) => `${n * price} 🎟`, short: (n) => `🎟 Yana ${n} ta token kerak`, over: "Event tugadi", starts: (d, h, m) => (d ? `⏳ ${d} kun ${h} soatdan keyin boshlanadi` : h ? `⏳ ${h} soat ${m} daqiqadan keyin boshlanadi` : `⏳ ${m} daqiqadan keyin boshlanadi`), soon: "Event hali boshlanmadi",
       pulled: (icon, n) => `${icon} ${n} ta event karta`, got: (icon, name) => `${icon} ${name} tushdi!`, badge: (icon) => `${icon} EVENT`, go: "Ochish ›",
       firefly: { icon: "🌸", title: "🌸 Firefly Wedding", tag: "EVENT · LIMITED", name: "Satoko", owned: "✅ Satoko sizda bor — har kim faqat bir marta oladi" },
@@ -2525,7 +2525,7 @@
     },
     ru: {
       left: (d, h, m) => (d ? `⏳ Осталось ${d} дн. ${h} ч.` : h ? `⏳ Осталось ${h} ч. ${m} мин.` : `⏳ Осталось ${m} мин.`),
-      odds: (m, icon, name, s) => `👑 Мифическая ${m} · ${icon} ${name} ${s}`, pity: (name, n, max) => `Гарант ${name}: ${n}/${max}`,
+      odds: (m, icon, name, s) => `👑 Мифическая ${m} · ${icon} ${name} ${s}`, pity: (name, n, max) => `Гарант ${name}: ${n}/${max}`, total: (n) => `🎴 Всего круток: ${n}`,
       open: (n, price) => `${n * price} 🎟`, short: (n) => `🎟 Нужно ещё ${n} токенов`, over: "Ивент закончился", starts: (d, h, m) => (d ? `⏳ Начнётся через ${d} дн. ${h} ч.` : h ? `⏳ Начнётся через ${h} ч. ${m} мин.` : `⏳ Начнётся через ${m} мин.`), soon: "Ивент ещё не начался",
       pulled: (icon, n) => `${icon} Ивент-карты: ${n}`, got: (icon, name) => `${icon} Выпал(а) ${name}!`, badge: (icon) => `${icon} ИВЕНТ`, go: "Открыть ›",
       firefly: { icon: "🌸", title: "🌸 Firefly Wedding", tag: "ИВЕНТ · LIMITED", name: "Сатоко", owned: "✅ Сатоко уже у вас — её можно получить только один раз" },
@@ -2537,7 +2537,7 @@
     },
     en: {
       left: (d, h, m) => (d ? `⏳ ${d} days ${h} hours left` : h ? `⏳ ${h} hours ${m} minutes left` : `⏳ ${m} minutes left`),
-      odds: (m, icon, name, s) => `👑 Mythic ${m} · ${icon} ${name} ${s}`, pity: (name, n, max) => `${name} guarantee: ${n}/${max}`,
+      odds: (m, icon, name, s) => `👑 Mythic ${m} · ${icon} ${name} ${s}`, pity: (name, n, max) => `${name} guarantee: ${n}/${max}`, total: (n) => `🎴 Pulls in all: ${n}`,
       open: (n, price) => `${n * price} 🎟`, short: (n) => `🎟 ${n} more tokens needed`, over: "The event is over", starts: (d, h, m) => (d ? `⏳ Starts in ${d} days ${h} hours` : h ? `⏳ Starts in ${h} hours ${m} minutes` : `⏳ Starts in ${m} minutes`), soon: "The event has not started yet",
       pulled: (icon, n) => `${icon} ${n} event cards`, got: (icon, name) => `${icon} ${name} dropped!`, badge: (icon) => `${icon} EVENT`, go: "Open ›",
       firefly: { icon: "🌸", title: "🌸 Firefly Wedding", tag: "EVENT · LIMITED", name: "Satoko", owned: "✅ You have Satoko — each player gets her once" },
@@ -2683,6 +2683,7 @@
     const face = eventFace(ev);
     ev.box.querySelector(".event-pity-text").textContent = ev.owned ? face.owned : et.pity(face.sure || face.name, ev.pity, ev.pity_max);
     ev.box.querySelector(".event-pity-bar").style.width = ev.owned ? "100%" : `${Math.min(100, (ev.pity / ev.pity_max) * 100)}%`;
+    ev.box.querySelector(".event-total").textContent = et.total(ev.total || 0);
     for (const [part, n] of [[".event-one", 1], [".event-batch", ev.batch], [".event-big", ev.big_batch || 50]]) {
       const button = ev.box.querySelector(part);
       button.textContent = et.open(n, ev.price);
@@ -2730,6 +2731,7 @@
       shards = data.shards ?? shards;
       points = data.points ?? points;
       ev.pity = data.pity;
+      ev.total = data.total ?? ev.total;
       const won = data.drawn.filter((d) => d.event);
       for (const d of won) {
         const card = ev.cards.find((c) => c.id === d.card.id);

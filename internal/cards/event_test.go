@@ -25,8 +25,8 @@ var eventCard = storage.Card{ID: firefly.Cards[0], Name: "Satoko Kirigaya", Anim
 func (f *fakeStore) OpenEventCards(context.Context, int64, string, int, storage.CardEvent, storage.CardDay, time.Time, storage.CardQuest) (storage.EventOpening, error) {
 	return storage.EventOpening{}, storage.ErrCardEventOver
 }
-func (f *fakeStore) CardEventPulls(context.Context, int64, string, []int64) (int, []storage.Card, error) {
-	return 0, []storage.Card{eventCard}, nil
+func (f *fakeStore) CardEventPulls(context.Context, int64, string, []int64) (storage.EventPulls, []storage.Card, error) {
+	return storage.EventPulls{}, []storage.Card{eventCard}, nil
 }
 
 type eventStore struct {
@@ -59,8 +59,8 @@ func (f *eventStore) OpenEventCards(_ context.Context, userID int64, _ string, n
 	return open, nil
 }
 
-func (f *eventStore) CardEventPulls(context.Context, int64, string, []int64) (int, []storage.Card, error) {
-	return f.eventPulls, []storage.Card{eventCard}, nil
+func (f *eventStore) CardEventPulls(context.Context, int64, string, []int64) (storage.EventPulls, []storage.Card, error) {
+	return storage.EventPulls{InRow: f.eventPulls, Total: f.eventPulls}, []storage.Card{eventCard}, nil
 }
 
 // An event pull's odds are the usual ones.

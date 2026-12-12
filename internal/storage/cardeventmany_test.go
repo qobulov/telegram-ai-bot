@@ -68,8 +68,9 @@ func TestAnEventOfSeveralCards(t *testing.T) {
 			t.Fatalf("an unpicked Mythic = %+v, want Gojo, never an event card", d.Card)
 		}
 	}
-	if got, cards, err := store.CardEventPulls(ctx, player, "demon-slayer", ev.Cards); err != nil || got != 10 || open.Pulls != 10 || len(cards) != 2 || cards[0].Name != "Giyu" {
-		t.Fatalf("the event's pulls = %d %d %+v %v, want 10", got, open.Pulls, cards, err)
+	// 10 in a row since the last of its cards, 13 in all: 2, 1 and 10.
+	if got, cards, err := store.CardEventPulls(ctx, player, "demon-slayer", ev.Cards); err != nil || got != (EventPulls{InRow: 10, Total: 13}) || open.Pulls != 10 || open.Total != 13 || len(cards) != 2 || cards[0].Name != "Giyu" {
+		t.Fatalf("the event's pulls = %+v %d %d %+v %v, want 10 in a row, 13 in all", got, open.Pulls, open.Total, cards, err)
 	}
 	var fireflyPulls int
 	if err := store.pool.QueryRow(ctx, `SELECT event_pulls FROM card_players WHERE user_id = $1`, player).Scan(&fireflyPulls); err != nil || fireflyPulls != 9 {

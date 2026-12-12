@@ -73,23 +73,32 @@ func eventPulls(ctx context.Context, tx pgx.Tx, userID int64, key string) (int, 
 	return pulls, err
 }
 
-// saveEventPulls keeps the player's pulls of the event in a row.
-func saveEventPulls(ctx context.Context, tx pgx.Tx, userID int64, key string, pulls int) error {
+// saveEventPulls keeps the player's pulls of the event in a row and counts
+// n more in all, giving the pulls in all; the Firefly event counts none.
+func saveEventPulls(ctx context.Context, tx pgx.Tx, userID int64, key string, pulls, n int) (int, error) {
 	if key == fireflyEvent {
 		_, err := tx.Exec(ctx, `UPDATE card_players SET event_pulls = $2 WHERE user_id = $1`, userID, pulls)
-		return err
+		return 0, err
 	}
-	_, err := tx.Exec(ctx, `
-		INSERT INTO card_event_pulls (user_id, event, pulls) VALUES ($1, $2, $3)
-		ON CONFLICT (user_id, event) DO UPDATE SET pulls = $3`, userID, key, pulls)
-	return err
+	var total int
+	err := tx.QueryRow(ctx, `
+		INSERT INTO card_event_pulls (user_id, event, pulls, total) VALUES ($1, $2, $3, $4)
+		ON CONFLICT (user_id, event) DO UPDATE SET pulls = $3, total = card_event_pulls.total + $4
+		RETURNING total`, userID, key, pulls, n).Scan(&total)
+	return total, err
 }
+
+// EventPulls are a player's pulls of an event: InRow since its cards, which
+// its pity counts, and Total in all.
+type EventPulls struct{ InRow, Total int }
 
 // EventOpening is an opening of event pulls, and the pulls in a row since
 // the event's card after it.
 type EventOpening struct {
 	CardOpening
 	Pulls int
+	// Total is the player's pulls of the event in all, these with them.
+	Total int
 }
 
 // OpenEventCards pulls n cards of the event for the player's tokens, the
@@ -148,7 +157,7 @@ func (s *Store) OpenEventCards(ctx context.Context, userID int64, name string, n
 		if err := countQuest(ctx, tx, userID, quest, n); err != nil {
 			return err
 		}
-		if err := saveEventPulls(ctx, tx, userID, ev.Key, open.Pulls); err != nil {
+		if open.Total, err = saveEventPulls(ctx, tx, userID, ev.Key, open.Pulls, n); err != nil {
 			return err
 		}
 		return tx.QueryRow(ctx, `
@@ -242,14 +251,17 @@ func catalogCard(ctx context.Context, tx pgx.Tx, id int64) (Card, error) {
 	return c, err
 }
 
-// CardEventPulls is the player's pulls of the event key in a row since one
-// of its cards, and its cards from the catalog, in their order.
-func (s *Store) CardEventPulls(ctx context.Context, userID int64, key string, cards []int64) (int, []Card, error) {
-	var pulls int
+// CardEventPulls is the player's pulls of the event key, in a row since one
+// of its cards and in all, and its cards from the catalog, in their order.
+func (s *Store) CardEventPulls(ctx context.Context, userID int64, key string, cards []int64) (EventPulls, []Card, error) {
+	var pulls EventPulls
 	found := make([]Card, 0, len(cards))
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
-		if pulls, err = eventPulls(ctx, tx, userID, key); err != nil {
+		if pulls.InRow, err = eventPulls(ctx, tx, userID, key); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT total FROM card_event_pulls WHERE user_id = $1 AND event = $2), 0)`, userID, key).Scan(&pulls.Total); err != nil {
 			return err
 		}
 		for _, id := range cards {
@@ -262,7 +274,7 @@ func (s *Store) CardEventPulls(ctx context.Context, userID int64, key string, ca
 		return nil
 	})
 	if err != nil {
-		return 0, nil, fmt.Errorf("storage: read a player's event pulls: %w", err)
+		return EventPulls{}, nil, fmt.Errorf("storage: read a player's event pulls: %w", err)
 	}
 	return pulls, found, nil
 }
