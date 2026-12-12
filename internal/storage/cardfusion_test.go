@@ -207,8 +207,12 @@ func TestOwnedCopies(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if some, err := store.OwnedCopiesOf(ctx, 1, []int64{20, 99}); err != nil || len(some) != 1 || some[0] != (OwnedCopy{CardID: 20, Count: 1, Stars: 1}) {
-		t.Errorf("copies of 20 and 99 = %+v, %v", some, err)
+	some, err := store.OwnedCopiesOf(ctx, 1, []int64{20, 99})
+	if err != nil || len(some) != 1 || some[0].Got < time.Now().Add(-time.Hour).Unix() {
+		t.Fatalf("copies of 20 and 99 = %+v, %v", some, err)
+	}
+	if some[0].Got = 0; some[0] != (OwnedCopy{CardID: 20, Count: 1, Stars: 1}) {
+		t.Errorf("copies of 20 and 99 = %+v", some)
 	}
 	copies, err := store.OwnedCopies(ctx, 1)
 	if err != nil || len(copies) != 3 {

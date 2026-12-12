@@ -838,14 +838,9 @@
     for (const [name, label] of known) chip(name, label, cards.filter((c) => c.set === name));
   }
 
-  // fusable is a card held with free copies enough for its next star.
-  function fusable(card) {
-    return card.count > 0 && card.fuse > 0 && (card.free || 0) >= card.fuse;
-  }
-
-  // byFusable puts the cards ready for a star first within their tier's
-  // shelf, then the higher stars.
-  const byFusable = (a, b) => fusable(b) - fusable(a) || b.rarity - a.rarity || (b.stars || 0) - (a.stars || 0);
+  // byNewest puts the cards got last first within their tier's shelf, then
+  // those with more copies, as the owners asked on 2026-12-12.
+  const byNewest = (a, b) => (b.got || 0) - (a.got || 0) || b.count - a.count;
 
   function shelves() {
     const root = $("shelves");
@@ -854,7 +849,7 @@
     let shown = 0;
     for (let rarity = 4; rarity >= 0; rarity--) {
       const all = cards.filter((c) => c.rarity === rarity && (!chosenSet || c.set === chosenSet));
-      const held = all.filter((c) => c.count > 0).sort(byFusable);
+      const held = all.filter((c) => c.count > 0).sort(byNewest);
       // A search looks through the cards held; their names are all the page knows.
       // Not held, a shelf shows a row of locked cards at most, the last one
       // counting the rest, so that the cards held are not lost below them.

@@ -68,6 +68,8 @@ type OwnedCard struct {
 	// Serial is, for a limited card, which holder of it the player is, by
 	// when each first got it: their copy's number. 0 for other cards.
 	Serial int
+	// Got is when the player first got it, in seconds since 1970.
+	Got int64
 }
 
 // CardPlayer is a player on the table of points.
@@ -393,7 +395,8 @@ func (s *Store) ownedCards(ctx context.Context, userID int64, rarity int, ids []
 			CASE WHEN o.card_id = ANY($3) THEN (
 				SELECT count(*) FROM card_owned h
 				WHERE h.card_id = o.card_id AND (h.first_at, h.user_id) <= (o.first_at, o.user_id))::int
-			ELSE 0 END
+			ELSE 0 END,
+			extract(epoch FROM o.first_at)::bigint
 		FROM card_owned o JOIN card_catalog c ON c.id = o.card_id
 		WHERE o.user_id = $1 AND ($2 < 0 OR c.rarity = $2) AND ($4::bigint[] IS NULL OR o.card_id = ANY($4))
 		ORDER BY c.rarity DESC, c.favourites DESC`, userID, rarity, limitedCardIDs(), ids)
@@ -402,7 +405,7 @@ func (s *Store) ownedCards(ctx context.Context, userID int64, rarity int, ids []
 	}
 	cards, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (OwnedCard, error) {
 		var o OwnedCard
-		err := row.Scan(&o.ID, &o.Name, &o.Anime, &o.ImageURL, &o.Favourites, &o.Rarity, &o.Attack, &o.Health, &o.Value, &o.Collection, &o.Count, &o.Melted, &o.Stars, &o.Serial)
+		err := row.Scan(&o.ID, &o.Name, &o.Anime, &o.ImageURL, &o.Favourites, &o.Rarity, &o.Attack, &o.Health, &o.Value, &o.Collection, &o.Count, &o.Melted, &o.Stars, &o.Serial, &o.Got)
 		return o, err
 	})
 	if err != nil {
@@ -441,6 +444,8 @@ func (s *Store) OwnedCounts(ctx context.Context, userID int64, ids []int64) (map
 type OwnedCopy struct {
 	CardID                       int64
 	Count, Melted, Stars, Serial int
+	// Got is when the player first got it, in seconds since 1970.
+	Got int64
 }
 
 // OwnedCopies are the player's cards as OwnedCards gives them, but by id
@@ -465,11 +470,13 @@ func (s *Store) OwnedCopiesOf(ctx context.Context, userID int64, ids []int64) ([
 // collection, come as one array of ids, the others row by row.
 func (s *Store) ownedCopies(ctx context.Context, userID int64, ids []int64) ([]OwnedCopy, error) {
 	const plain = `o.count = 1 AND o.melted = 0 AND o.stars = 1 AND NOT o.card_id = ANY($2)`
-	var plainIDs []int64
+	var plainIDs, plainGot []int64
 	if err := s.pool.QueryRow(ctx, `
-		SELECT coalesce(array_agg(o.card_id), '{}') FROM card_owned o
+		SELECT coalesce(array_agg(o.card_id ORDER BY o.card_id), '{}'),
+			coalesce(array_agg(extract(epoch FROM o.first_at)::bigint ORDER BY o.card_id), '{}')
+		FROM card_owned o
 		WHERE o.user_id = $1 AND ($3::bigint[] IS NULL OR o.card_id = ANY($3)) AND `+plain,
-		userID, limitedCardIDs(), ids).Scan(&plainIDs); err != nil {
+		userID, limitedCardIDs(), ids).Scan(&plainIDs, &plainGot); err != nil {
 		return nil, fmt.Errorf("storage: list a player's copies: %w", err)
 	}
 	rows, err := s.pool.Query(ctx, `
@@ -477,7 +484,8 @@ func (s *Store) ownedCopies(ctx context.Context, userID int64, ids []int64) ([]O
 			CASE WHEN o.card_id = ANY($2) THEN (
 				SELECT count(*) FROM card_owned h
 				WHERE h.card_id = o.card_id AND (h.first_at, h.user_id) <= (o.first_at, o.user_id))::int
-			ELSE 0 END
+			ELSE 0 END,
+			extract(epoch FROM o.first_at)::bigint
 		FROM card_owned o
 		WHERE o.user_id = $1 AND ($3::bigint[] IS NULL OR o.card_id = ANY($3)) AND NOT (`+plain+`)`,
 		userID, limitedCardIDs(), ids)
@@ -486,13 +494,13 @@ func (s *Store) ownedCopies(ctx context.Context, userID int64, ids []int64) ([]O
 	}
 	copies, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (OwnedCopy, error) {
 		var c OwnedCopy
-		return c, row.Scan(&c.CardID, &c.Count, &c.Melted, &c.Stars, &c.Serial)
+		return c, row.Scan(&c.CardID, &c.Count, &c.Melted, &c.Stars, &c.Serial, &c.Got)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("storage: list a player's copies: %w", err)
 	}
-	for _, id := range plainIDs {
-		copies = append(copies, OwnedCopy{CardID: id, Count: 1, Stars: 1})
+	for i, id := range plainIDs {
+		copies = append(copies, OwnedCopy{CardID: id, Count: 1, Stars: 1, Got: plainGot[i]})
 	}
 	return copies, nil
 }

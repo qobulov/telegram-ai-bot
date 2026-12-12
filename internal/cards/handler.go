@@ -204,7 +204,7 @@ func (h *handler) ownedCards(ctx context.Context, userID int64, rarity int) ([]s
 		if rarity >= 0 && catalog[i].Rarity != rarity {
 			continue
 		}
-		owned = append(owned, storage.OwnedCard{Card: catalog[i], Count: c.Count, Melted: c.Melted, Stars: c.Stars, Serial: c.Serial})
+		owned = append(owned, storage.OwnedCard{Card: catalog[i], Count: c.Count, Melted: c.Melted, Stars: c.Stars, Serial: c.Serial, Got: c.Got})
 	}
 	// the catalog's own order: the rarest, then the most loved, first
 	slices.SortStableFunc(owned, func(a, b storage.OwnedCard) int { return at[a.ID] - at[b.ID] })
@@ -233,7 +233,7 @@ func (h *handler) ownedCardsOf(ctx context.Context, userID int64, ids []int64) (
 		if !ok {
 			return h.Store.OwnedCardsOf(ctx, userID, ids)
 		}
-		owned = append(owned, storage.OwnedCard{Card: catalog[i], Count: c.Count, Melted: c.Melted, Stars: c.Stars, Serial: c.Serial})
+		owned = append(owned, storage.OwnedCard{Card: catalog[i], Count: c.Count, Melted: c.Melted, Stars: c.Stars, Serial: c.Serial, Got: c.Got})
 	}
 	return owned, nil
 }
@@ -561,6 +561,9 @@ type cardView struct {
 	// Serial is a limited card's number for its holder, which holder of it
 	// they are; 0 for others.
 	Serial int `json:"serial,omitempty"`
+	// Got is when a card held was first got, in seconds since 1970, by
+	// which the page puts the newest first on its tier's shelf.
+	Got int64 `json:"got,omitempty"`
 	// Class and Skill are a card's role picked by hand (roles), so
 	// that the page shows it as the arena fights it; empty for the others,
 	// which the page works out as arena.FighterOf does.
@@ -586,7 +589,7 @@ func (h *handler) owned(o storage.OwnedCard) cardView {
 	v := h.held(o.Card, o.Count)
 	v.Stars = min(max(o.Stars, 1), MaxStars)
 	v.Free = max(o.Count-1-o.Melted, 0)
-	v.Serial = o.Serial
+	v.Serial, v.Got = o.Serial, o.Got
 	v.Attack, v.Health = Boosted(o.Card, v.Stars)
 	if v.Stars < MaxStars {
 		v.Fuse = FuseCost[v.Stars]
