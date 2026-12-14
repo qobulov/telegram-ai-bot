@@ -230,6 +230,9 @@ func TestFarosatApp(t *testing.T) {
 	if len(payments.answers) != 2 || !payments.answers[0].ok || payments.answers[1].ok {
 		t.Fatalf("checks = %+v", payments.answers)
 	}
+	// The /farosat above gave a day's grams at random, a loss at times
+	// (-8 left the 100 bought short of the award); the buyer starts at none.
+	store.grams[userID] = 0
 	before, sentBefore := store.grams[userID], len(sent)
 	payment := paymentUpdate(userID, "ch_f", payload, 100)
 	sent = f.run(payment, payment)
