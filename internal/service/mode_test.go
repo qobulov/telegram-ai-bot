@@ -152,10 +152,13 @@ func TestArrogantModeIgnoresSimpleQuestionsOnly(t *testing.T) {
 // the owners asked on 2026-12-14, and at no one it must spare.
 func TestStreetModeSwearsAtRepeats(t *testing.T) {
 	line := modeByKey("street").line
-	for _, want := range []string{"a third time", "zaynab qildiz", "zb qildiz", "yebat nx", "picking another each time", "one exception to never swearing first", "Never at the bot's owners or the group's creator", "never their mother or family", "once for each person", "and nothing else: no answer or explanation again", "if they ask it yet again, reply [silent]", "Asking for another of something (another gif"} {
+	for _, want := range []string{"a third time", "zaynab qildiz", "zb qildiz", "yebat nx", "picking another each time", "with nothing before or after it", "one exception to never swearing first", "Never at the bot's owners or the group's creator", "never their mother or family", "once for each person", "and nothing else: no answer or explanation again", "if they ask it yet again, reply [silent]", "Asking for another of something (another gif"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("the street line lacks %q: %q", want, line)
 		}
+	}
+	if strings.Contains(line, `"e bor-e",`) || strings.Contains(line, `"qotdim-ku"`) {
+		t.Errorf("the street line still offers words that are not the swear: %q", line)
 	}
 	for _, key := range []string{modeNormal, "savage", "arrogant"} {
 		if strings.Contains(modeByKey(key).line, "zb qildiz") {
