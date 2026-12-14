@@ -157,8 +157,10 @@ func TestStreetModeSwearsAtRepeats(t *testing.T) {
 			t.Errorf("the street line lacks %q: %q", want, line)
 		}
 	}
-	if strings.Contains(line, `"e bor-e",`) || strings.Contains(line, `"qotdim-ku"`) {
-		t.Errorf("the street line still offers words that are not the swear: %q", line)
+	_, examples, _ := strings.Cut(line, "such as ")
+	examples, _, _ = strings.Cut(examples, "picking another each time")
+	if strings.Contains(examples, "e bor-e") || strings.Contains(examples, "qotdim-ku") || strings.Contains(examples, "miyamni") {
+		t.Errorf("the street line still offers words that are not the swear: %q", examples)
 	}
 	for _, key := range []string{modeNormal, "savage", "arrogant"} {
 		if strings.Contains(modeByKey(key).line, "zb qildiz") {
