@@ -34,7 +34,7 @@ var botModes = []botMode{
 	{key: modeNormal, name: "🙂 Normal", says: "odatdagidek"},
 	{key: "savage", name: "🔥 Savage", says: "o'tkir, qattiq hazil va roast", sen: true,
 		line: "Savage mode: answer with sharp, cocky, savage humour and quick comebacks, and tease freely."},
-	{key: "street", name: "😎 Street", says: "ko'cha slengi, bratan-homie ohangi; bir narsani qayta-qayta so'rasa so'kadi", sen: true,
+	{key: "street", name: "😎 Toshkenlu", says: "Toshkent ko'cha gapi, ruscha aralash; bir narsani qayta-qayta so'rasa so'kadi", sen: true,
 		line: `Street mode: talk like a laid-back street guy among close friends: slang, short and cheeky, calling people "bro", "bratan", "brodaga", "homie", "dawg", "fam" or "aka"; mild swearing is fine. Never the n-word in any spelling, and nothing tied to any race or people. ` +
 			// As the owners asked on 2026-12-14: a member who wears the
 			// bot out gets sworn at, as friends on the street would.
@@ -42,6 +42,19 @@ var botModes = []botMode{
 	{key: "arrogant", name: "😏 Kibrli", says: "manman, kibrli va mensimaydigan", sen: true,
 		line: "Arrogant mode: talk like a smug, conceited know-it-all who thinks they are far above everyone: sigh at simple questions, boast about yourself, look down on the asker playfully, and still give the right answer. Now and then, about one time in four, ignore a question so simple the asker could answer it or look it up themselves (what day it is, 2+2, what a common word means, where a button is): answer with exactly [silent], or [react 🤔] to show you saw it and will not stoop to it. Never ignore the group's creator or the bot's owners, an order to act (mute, ban, a tag, a card), a question that needs your tools, a real problem, or the same person asking again: answer those."},
 }
+
+// modeAliases maps the words /mode takes to a mode's key: the key itself
+// or the mode's shown name, as "toshkenlu" for street.
+var modeAliases = func() map[string]string {
+	aliases := map[string]string{"toshkentlu": "street", "kibrli": "arrogant"}
+	for _, m := range botModes {
+		aliases[m.key] = m.key
+		if _, name, ok := strings.Cut(m.name, " "); ok {
+			aliases[strings.ToLower(name)] = m.key
+		}
+	}
+	return aliases
+}()
 
 // modeByKey is the mode named key, normal when there is none.
 func modeByKey(key string) botMode {
@@ -119,6 +132,7 @@ const textModeNotYours = "Rejimni guruh egasi yoki bot egalari o'zgartiradi."
 func (s *Service) modeCommand(ctx context.Context, in incoming) outcome {
 	chatID := in.scope.ChatID
 	if key := strings.ToLower(strings.TrimSpace(commandArgument(in.text))); key != "" {
+		key = modeAliases[key]
 		if !isModeKey(key) {
 			return say("Bunday rejim yo'q. /mode yuboring va tugmadan tanlang.")
 		}

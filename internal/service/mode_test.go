@@ -168,3 +168,22 @@ func TestStreetModeSwearsAtRepeats(t *testing.T) {
 		}
 	}
 }
+
+// Street mode shows as Toshkenlu, and /mode takes that word as well as its
+// key; a word no mode has is still refused.
+func TestModeTakesTheShownName(t *testing.T) {
+	if name := modeByKey("street").name; !strings.Contains(name, "Toshkenlu") {
+		t.Errorf("street's name = %q", name)
+	}
+	f, extras, _ := modeFixture()
+	for word, want := range map[string]string{"toshkenlu": "street", "Kibrli": "arrogant", "street": "street", "normal": "normal"} {
+		f.run(from(modeCreatorID, "/mode "+word, 0))
+		if got := extras.settings[storage.SettingMode]; got != want {
+			t.Errorf("/mode %s set %q, want %q", word, got, want)
+		}
+	}
+	extras.settings[storage.SettingMode] = "savage"
+	if sent := f.run(from(modeCreatorID, "/mode ko'cha", 0)); len(sent) == 0 || !strings.Contains(sent[len(sent)-1].text, "Bunday rejim yo'q") || extras.settings[storage.SettingMode] != "savage" {
+		t.Errorf("an unknown word: sent %+v, mode %q", sent, extras.settings[storage.SettingMode])
+	}
+}
