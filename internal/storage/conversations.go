@@ -325,6 +325,51 @@ func (s *Store) AnsweredAuthor(ctx context.Context, chatID, botMessageID int64) 
 	return a, nil
 }
 
+// ThreadMessage is a group message of the bot's conversation there, as it
+// was stored: a member's as the model was shown it, quote and name
+// included, or the bot's answer.
+type ThreadMessage struct {
+	MessageID int64
+	// ReplyTo is the message it answered, or zero.
+	ReplyTo int64
+	Bot     bool
+	// Author is the member's name as the model was shown it; empty for the
+	// bot.
+	Author  string
+	Content string
+}
+
+// GroupThread returns up to limit of the newest messages of the bot's
+// conversation in the group chatID that carry a Telegram ID, newest first:
+// enough to follow a reply back to what it began with.
+func (s *Store) GroupThread(ctx context.Context, chatID int64, limit int) ([]ThreadMessage, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT m.telegram_message_id, coalesce(m.reply_to_message_id, 0), m.role = 'assistant',
+		       coalesce(m.author_name, ''), m.content
+		FROM conversations c
+		CROSS JOIN LATERAL (
+			SELECT * FROM messages m
+			WHERE m.conversation_id = c.id AND m.telegram_message_id IS NOT NULL
+			  AND m.role IN ('user', 'assistant')
+			ORDER BY m.id DESC
+			LIMIT $2
+		) m
+		WHERE c.chat_id = $1 AND c.user_id IS NULL
+		ORDER BY m.id DESC`, chatID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("storage: read a group's thread: %w", err)
+	}
+	thread, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ThreadMessage, error) {
+		var m ThreadMessage
+		err := row.Scan(&m.MessageID, &m.ReplyTo, &m.Bot, &m.Author, &m.Content)
+		return m, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("storage: read a group's thread: %w", err)
+	}
+	return thread, nil
+}
+
 // encodeToolCalls returns nil, which is stored as NULL, when there are none.
 func encodeToolCalls(calls []ai.ToolCall) (any, error) {
 	if len(calls) == 0 {

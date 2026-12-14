@@ -706,6 +706,43 @@ func TestAnsweredAuthorIsWhomTheBotsMessageAnswered(t *testing.T) {
 	}
 }
 
+// A group's thread with the bot is its messages and answers with their
+// Telegram IDs and what each replied to, newest first, that group's alone.
+func TestGroupThreadFollowsReplies(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	answer := func(scope Scope, updateID, messageID, replyTo, sentID int64, words string) {
+		t.Helper()
+		answerID, err := store.SaveTurn(ctx, Turn{Scope: scope, UpdateID: updateID, MessageID: messageID, ReplyToMessageID: replyTo, AuthorID: bob, AuthorName: "Bob @bob", Messages: turn("Bob @bob: "+words, "re "+words)})
+		if err != nil {
+			t.Fatalf("SaveTurn: %v", err)
+		}
+		if err := store.SetSentMessageID(ctx, answerID, sentID); err != nil {
+			t.Fatalf("SetSentMessageID: %v", err)
+		}
+	}
+	answer(shared(group), 1, 30, 0, 31, "boxes")
+	answer(shared(group), 2, 32, 31, 33, "still")
+	answer(shared(otherGroup), 3, 40, 0, 41, "elsewhere")
+
+	got, err := store.GroupThread(ctx, group, 10)
+	if err != nil {
+		t.Fatalf("GroupThread: %v", err)
+	}
+	want := []ThreadMessage{
+		{MessageID: 33, ReplyTo: 32, Bot: true, Content: "re still"},
+		{MessageID: 32, ReplyTo: 31, Author: "Bob @bob", Content: "Bob @bob: still"},
+		{MessageID: 31, ReplyTo: 30, Bot: true, Content: "re boxes"},
+		{MessageID: 30, Author: "Bob @bob", Content: "Bob @bob: boxes"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("GroupThread = %+v\nwant %+v", got, want)
+	}
+	if got, err := store.GroupThread(ctx, group, 2); err != nil || len(got) != 2 || got[0].MessageID != 33 {
+		t.Errorf("GroupThread(2) = %+v, %v; want the two newest", got, err)
+	}
+}
+
 func TestMuteStateIsPersisted(t *testing.T) {
 	store := newTestStore(t)
 	ctx := context.Background()

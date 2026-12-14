@@ -5,16 +5,24 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"telegram-ai-bot/internal/storage"
 	"telegram-ai-bot/internal/telegram"
 )
 
 const (
 	// maxNoticeRunes bounds the asker's words passed on.
 	maxNoticeRunes = 1000
+	// threadSteps is how far back the notice follows the replies that led
+	// to the asker's, and threadLineRunes cuts each; threadRead is how many
+	// of the group's newest messages with the bot are looked through.
+	threadSteps     = 5
+	threadLineRunes = 300
+	threadRead      = 400
 
 	noticeNotInAGroup = "this works only in a group, for someone there"
 	noticeNoWords     = "there is nothing in their message to pass on"
@@ -31,6 +39,12 @@ type NoticeQuota interface {
 	ReleaseOwnerNotice(ctx context.Context, id int64) error
 }
 
+// NoticeThread reads the group's newest messages with the bot, newest
+// first.
+type NoticeThread interface {
+	GroupThread(ctx context.Context, chatID int64, limit int) ([]storage.ThreadMessage, error)
+}
+
 // NoticeSender looks up chats, and sends and copies messages on Telegram.
 type NoticeSender interface {
 	GetChat(ctx context.Context, chatID int64) (telegram.Chat, error)
@@ -43,6 +57,8 @@ type NoticeSender interface {
 type NotifyOptions struct {
 	Quota    NoticeQuota
 	Telegram NoticeSender
+	// Thread, if set, gives the notice the replies that led to the asker's.
+	Thread NoticeThread
 	// Owners are the owners' Telegram IDs, the only people it writes to.
 	Owners []int64
 	// Location is where a day begins for the daily limit.
@@ -178,6 +194,9 @@ func noticeText(ctx context.Context, opts NotifyOptions, caller Caller, words st
 	}
 	text := "📩 " + group + "dan xabar\n" + who + " so'radi:\n" + cutRunes(words, maxNoticeRunes)
 	if replied := repliedTo(caller); replied != "" {
+		if before := threadBefore(ctx, opts, caller); before != "" {
+			text += "\n\n" + before
+		}
 		text += "\n\n" + replied
 	}
 	if link := messageLink(caller.ChatID, caller.MessageID); link != "" {
@@ -194,6 +213,91 @@ func repliedTo(caller Caller) string {
 		return ""
 	}
 	return "↩️ Bunga javoban (" + target.Name + "):\n" + strings.TrimSpace(target.Text)
+}
+
+// threadBefore is the replies that led to the message the caller answered,
+// oldest first, followed back through the group's thread with the bot: a
+// reply such as "Hal qilmayaptida" to the bot's "@pronium is here" says
+// nothing of a debt of 30 boxes three replies back (2026-12-14). A message
+// that was not written to the bot is not stored, but the reply to it
+// quoted it, and is read from that quote.
+func threadBefore(ctx context.Context, opts NotifyOptions, caller Caller) string {
+	if opts.Thread == nil || caller.Target == nil || caller.Target.MessageID == 0 {
+		return ""
+	}
+	thread, err := opts.Thread.GroupThread(ctx, caller.ChatID, threadRead)
+	if err != nil {
+		return ""
+	}
+	byID := make(map[int64]storage.ThreadMessage, len(thread))
+	for _, m := range thread {
+		if _, seen := byID[m.MessageID]; !seen {
+			byID[m.MessageID] = m
+		}
+	}
+	bot := "Bot"
+	if caller.Target.IsBot {
+		bot = caller.Target.Name
+	}
+	var lines []string
+	cur, ok := byID[caller.Target.MessageID]
+	for ok && cur.ReplyTo != 0 && len(lines) < threadSteps {
+		parent, found := byID[cur.ReplyTo]
+		if !found {
+			if who, quoted := quotedMember(cur.Content); who != "" {
+				lines = append(lines, threadLine(who, quoted))
+			}
+			break
+		}
+		who, words := bot, parent.Content
+		if !parent.Bot {
+			who, words = parent.Author, ownWords(parent.Content, parent.Author)
+		}
+		lines = append(lines, threadLine(who, words))
+		cur = parent
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+	slices.Reverse(lines)
+	return "🧵 Undan oldin:\n" + strings.Join(lines, "\n")
+}
+
+func threadLine(who, words string) string {
+	return "• " + who + ": " + cutRunes(strings.TrimSpace(words), threadLineRunes)
+}
+
+// ownWords is what a member wrote, from their message as stored: past the
+// quote of what they answered, and without their name in front.
+func ownWords(content, author string) string {
+	if _, after, ok := strings.Cut(content, QuoteEnd+"\n\n"); ok {
+		content = after
+	}
+	return strings.TrimPrefix(content, author+": ")
+}
+
+// quotedMember is the author and text of a member's message that a stored
+// message quoted, or empty when it quoted none, or the bot.
+func quotedMember(content string) (string, string) {
+	header, rest, ok := strings.Cut(content, "\n")
+	if !ok {
+		return "", ""
+	}
+	quoted, _, ok := strings.Cut(rest, "\n"+QuoteEnd)
+	if !ok {
+		return "", ""
+	}
+	for _, format := range []string{QuoteFromMember, QuoteCalledOn} {
+		before, _, _ := strings.Cut(format, "%s")
+		name, ok := strings.CutPrefix(header, before)
+		if !ok {
+			continue
+		}
+		if name, _, ok = strings.Cut(name, " that the user"); ok && name != "" {
+			return name, quoted
+		}
+	}
+	return "", ""
 }
 
 // messageLink is a link to a message in a supergroup, which opens for the

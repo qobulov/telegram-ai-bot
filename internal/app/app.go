@@ -527,6 +527,7 @@ func builtinTools(cfg config.Config, store *storage.Store, bot Bot, moderate too
 		builtin = append(builtin, tools.NotifyOwnerTool(tools.NotifyOptions{
 			Quota:    store,
 			Telegram: bot.Client,
+			Thread:   store,
 			Owners:   slices.Sorted(maps.Keys(cfg.OwnerIDs)),
 			Location: cfg.Location,
 		}),

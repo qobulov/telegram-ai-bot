@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"telegram-ai-bot/internal/storage"
 	"telegram-ai-bot/internal/telegram"
 )
 
@@ -212,5 +213,58 @@ func TestNotifyOwnerCarriesTheRepliedMessage(t *testing.T) {
 	}
 	if got := messageLink(-4567, 50); got != "" {
 		t.Errorf("basic group link = %q", got)
+	}
+}
+
+// fakeThread is the group's newest messages with the bot, newest first.
+type fakeThread []storage.ThreadMessage
+
+func (f fakeThread) GroupThread(context.Context, int64, int) ([]storage.ThreadMessage, error) {
+	return f, nil
+}
+
+// A reply to the bot's answer carries the replies before it, back to the
+// member's message they began with, which only a quote of it kept
+// (2026-12-14: "Hal qilmayaptida" said nothing of the 30 boxes).
+func TestNotifyOwnerCarriesTheThreadBeforeTheReply(t *testing.T) {
+	env := newNotifyEnv(t)
+	const umar, owner = "Umarxon @u", "Azizbek @pronium [owner]"
+	quote := func(header, quoted, author, words string) string {
+		return header + "\n" + quoted + "\n" + QuoteEnd + "\n\n" + author + ": " + words
+	}
+	thread := fakeThread{
+		{MessageID: 934, ReplyTo: 933, Bot: true, Content: "@pronium shu yerda-ku, boxlaringizni hal qilib beradilar."},
+		{MessageID: 933, ReplyTo: 932, Author: umar, Content: quote(QuoteFromBot, "Umarxon, mana, sizga Dinay…", umar, "Dinay kerakmas, menga boxlarim kerak")},
+		{MessageID: 932, ReplyTo: 931, Bot: true, Content: "Umarxon, mana, sizga Dinay. 30 ta boxning alami bosilar."},
+		{MessageID: 931, ReplyTo: 930, Author: owner, Content: quote(strings.Replace(QuoteFromMember, "%s", umar, 1), "Siz meni 30 ta boximni hali bermadingiz", owner, "dinay quyib ber bu bolaga")},
+		{MessageID: 900, Author: "Boshqa @x", Content: "Boshqa @x: salom"},
+	}
+	env.reg = mustRegistry(t, NotifyOwnerTool(NotifyOptions{Quota: env.notices, Telegram: env.chats, Thread: thread, Owners: []int64{ownerA}, Location: tashkent, Now: func() time.Time { return rulesNow }}))
+	caller := Caller{UserID: userID, ChatID: groupA, Name: umar, Human: true, UpdateID: 100, MessageID: 935, Words: "Hal qilmayaptida",
+		Target: &Target{MessageID: 934, UserID: 777, Name: "Maria", IsBot: true, Text: "@pronium shu yerda-ku, boxlaringizni hal qilib beradilar."}}
+	if got := env.notify(WithTurn(context.Background(), caller, &Sink{}), `{}`); !got.OK {
+		t.Fatalf("notify = %+v", got)
+	}
+	text := env.chats.sent[0].Text
+	want := "🧵 Undan oldin:\n" +
+		"• Umarxon @u: Siz meni 30 ta boximni hali bermadingiz\n" +
+		"• Azizbek @pronium [owner]: dinay quyib ber bu bolaga\n" +
+		"• Maria: Umarxon, mana, sizga Dinay. 30 ta boxning alami bosilar.\n" +
+		"• Umarxon @u: Dinay kerakmas, menga boxlarim kerak\n\n" +
+		"↩️ Bunga javoban (Maria):\n@pronium shu yerda-ku, boxlaringizni hal qilib beradilar."
+	if !strings.Contains(text, want) || strings.Contains(text, "salom") {
+		t.Errorf("message = %q\nwant it to hold %q", text, want)
+	}
+}
+
+// With no thread kept, or a reply to nothing the bot stored, the notice is
+// as before.
+func TestNotifyOwnerWithoutAThreadIsAsBefore(t *testing.T) {
+	caller := Caller{ChatID: groupA, Target: &Target{MessageID: 5, Name: "Maria", IsBot: true}}
+	if got := threadBefore(context.Background(), NotifyOptions{}, caller); got != "" {
+		t.Errorf("no thread = %q", got)
+	}
+	if got := threadBefore(context.Background(), NotifyOptions{Thread: fakeThread{{MessageID: 9, Bot: true, Content: "x"}}}, caller); got != "" {
+		t.Errorf("unknown target = %q", got)
 	}
 }
