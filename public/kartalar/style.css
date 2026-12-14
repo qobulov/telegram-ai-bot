@@ -1839,6 +1839,17 @@ h1 { margin: 0; font: 700 22px/1.1 var(--fd); letter-spacing: 0.02em; }
 .card .fx, .card .ki, .card .spark, .card .glint, .card .petals, .card .fireflies, .card .kidust { display: none; }
 .card.foil::before { mix-blend-mode: normal; opacity: 0.22; }
 .asleep *, .asleep *::before, .asleep *::after { animation-play-state: paused !important; }
+/* The large card moves only its fighter, as the owners asked on 2026-12-14
+   when phones heated: the fighter breathes as one layer (.alive, moved by
+   the graphics chip without redrawing), its hair moves (hairGL, 20 frames
+   a second); the card's pulsing glow, turning frame, glint, sparks, motes,
+   petals, fireflies, flames, licks and dust are gone, and its glow stays
+   still. */
+.front, .front::before, .front::after, .front *, .front *::before, .front *::after { animation: none !important; }
+.front .alive { transform-origin: 50% 100%; animation: alive 3.2s ease-in-out infinite !important; will-change: transform; }
+.front .alive *, .front .tufts { will-change: auto !important; }
+.front .fx, .front .ki, .front .spark, .front .glint, .front .motes, .front .petals, .front .fireflies, .front .kidust { display: none; }
+@media (prefers-reduced-motion: reduce) { .front .alive { animation: none !important; } }
 
 /* the boss: one large card of endless health, a bar of the week's damage
    toward its next level */

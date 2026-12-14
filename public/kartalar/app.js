@@ -721,15 +721,19 @@
     };
     const frame = (now) => {
       if (!canvas.isConnected && now - start > 2000) { stop(); return; }
-      if (now - last < 30) { requestAnimationFrame(frame); return; }
+      // 20 frames a second, and none while the card is not on screen: the
+      // hair kept a phone's graphics busy 33 times a second and heated it.
+      if (now - last < 50) { requestAnimationFrame(frame); return; }
+      // the speed is judged only while the hair is seen
+      if (!canvas.getClientRects().length) { last = now; readyAt = now; drawn = 0; requestAnimationFrame(frame); return; }
       last = now;
       if (ready) drawn++;
       // judged from when the picture is up, not while it loads
       if (ready && !judged && now - readyAt > 1500) {
         judged = true;
-        if (drawn < 20 * ((now - readyAt) / 1000)) { canvas.remove(); stop(); if (slow) slow(); return; }
+        if (drawn < 12 * ((now - readyAt) / 1000)) { canvas.remove(); stop(); if (slow) slow(); return; }
       }
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = 1;
       const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
       if (w && h && (canvas.width !== w || canvas.height !== h)) { canvas.width = w; canvas.height = h; }
       if (ready && w && h) {
