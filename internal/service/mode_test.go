@@ -147,3 +147,19 @@ func TestArrogantModeIgnoresSimpleQuestionsOnly(t *testing.T) {
 		}
 	}
 }
+
+// Street mode swears at a member who asks the same thing a third time, as
+// the owners asked on 2026-12-14, and at no one it must spare.
+func TestStreetModeSwearsAtRepeats(t *testing.T) {
+	line := modeByKey("street").line
+	for _, want := range []string{"a third time", "zb qildiz", "yebat nx", "one exception to never swearing first", "Never at the bot's owners or the group's creator", "never their mother or family", "once for each person"} {
+		if !strings.Contains(line, want) {
+			t.Errorf("the street line lacks %q: %q", want, line)
+		}
+	}
+	for _, key := range []string{modeNormal, "savage", "arrogant"} {
+		if strings.Contains(modeByKey(key).line, "zb qildiz") {
+			t.Errorf("mode %s swears at repeats too", key)
+		}
+	}
+}
