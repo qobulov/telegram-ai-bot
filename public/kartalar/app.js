@@ -599,11 +599,6 @@
     return Boolean((memory && memory <= 3) || (cores && cores <= 4));
   }
 
-  // A weak phone's grid keeps every Mythic still (styles, .weak): a grid
-  // of Mythics each moving a dozen glowing layers froze and heated cheap
-  // phones, as the owners saw on 2026-12-07.
-  document.documentElement.classList.toggle("weak", weakPhone());
-
   function reducedMotion() {
     return Boolean(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
@@ -750,17 +745,6 @@
     return true;
   }
 
-  // onScreen marks a tile .live while it is in view: only live tiles move,
-  // as a long grid all moving at once overheated phones.
-  const onScreen = "IntersectionObserver" in window
-    ? new IntersectionObserver((seen) => { for (const e of seen) e.target.classList.toggle("live", e.isIntersecting); }, { rootMargin: "80px 0px" })
-    : null;
-  function watch(tile) {
-    if (onScreen) onScreen.observe(tile);
-    else tile.classList.add("live");
-    return tile;
-  }
-
   function cardTile(card) {
     const tile = document.createElement("button");
     tile.type = "button";
@@ -803,7 +787,7 @@
       tile.append(count);
     }
     tile.addEventListener("click", () => open(card));
-    return watch(tile);
+    return tile;
   }
 
   // copies is how many copies of a card the player has: a ★1 card itself
@@ -2015,7 +1999,7 @@
     dress(tile, card, false);
     if (count) tile.insertAdjacentHTML("beforeend", '<span class="owned" aria-hidden="true">✓</span>');
     tile.addEventListener("click", () => previewCard(card, held));
-    return watch(tile);
+    return tile;
   }
   function previewCard(card, count) {
     const sheet = $("sheetCard");

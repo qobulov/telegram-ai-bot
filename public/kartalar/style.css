@@ -1829,35 +1829,16 @@ h1 { margin: 0; font: 700 22px/1.1 var(--fd); letter-spacing: 0.02em; }
 }
 #towerMain .slot { cursor: default; }
 
-/* Phones overheated and froze with every card in a long grid moving at once:
-   a tile moves only while it is on screen (.live, set as it scrolls into
-   view), and nothing moves while the app is in the background (.asleep). */
-.card:not(.live)::before, .card:not(.live) *, .card:not(.live) *::before, .card:not(.live) *::after { animation: none !important; will-change: auto !important; }
-.asleep *, .asleep *::before, .asleep *::after { animation-play-state: paused !important; }
-/* The grid's budget, on every phone (strong ones froze too with many
-   Mythics on screen, as the owners saw on 2026-12-07): a Mythic tile
-   breathes as one layer, the .alive box, not its picture, hair and glow
-   each as a layer of the tile's size; its glow only flares; it draws three
-   flames behind and two motes ahead at most, one lick, and its sparks
-   without a filter, which redrew every frame as they twinkled. The foil's
-   sheen is laid over plainly, not blended (color-dodge recomposited the
-   tile under it every frame, on every Legendary and Mythic in view). The
-   large card keeps all of it. */
+/* The grid never moves, on any phone: strong phones froze too with many
+   Mythics on screen after the grid had been lightened (2026-12-07), as the
+   owners saw again on 2026-12-14. A tile keeps its picture, cut-out, glow,
+   frame and foil, still; the flames, motes, sparks, licks and glint, which
+   only move, are not drawn. Only the large card moves (lighter, .lite, on
+   a weak phone), and nothing while the app is in the background (.asleep). */
+.card::before, .card *, .card *::before, .card *::after { animation: none !important; will-change: auto !important; }
+.card .fx, .card .ki, .card .spark, .card .glint, .card .petals, .card .fireflies, .card .kidust { display: none; }
 .card.foil::before { mix-blend-mode: normal; opacity: 0.22; }
-.card .alive { transform-origin: 50% 100%; }
-.card.live .alive { animation: alive 3.2s ease-in-out infinite; will-change: transform; }
-.card .alive i:not(.ki), .card .alive .tufts { animation: none; will-change: auto; }
-.card.kifx .alive .aura { animation: fx-flare 0.9s ease-in-out infinite; }
-.card .alive .ki ~ .ki, .card .fx.behind i:nth-child(n+4), .card .fx.ahead i:nth-child(n+3), .card .kidust { display: none; }
-.card .fx i { will-change: auto; }
-.card .spark { filter: none; }
-@media (prefers-reduced-motion: reduce) { .card.live .alive { animation: none; } }
-/* On a weak phone (.weak, from its memory and cores) the grid's tiles never
-   move, on screen or not: their picture, cut-out, glow and frame stay, the
-   flames, motes, sparks, licks and glint, which only move, are not drawn.
-   The large card keeps moving, lighter (.lite). */
-.weak .card::before, .weak .card *, .weak .card *::before, .weak .card *::after { animation: none !important; will-change: auto !important; }
-.weak .card .fx, .weak .card .ki, .weak .card .spark, .weak .card .glint, .weak .card .petals, .weak .card .fireflies, .weak .card .kidust { display: none; }
+.asleep *, .asleep *::before, .asleep *::after { animation-play-state: paused !important; }
 
 /* the boss: one large card of endless health, a bar of the week's damage
    toward its next level */
