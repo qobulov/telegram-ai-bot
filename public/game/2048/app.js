@@ -349,5 +349,22 @@
 // system and model from the User-Agent.
 function deviceHeaders() {
   const app = (window.Telegram && window.Telegram.WebApp) || {};
-  return { "X-TG-Platform": app.platform || "" };
+  return { "X-TG-Platform": app.platform || "", "X-TG-Install": installMark() };
+}
+
+// installMark is a random mark this Telegram install keeps for the bot's
+// apps, made once: the server notes which accounts open the apps in the
+// same install, as the owners asked. Empty where storage is off.
+function installMark() {
+  const key = "tg-install";
+  try {
+    let mark = localStorage.getItem(key) || "";
+    if (!/^[0-9a-f]{32}$/.test(mark)) {
+      mark = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem(key, mark);
+    }
+    return mark;
+  } catch (_) {
+    return "";
+  }
 }

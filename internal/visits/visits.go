@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -22,6 +23,12 @@ import (
 type Store interface {
 	SeeUserIP(ctx context.Context, userID int64, p storage.UserIP) error
 	SeeUserDevice(ctx context.Context, userID int64, d storage.UserDevice) error
+}
+
+// InstallStore keeps the marks of the Telegram installs users came from; a
+// Store that is one keeps them too.
+type InstallStore interface {
+	SeeUserInstall(ctx context.Context, userID int64, install string) error
 }
 
 // NameStore keeps users' names; a Store that is one keeps them too.
@@ -74,6 +81,27 @@ func (r *Recorder) See(ctx context.Context, userID int64, req *http.Request) {
 	}
 	r.seeAddress(ctx, userID, req)
 	r.seeDevice(ctx, userID, req)
+	r.seeInstall(ctx, userID, req)
+}
+
+// headerInstall is the random mark an app keeps in its page's storage and
+// sends beside its requests: the same in every account opened in one
+// Telegram install, if Telegram shares the storage, and in no other.
+const headerInstall = "X-TG-Install"
+
+// installMark is a mark as the apps make it: 32 hex digits.
+var installMark = regexp.MustCompile(`^[0-9a-f]{32}$`)
+
+// seeInstall records the install req came from, when it names one.
+func (r *Recorder) seeInstall(ctx context.Context, userID int64, req *http.Request) {
+	installs, ok := r.store.(InstallStore)
+	install := req.Header.Get(headerInstall)
+	if !ok || !installMark.MatchString(install) || !r.due(seenKey{userID, "install " + install}) {
+		return
+	}
+	if err := installs.SeeUserInstall(ctx, userID, install); err != nil {
+		r.logger.Error("could not record a user's install", "user_id", userID, "error", err)
+	}
 }
 
 // SeeName records userID's name and username as Telegram gave them to a

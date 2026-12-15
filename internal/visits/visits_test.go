@@ -35,9 +35,15 @@ func TestClientIP(t *testing.T) {
 }
 
 type fakeStore struct {
-	seen    []storage.UserIP
-	devices []storage.UserDevice
-	names   []storage.UserName
+	seen     []storage.UserIP
+	devices  []storage.UserDevice
+	names    []storage.UserName
+	installs []string
+}
+
+func (f *fakeStore) SeeUserInstall(_ context.Context, _ int64, install string) error {
+	f.installs = append(f.installs, install)
+	return nil
 }
 
 func (f *fakeStore) SeeUserName(_ context.Context, _ int64, n storage.UserName) error {
@@ -181,5 +187,26 @@ func TestBackfill(t *testing.T) {
 	}
 	if p := store.located[0]; p.IP != "213.230.64.1" || p.CountryCode != "UZ" || p.Latitude != 41.3 || p.ASN != 8193 || p.ISP != "Uzbektelekom" {
 		t.Errorf("located = %+v", p)
+	}
+}
+
+// An app's install mark is written once an hour; one not made as the apps
+// make it, or none, is never written.
+func TestSeeInstall(t *testing.T) {
+	store := &fakeStore{}
+	r := New(store, nil, nil)
+	see := func(mark string) {
+		req := httptest.NewRequest(http.MethodPost, "/api/me", nil)
+		req.Header.Set("X-TG-Install", mark)
+		r.See(context.Background(), 7, req)
+	}
+	mark := "0123456789abcdef0123456789abcdef"
+	see(mark)
+	see(mark)
+	see("")
+	see("not-a-mark'; drop table")
+	see("0123456789ABCDEF0123456789ABCDEF")
+	if len(store.installs) != 1 || store.installs[0] != mark {
+		t.Errorf("installs = %v, want the one mark once", store.installs)
 	}
 }
