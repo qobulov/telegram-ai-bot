@@ -87,6 +87,7 @@ func startWebhook(t *testing.T) *hookEnv {
 	t.Cleanup(modelServer.Close)
 	env.baseEnv = map[string]string{
 		"TELEGRAM_BOT_TOKEN":      "1:test",
+		"PRIVATE_AI":              "true", // a private chat is how these tests reach the model
 		"MLBB_NEW_HEROES":         "false",
 		"TELEGRAM_API_URL":        telegramServer.URL,
 		"TELEGRAM_WEBHOOK_SECRET": hookSecret,
@@ -319,11 +320,11 @@ func TestWebhookOwnersAreKnownByID(t *testing.T) {
 	}
 }
 
-// The private limit has to reach the service and be counted in the
-// database, which the service's own tests cannot see.
-func TestWebhookLimitsPrivateChats(t *testing.T) {
+// With PRIVATE_AI off, as in production, a private chat reaches no model:
+// the setting has to reach the service, which says so once.
+func TestWebhookKeepsPrivateChatsFromTheModel(t *testing.T) {
 	env := startWebhook(t)
-	env.baseEnv["PRIVATE_DAILY_LIMIT"] = "1"
+	env.baseEnv["PRIVATE_AI"] = "false"
 	hook, err := NewWebhook(context.Background(), env.config(t), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatalf("NewWebhook: %v", err)
@@ -331,22 +332,19 @@ func TestWebhookLimitsPrivateChats(t *testing.T) {
 	t.Cleanup(hook.Close)
 	env.hook = hook
 
-	for _, updateID := range []string{"910040", "910041", "910042"} {
+	for _, updateID := range []string{"910040", "910041"} {
 		env.deliver(`{"update_id":`+updateID+`,"message":{"message_id":`+updateID+`,
 			"from":{"id":778001,"is_bot":false,"first_name":"Bek","language_code":"en"},"chat":{"id":778001,"type":"private"},"text":"bugun nima qilamiz"}}`, hookSecret)
 	}
 
 	sent := env.apis.messages()
-	if len(sent) != 2 || sent[0]["text"] != "webhook answer" || !strings.Contains(sent[1]["text"].(string), "Bugungi bepul xabarlar tugadi") {
-		// The limit is in Uzbek, the message's language, though the app is
-		// in English.
-		t.Errorf("sent = %v, want the answer, then the limit once and silence", sent)
+	if len(sent) != 1 || !strings.Contains(sent[0]["text"].(string), "Shaxsiy chatda AI suhbat yo'q") {
+		t.Errorf("sent = %v, want the notice once", sent)
 	}
 	env.apis.mu.Lock()
 	defer env.apis.mu.Unlock()
-	// Past the limit no model is asked at all.
-	if len(env.apis.modelInputs) != 1 {
-		t.Errorf("model calls = %d, want 1", len(env.apis.modelInputs))
+	if len(env.apis.modelInputs) != 0 {
+		t.Errorf("model calls = %d, want none", len(env.apis.modelInputs))
 	}
 }
 
