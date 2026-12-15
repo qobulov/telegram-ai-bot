@@ -180,8 +180,8 @@ func (s *Store) MarkCrystalRefunded(ctx context.Context, chargeID string) (bool,
 	return marked, nil
 }
 
-// StarPayer is a player by all the Stars they paid, premium and crystals,
-// refunded payments left out.
+// StarPayer is a player by all the Stars they paid, premium, crystals and
+// groups' AI, refunded payments left out.
 type StarPayer struct {
 	UserID int64
 	Name   string
@@ -195,7 +195,9 @@ func (s *Store) StarPayers(ctx context.Context, limit int) ([]StarPayer, int, er
 		WITH paid AS (
 			SELECT user_id, stars FROM crystal_purchases WHERE refunded_at IS NULL
 			UNION ALL
-			SELECT user_id, stars FROM star_payments WHERE refunded_at IS NULL),
+			SELECT user_id, stars FROM star_payments WHERE refunded_at IS NULL
+			UNION ALL
+			SELECT user_id, stars FROM group_ai_purchases WHERE refunded_at IS NULL),
 		payers AS (SELECT user_id, sum(stars)::int AS stars FROM paid GROUP BY user_id)
 		SELECT p.user_id, coalesce(cp.name, ''), p.stars, (SELECT coalesce(sum(stars), 0)::int FROM payers)
 		FROM payers p LEFT JOIN card_players cp ON cp.user_id = p.user_id

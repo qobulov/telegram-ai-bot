@@ -35,8 +35,9 @@ func (s *Service) aiAllowed(ctx context.Context, in incoming) bool {
 	return s.groupAIOn(ctx, in.scope.ChatID)
 }
 
-// groupAIOn reports whether an owner turned AI on for a group, whoever is
-// writing there; without a store every group has it. Only such a group's
+// groupAIOn reports whether an owner turned AI on for a group, or a member
+// paid for it (see groupai.go), whoever is writing there; without a store
+// every group has it. Only such a group's
 // messages are logged, as the owners want nothing kept of the others.
 func (s *Service) groupAIOn(ctx context.Context, chatID int64) bool {
 	if s.opts.Extras == nil {
@@ -50,7 +51,7 @@ func (s *Service) groupAIOn(ctx context.Context, chatID int64) bool {
 		s.opts.Logger.Warn("could not read a group's AI setting", "chat_id", chatID, "error", err)
 		return false
 	}
-	on := value == "on"
+	on := value == "on" || s.groupAIPaidUntil(ctx, chatID).After(s.opts.Now())
 	s.aiChats.set(chatID, on)
 	return on
 }
@@ -85,8 +86,11 @@ var textPrivateAIOff = localText{
 }
 
 func (s *Service) aiOffText(in incoming) string {
-	if !in.group {
+	switch {
+	case !in.group:
 		return textPrivateAIOff.to(in)
+	case s.sellsGroupAI():
+		return fmt.Sprintf(textAIOffBuy.to(in), groupAIDays, s.opts.GroupAIPrice)
 	}
 	return textAIOff.to(in)
 }
@@ -171,7 +175,8 @@ func (s *Service) pressedAIGroup(q *telegram.CallbackQuery) {
 		answer("Hozir bo'lmadi.", true)
 		return
 	}
-	s.aiChats.set(chatID, value == "on")
+	// Forgotten rather than set: AI a member paid for may keep it on.
+	s.aiChats.forget(chatID)
 	answer(said, false)
 	if text, buttons, err := s.aiGroupsMenu(ctx); err == nil {
 		_ = s.opts.Buttons.EditMessageMenu(ctx, q.Message.Chat.ID, q.Message.MessageID, text, buttons)

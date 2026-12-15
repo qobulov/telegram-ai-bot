@@ -13,8 +13,8 @@ import (
 	"telegram-ai-bot/internal/telegram"
 )
 
-// Payments in Telegram Stars: crystals for the card game and Farosat's
-// boosts, each handled by its own file. Premium, which sold more private
+// Payments in Telegram Stars: crystals for the card game, Farosat's boosts
+// and a group's AI, each handled by its own file. Premium, which sold more private
 // answers, was removed on 2026-12-15 with the private chat's AI; no one had
 // bought it.
 
@@ -72,6 +72,10 @@ func (s *Service) checkout(q *telegram.PreCheckoutQuery) {
 		s.checkoutGalaxy(q)
 		return
 	}
+	if _, isGroupAI := parseGroupAIPlan(q.InvoicePayload); isGroupAI {
+		s.checkoutGroupAI(q)
+		return
+	}
 	in := incoming{msg: &telegram.Message{From: q.From}} // for the language
 	ctx, cancel := context.WithTimeout(context.Background(), checkoutTimeout)
 	defer cancel()
@@ -99,6 +103,10 @@ func (s *Service) recordPayment(msg *telegram.Message) {
 		s.recordGalaxy(msg)
 		return
 	}
+	if _, isGroupAI := parseGroupAIPlan(paid.InvoicePayload); isGroupAI && msg.From != nil {
+		s.recordGroupAI(msg)
+		return
+	}
 	s.opts.Logger.Error("a payment of no known kind; refund it by hand",
 		"charge_id", paid.TelegramPaymentChargeID, "payload", paid.InvoicePayload, "stars", paid.TotalAmount)
 	if msg.From != nil {
@@ -120,6 +128,10 @@ func (s *Service) noteRefund(msg *telegram.Message) {
 	}
 	if _, _, _, isGalaxy := farosat.ParseGalaxyPayload(msg.RefundedPayment.InvoicePayload); isGalaxy {
 		s.refundGalaxy(msg)
+		return
+	}
+	if _, isGroupAI := parseGroupAIPlan(msg.RefundedPayment.InvoicePayload); isGroupAI {
+		s.refundGroupAI(msg)
 		return
 	}
 	s.opts.Logger.Info("a payment of no known kind was refunded", "charge_id", msg.RefundedPayment.TelegramPaymentChargeID)

@@ -289,9 +289,13 @@ type Options struct {
 	// an overloaded model, so that it is told with a joke only a few times.
 	// Nil counts in this process alone.
 	Failures FailureLog
-	// Payments takes and refunds Telegram Stars, for crystals and Farosat;
-	// see payments.go.
+	// Payments takes and refunds Telegram Stars, for crystals, Farosat and
+	// groups' AI; see payments.go.
 	Payments Payments
+	// GroupAI keeps the AI bought for groups, at GroupAIPrice Stars a week;
+	// see groupai.go. Nil, or a price of 0, sells none.
+	GroupAI      GroupAIBook
+	GroupAIPrice int
 	// Cards keeps Kartalar, the anime card collection, which /card opens
 	// in its Mini App, whose catalog comes from AniList at CardsAPI, empty for
 	// AniList's own address. Nil turns it off.

@@ -172,6 +172,9 @@ type Config struct {
 	// Telegram Business account gets in a day, from midnight in Location;
 	// 0 turns it off.
 	BusinessDailyLimit int
+	// GroupAIPrice is what a week of AI in a group costs in Telegram Stars,
+	// bought by any member with /buyai; 0 sells none.
+	GroupAIPrice int
 	// PrivateAI lets everyone talk with the model in a private chat; off,
 	// as the owners asked on 2026-12-15, only the owners do, and the others
 	// keep the commands and apps.
@@ -242,6 +245,7 @@ func Load(getenv func(string) string) (Config, error) {
 		MemberRepliesPer10Min:   r.positive("MEMBER_REPLIES_PER_10_MIN", 4),
 		BusinessDailyLimit:      r.integer("BUSINESS_DAILY_LIMIT", 30, 0),
 		PrivateAI:               r.boolean("PRIVATE_AI", false),
+		GroupAIPrice:            r.integer("GROUP_AI_PRICE_STARS", 500, 0),
 		PrivateChats:            r.privateChats(),
 		RequiredChannels:        r.requiredChannels(),
 		MinGroupMembers:         r.integer("GROUP_MIN_MEMBERS", 6, 0),

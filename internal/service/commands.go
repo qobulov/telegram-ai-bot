@@ -853,6 +853,8 @@ func (s *Service) respond(ctx context.Context, in incoming, rules []storage.Grou
 		return s.withKeyboard(in, s.start(ctx, in))
 	case commandName(in.text) == "/stats":
 		return s.statsCommand(in)
+	case commandName(in.text) == "/buyai":
+		return s.buyAICommand(ctx, in)
 	case commandName(in.text) == "/me":
 		return s.meCommand(in)
 	case commandName(in.text) == "/woodcutter":

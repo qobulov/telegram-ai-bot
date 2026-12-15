@@ -415,6 +415,8 @@ func NewService(cfg config.Config, store *storage.Store, bot Bot, mode Mode, log
 		Mail:                  store,
 		Cards:                 store,
 		PrivateAI:             cfg.PrivateAI,
+		GroupAI:               store,
+		GroupAIPrice:          cfg.GroupAIPrice,
 		PrivateChats:          cfg.PrivateChats,
 		Reactor:               bot.Client,
 		OwnerMenu:             ownerGroupMenu,
