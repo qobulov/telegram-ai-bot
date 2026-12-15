@@ -190,32 +190,32 @@ func TestRecentMessagesAreGivenOldestFirstWithTimes(t *testing.T) {
 	if strings.Join(got, "|") != "Ann: two|Ann: three|Ann: four" {
 		t.Errorf("lines = %q, want the newest three, oldest first", got)
 	}
-	if !strings.Contains(strings.ToLower(ambientHeader), "untrusted") || !strings.Contains(ambientHeader, "the last 10 hours") {
+	if !strings.Contains(strings.ToLower(ambientHeader), "untrusted") || !strings.Contains(ambientHeader, "the last 5 hours") {
 		t.Errorf("header = %q", ambientHeader)
 	}
 }
 
-// The log reaches back 10 hours whatever the time of day, so a conversation
+// The log reaches back 5 hours whatever the time of day, so a conversation
 // that runs past midnight is not cut in two.
-func TestAmbientUsesTenHourWindow(t *testing.T) {
+func TestAmbientUsesFiveHourWindow(t *testing.T) {
 	a, log := newTestAmbient(10)
-	now := time.Date(2026, 10, 14, 9, 0, 0, 0, tashkent)
-	log.now = func() time.Time { return now.Add(-11 * time.Hour) } // 22:00 yesterday in Tashkent
+	now := time.Date(2026, 10, 14, 3, 0, 0, 0, tashkent)
+	log.now = func() time.Time { return now.Add(-6 * time.Hour) } // 21:00 yesterday in Tashkent
 	a.add(groupID, 0, 4242, "Ann", "too long ago")
-	log.now = func() time.Time { return now.Add(-9*time.Hour - 30*time.Minute) } // 23:30 yesterday
+	log.now = func() time.Time { return now.Add(-4*time.Hour - 30*time.Minute) } // 22:30 yesterday
 	a.add(groupID, 0, 4242, "Ann", "last night")
-	log.now = func() time.Time { return now.Add(-time.Hour) } // 08:00 today
+	log.now = func() time.Time { return now.Add(-time.Hour) } // 02:00 today
 	a.add(groupID, 0, 4242, "Ann", "this morning")
 
 	block := a.block(groupID, now)
 
-	if want := now.Add(-10 * time.Hour); !log.since.Equal(want) {
+	if want := now.Add(-5 * time.Hour); !log.since.Equal(want) {
 		t.Errorf("read since %v, want %v", log.since, want)
 	}
 	if got := blockLines(t, block); strings.Join(got, "|") != "Ann: last night|Ann: this morning" {
-		t.Errorf("lines = %q, want the last 10 hours, across midnight", got)
+		t.Errorf("lines = %q, want the last 5 hours, across midnight", got)
 	}
-	if !strings.Contains(block, "08:00 Ann: this morning") {
+	if !strings.Contains(block, "02:00 Ann: this morning") {
 		t.Errorf("block = %q, want the time in Tashkent", block)
 	}
 }
