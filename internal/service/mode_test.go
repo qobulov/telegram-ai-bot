@@ -187,3 +187,24 @@ func TestModeTakesTheShownName(t *testing.T) {
 		t.Errorf("an unknown word: sent %+v, mode %q", sent, extras.settings[storage.SettingMode])
 	}
 }
+
+// A bare call of the name in a Toshkenlu group is answered in its Tashkent
+// talk, and in any other group as before.
+func TestNameCallInToshkenlu(t *testing.T) {
+	lines := func(set []nameCallLine) map[string]bool {
+		texts := map[string]bool{}
+		for _, l := range set {
+			texts[l.uz] = true
+		}
+		return texts
+	}
+	f, extras, _ := modeFixture()
+	extras.settings[storage.SettingMode] = modeStreet
+	if sent := f.run(inGroup(groupMessage("Mira"))); len(sent) == 0 || !lines(nameCallStreetLines)[sent[len(sent)-1].text] {
+		t.Errorf("Toshkenlu: sent %+v", sent)
+	}
+	extras.settings[storage.SettingMode] = "savage"
+	if sent := f.run(inGroup(groupMessage("Mira"))); len(sent) == 0 || !lines(nameCallLines)[sent[len(sent)-1].text] {
+		t.Errorf("savage: sent %+v", sent)
+	}
+}

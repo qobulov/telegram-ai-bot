@@ -31,6 +31,9 @@ func (s *Service) nameCallAnswer(ctx context.Context, in incoming) (outcome, boo
 	// owners asked on 2026-11-25: "Labbay, qirolicham?"
 	callName := strings.TrimSpace(s.callName(ctx, in.userID))
 	lines := nameCallLines
+	if s.modeKey(ctx, in.scope.ChatID) == modeStreet {
+		lines = nameCallStreetLines
+	}
 	if s.isOwner(in.msg.From) && callName == "" {
 		lines = nameCallOwnerLines
 	}
@@ -250,6 +253,17 @@ var (
 		{localText{uz: "Eshitaman, nima gap?", ru: "Слушаю, что такое?", en: "Listening, what's up?"}, "Эшитаман, нима гап?"},
 		{localText{uz: "Ha, nima bo'ldi?", ru: "Да, что случилось?", en: "Yeah, what happened?"}, "Ҳа, нима бўлди?"},
 		{localText{uz: "Labbay, eshityapman.", ru: "Да-да, слушаю.", en: "Yes, I'm all ears."}, "Лаббай, эшитяпман."},
+	}
+	// nameCallStreetLines answer a call in a Toshkenlu group in its
+	// Tashkent talk, as the owners saw "Labbay, eshityapman." there on
+	// 2026-12-15.
+	nameCallStreetLines = []nameCallLine{
+		{localText{uz: "Eshtvoman, nma gap?", ru: "Слушаю, чё такое?", en: "Yeah, what's up?"}, "Эштвоман, нма гап?"},
+		{localText{uz: "Ha, nmedi?", ru: "Да, чё?", en: "Yeah?"}, "Ҳа, нмеди?"},
+		{localText{uz: "Shu yerdaman, gapir.", ru: "Тут я, говори.", en: "I'm here, go on."}, "Шу ердаман, гапир."},
+		{localText{uz: "Labbay, aka?", ru: "Да, брат?", en: "Yo?"}, "Лаббай, ака?"},
+		{localText{uz: "Nma gap, jigar?", ru: "Чё как, бро?", en: "What's up?"}, "Нма гап, жигар?"},
+		{localText{uz: "Ha, eshtvoman.", ru: "Ну, слушаю.", en: "Listening."}, "Ҳа, эштвоман."},
 	}
 	nameCallOwnerLines = []nameCallLine{
 		{localText{uz: "Labbay, master.", ru: "Слушаю, мастер.", en: "Yes, master."}, "Лаббай, мастер."},
