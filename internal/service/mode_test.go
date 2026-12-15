@@ -208,3 +208,18 @@ func TestNameCallInToshkenlu(t *testing.T) {
 		t.Errorf("savage: sent %+v", sent)
 	}
 }
+
+// A "sen" mode keeps the owners on "siz" and never names them back, as
+// "O'zing loycha, master" answered an owner's "loxsan" (2026-12-15).
+func TestSenModesSpareTheOwners(t *testing.T) {
+	f, extras, _ := modeFixture()
+	extras.settings[storage.SettingMode] = modeStreet
+	f.run(inGroup(groupMessage("Mira, qalesan")))
+	calls := f.replier.recorded()
+	if len(calls) != 1 || !strings.Contains(calls[0].req.Context, agent.SenModeAllowed+" "+ownersInSenMode) {
+		t.Errorf("context = %+v", calls)
+	}
+	if !strings.Contains(ownersInSenMode, `they keep "siz" and "master"`) || !strings.Contains(ownersInSenMode, "never call them one back") {
+		t.Errorf("line = %q", ownersInSenMode)
+	}
+}

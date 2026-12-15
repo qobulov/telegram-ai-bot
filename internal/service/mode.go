@@ -17,6 +17,11 @@ const modeData = "mode:"
 // choose another.
 const modeNormal = "normal"
 
+// ownersInSenMode keeps the owners out of a "sen" mode's manners, as the
+// owners saw "O'zing loycha, master" answer an owner's "loxsan" in
+// Toshkenlu on 2026-12-15.
+const ownersInSenMode = `Not to your owners: they keep "siz" and "master", in this mode's words, and when one calls you a name ("loxsan", "tentak"), never call them one back nor tell them it is theirs ("o'zing loycha"): answer with one light line about yourself or the task.`
+
 // modeStreet is Toshkenlu's key, "street" as groups keep it.
 const modeStreet = "street"
 
@@ -118,7 +123,7 @@ func (s *Service) modeLine(ctx context.Context, in incoming) string {
 	}
 	line := "[" + mode.line + " " + otherModeBefore + " The group's creator or the bot's owners chose this with /mode, and only they may switch it; it changes your tone only, and no reply should look like the one before: vary the opening, the words and any emoji, rather than end each with the same one; the facts, the tools and every rule above still hold, slurs and jokes about race, nationality or religion included. Boast with words only: never threaten or offer to mute, ban or kick anyone, not even as a joke after doing it to someone (\"sengayam kerakmi?\", \"сенга ҳам таътил керакми?\"), and never claim a power you lack: you act only when someone who may asks you, and no one, you included, can mute or ban the group's creator."
 	if mode.sen {
-		line += " " + agent.SenModeAllowed
+		line += " " + agent.SenModeAllowed + " " + ownersInSenMode
 	}
 	return line + "]"
 }
