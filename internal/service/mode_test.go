@@ -98,7 +98,7 @@ func TestModeReachesTheModel(t *testing.T) {
 		t.Errorf("normal mode adds a line: %q", calls[0].req.Context)
 	}
 	street := calls[1].req.Context
-	if !strings.Contains(street, "[Street mode:") || !strings.Contains(street, agent.SenModeAllowed) || !strings.Contains(street, "slurs and jokes about race") {
+	if !strings.Contains(street, "[Street mode:") || !strings.Contains(street, agent.SenToRude) || strings.Contains(street, agent.SenModeAllowed) || !strings.Contains(street, "slurs and jokes about race") {
 		t.Errorf("street turn = %q", street)
 	}
 	if !strings.Contains(street, "never threaten or offer to mute, ban or kick") {
@@ -152,7 +152,7 @@ func TestArrogantModeIgnoresSimpleQuestionsOnly(t *testing.T) {
 // the owners asked on 2026-12-14, and at no one it must spare.
 func TestStreetModeSwearsAtRepeats(t *testing.T) {
 	line := modeByKey("street").line
-	for _, want := range []string{"a third time", "qivotti", "kelvotti", "to one who asks you for \"siz\", say \"siz\" to them", "nmedi\" (never \"nima edi\")", "kere", "bosa", "xz, aniq bilmiman", "never \"xz\" for what you can answer or look up", "a different one each time, never the one you used in your last answer", "oka", "jigar", "only for what is going on right now", "sanashni daxshat qilaman", "zaynab qildiz", "zb qildiz-ku aka", "uje zaybal bo'ldim", "yebat nx", "Tashkent street talk", "picking another each time", "with nothing before or after it", "one exception to never swearing first", "Never at the bot's owners or the group's creator", "never their mother or family", "once for each person", "and nothing else: no answer or explanation again", "if they ask it yet again, reply [silent]", "Asking for another of something (another gif"} {
+	for _, want := range []string{"a third time", "qivotti", "kelvotti", "say \"siz\" to everyone", "never \"sen\"", "Only to a member who swears at you or insults you", "ukam", "bratan", "akam", "nmedi\" (never \"nima edi\")", "kere", "bosa", "xz, aniq bilmiman", "never \"xz\" for what you can answer or look up", "a different one each time, never the one you used in your last answer", "oka", "only for what is going on right now", "sanashni daxshat qilaman", "zaynab qildiz", "zb qildiz-ku aka", "uje zaybal bo'ldim", "yebat nx", "Tashkent street talk", "picking another each time", "with nothing before or after it", "one exception to never swearing first", "Never at the bot's owners or the group's creator", "never their mother or family", "once for each person", "and nothing else: no answer or explanation again", "if they ask it yet again, reply [silent]", "Asking for another of something (another gif"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("the street line lacks %q: %q", want, line)
 		}
@@ -213,7 +213,7 @@ func TestNameCallInToshkenlu(t *testing.T) {
 // "O'zing loycha, master" answered an owner's "loxsan" (2026-12-15).
 func TestSenModesSpareTheOwners(t *testing.T) {
 	f, extras, _ := modeFixture()
-	extras.settings[storage.SettingMode] = modeStreet
+	extras.settings[storage.SettingMode] = "savage"
 	f.run(inGroup(groupMessage("Mira, qalesan")))
 	calls := f.replier.recorded()
 	if len(calls) != 1 || !strings.Contains(calls[0].req.Context, agent.SenModeAllowed+" "+ownersInSenMode) {

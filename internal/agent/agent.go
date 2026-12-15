@@ -868,8 +868,12 @@ func usesSen(answer string) bool {
 // "sen" to everyone.
 func senAllowed(t *turn) bool {
 	return strings.Contains(t.req.Context, "[Address the owner who is writing as:") || strings.Contains(t.req.Text, "[Address the owner who is writing as:") ||
-		strings.Contains(t.req.Context, SenModeAllowed)
+		strings.Contains(t.req.Context, SenModeAllowed) || strings.Contains(t.req.Context, SenToRude)
 }
+
+// SenToRude ends the line of a group's mode that says "siz" to everyone
+// but a member who swore at or insulted the bot (/mode toshkenlu).
+const SenToRude = `In this mode you say "sen" only to a member who swore at you or insulted you.`
 
 // SenModeAllowed ends the line of a group's mode in which "sen" is said to
 // everyone, as a friend would (/mode street, savage and arrogant).

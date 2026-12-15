@@ -259,10 +259,10 @@ var (
 	// 2026-12-15.
 	nameCallStreetLines = []nameCallLine{
 		{localText{uz: "Eshtvoman, nma gap?", ru: "Слушаю, чё такое?", en: "Yeah, what's up?"}, "Эштвоман, нма гап?"},
-		{localText{uz: "Ha, nmedi?", ru: "Да, чё?", en: "Yeah?"}, "Ҳа, нмеди?"},
-		{localText{uz: "Shu yerdaman, gapir.", ru: "Тут я, говори.", en: "I'm here, go on."}, "Шу ердаман, гапир."},
+		{localText{uz: "Ha, nmedi, oka?", ru: "Да, чё такое?", en: "Yeah?"}, "Ҳа, нмеди, ока?"},
+		{localText{uz: "Shu yerdaman, gapiring.", ru: "Тут я, говорите.", en: "I'm here, go on."}, "Шу ердаман, гапиринг."},
 		{localText{uz: "Labbay, aka?", ru: "Да, брат?", en: "Yo?"}, "Лаббай, ака?"},
-		{localText{uz: "Nma gap, jigar?", ru: "Чё как, бро?", en: "What's up?"}, "Нма гап, жигар?"},
+		{localText{uz: "Nma gap, bro?", ru: "Чё как, бро?", en: "What's up?"}, "Нма гап, бро?"},
 		{localText{uz: "Ha, eshtvoman.", ru: "Ну, слушаю.", en: "Listening."}, "Ҳа, эштвоман."},
 	}
 	nameCallOwnerLines = []nameCallLine{
