@@ -125,6 +125,12 @@ type Request struct {
 	// Context is extra material for this turn only, such as recent group
 	// messages. It is sent in front of Text and never stored.
 	Context string
+	// Mode is the group's mode line, the same for every turn there until
+	// the mode changes. It ends the system prompt rather than joining
+	// Context, so that the provider's cache holds it with the persona: in
+	// Context, where the time and the recent messages change every turn,
+	// its 2,000 tokens were paid in full each time (2026-12-15).
+	Mode string
 	// Attachments are images or audio the message carries, sent with Text in
 	// this request only. They are never stored: later turns see only the
 	// text, which should say what was attached ("[photo]").
@@ -439,6 +445,9 @@ func (a *Agent) systemPrompt(t *turn) string {
 	system := a.opts.Persona
 	if t.req.Group {
 		system += "\n\n" + a.opts.GroupNote
+	}
+	if t.req.Mode != "" {
+		system += "\n\n" + t.req.Mode
 	}
 	if a.opts.OwnerNote != "" && ownerNearby(t) {
 		system += "\n\n" + a.opts.OwnerNote
@@ -868,7 +877,7 @@ func usesSen(answer string) bool {
 // "sen" to everyone.
 func senAllowed(t *turn) bool {
 	return strings.Contains(t.req.Context, "[Address the owner who is writing as:") || strings.Contains(t.req.Text, "[Address the owner who is writing as:") ||
-		strings.Contains(t.req.Context, SenModeAllowed) || strings.Contains(t.req.Context, SenToRude)
+		strings.Contains(t.req.Mode, SenModeAllowed) || strings.Contains(t.req.Mode, SenToRude)
 }
 
 // SenToRude ends the line of a group's mode that says "siz" to everyone

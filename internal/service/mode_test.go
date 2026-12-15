@@ -94,10 +94,13 @@ func TestModeReachesTheModel(t *testing.T) {
 	if len(calls) != 3 {
 		t.Fatalf("model calls = %d", len(calls))
 	}
-	if strings.Contains(calls[0].req.Context, " mode: ") {
-		t.Errorf("normal mode adds a line: %q", calls[0].req.Context)
+	if strings.Contains(calls[0].req.Mode, " mode: ") {
+		t.Errorf("normal mode adds a line: %q", calls[0].req.Mode)
 	}
-	street := calls[1].req.Context
+	street := calls[1].req.Mode
+	if strings.Contains(calls[1].req.Context, "Street mode") {
+		t.Errorf("the mode line is in the turn's context too, paid in full each turn: %q", calls[1].req.Context)
+	}
 	if !strings.Contains(street, "[Street mode:") || !strings.Contains(street, agent.SenToRude) || strings.Contains(street, agent.SenModeAllowed) || !strings.Contains(street, "slurs and jokes about race") {
 		t.Errorf("street turn = %q", street)
 	}
@@ -107,7 +110,7 @@ func TestModeReachesTheModel(t *testing.T) {
 	if !strings.Contains(street, "creator or the bot's owners") {
 		t.Errorf("street turn does not say who switches the mode: %q", street)
 	}
-	if arrogant := calls[2].req.Context; !strings.Contains(arrogant, "[Arrogant mode:") || !strings.Contains(arrogant, agent.SenModeAllowed) {
+	if arrogant := calls[2].req.Mode; !strings.Contains(arrogant, "[Arrogant mode:") || !strings.Contains(arrogant, agent.SenModeAllowed) {
 		t.Errorf("arrogant turn = %q", arrogant)
 	}
 }
@@ -126,14 +129,14 @@ func TestNormalAgainDropsTheEarlierTone(t *testing.T) {
 	if len(calls) != 3 {
 		t.Fatalf("model calls = %d", len(calls))
 	}
-	if strings.Contains(calls[0].req.Context, "Normal mode") {
-		t.Errorf("a group that never left normal got the line: %q", calls[0].req.Context)
+	if strings.Contains(calls[0].req.Mode, "Normal mode") {
+		t.Errorf("a group that never left normal got the line: %q", calls[0].req.Mode)
 	}
-	if !strings.Contains(calls[1].req.Context, otherModeBefore) {
-		t.Errorf("the arrogant turn lacks the earlier-tone line: %q", calls[1].req.Context)
+	if !strings.Contains(calls[1].req.Mode, otherModeBefore) {
+		t.Errorf("the arrogant turn lacks the earlier-tone line: %q", calls[1].req.Mode)
 	}
-	if !strings.Contains(calls[2].req.Context, normalAgain) {
-		t.Errorf("the turn after the switch back lacks it: %q", calls[2].req.Context)
+	if !strings.Contains(calls[2].req.Mode, normalAgain) {
+		t.Errorf("the turn after the switch back lacks it: %q", calls[2].req.Mode)
 	}
 }
 
@@ -216,7 +219,7 @@ func TestSenModesSpareTheOwners(t *testing.T) {
 	extras.settings[storage.SettingMode] = "savage"
 	f.run(inGroup(groupMessage("Mira, qalesan")))
 	calls := f.replier.recorded()
-	if len(calls) != 1 || !strings.Contains(calls[0].req.Context, agent.SenModeAllowed+" "+ownersInSenMode) {
+	if len(calls) != 1 || !strings.Contains(calls[0].req.Mode, agent.SenModeAllowed+" "+ownersInSenMode) {
 		t.Errorf("context = %+v", calls)
 	}
 	if !strings.Contains(ownersInSenMode, `they keep "siz" and "master"`) || !strings.Contains(ownersInSenMode, "never call them one back") {

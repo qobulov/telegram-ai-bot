@@ -984,3 +984,13 @@ func TestTicksAreTakenOff(t *testing.T) {
 		t.Error("a code block lost its ticks")
 	}
 }
+
+// A group's mode line ends the system prompt, cached with the persona, and
+// not the question, where the time and recent messages change every turn.
+func TestModeEndsTheSystemPrompt(t *testing.T) {
+	a := &Agent{opts: Options{Persona: "persona", GroupNote: "group"}}
+	tr := &turn{req: Request{Group: true, Mode: "[Street mode: x]"}}
+	if got := a.systemPrompt(tr); got != "persona\n\ngroup\n\n[Street mode: x]" {
+		t.Errorf("system = %q", got)
+	}
+}

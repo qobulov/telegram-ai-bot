@@ -1605,7 +1605,8 @@ func (s *Service) request(ctx context.Context, in incoming, rules []storage.Grou
 		}
 	}
 	req.LatinScript = replyLanguage(in.text) == latinUzbek
-	req.Context = paragraphs(s.chatHeader(ctx, in), s.rulesHeader(rules, in), s.modeLine(ctx, in), s.profileLine(ctx, in), notice, s.talksElsewhere(ctx, in), log, s.noStickersHint(ctx), s.ownerReplyHint(in), s.toThemHint(in), s.ownersHereLine(ctx, in), languageHint(in.text))
+	req.Mode = s.modeLine(ctx, in)
+	req.Context = paragraphs(s.chatHeader(ctx, in), s.rulesHeader(rules, in), s.profileLine(ctx, in), notice, s.talksElsewhere(ctx, in), log, s.noStickersHint(ctx), s.ownerReplyHint(in), s.toThemHint(in), s.ownersHereLine(ctx, in), languageHint(in.text))
 	replied := in.msg.ReplyToMessage
 	switch {
 	case replied != nil && !s.isFromBot(replied) && replied.From != nil && s.onlyName(in):
