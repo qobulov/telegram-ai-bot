@@ -197,17 +197,17 @@ func pickOwners(ctx context.Context, opts NotifyOptions, named string) ([]ownerC
 func noticeText(ctx context.Context, opts NotifyOptions, caller Caller, words string, args notifyArgs) string {
 	group := "guruh"
 	if chat, err := opts.Telegram.GetChat(ctx, caller.ChatID); err == nil && chat.Title != "" {
-		group = "«" + chat.Title + "» guruhi"
+		group = "**«" + plainMarks(chat.Title) + "»** guruhi"
 	}
 	var lines []string
 	if replied := repliedTo(caller); replied != "" {
 		lines = append(threadBefore(ctx, opts, caller), replied)
 	}
-	lines = append(lines, "👉 "+chatLine(caller.Name, cutRunes(words, maxNoticeRunes)))
+	lines = append(lines, chatLine(askerMark, caller.Name, cutRunes(words, maxNoticeRunes)))
 	text := "📩 " + group + "dan\n\n" +
-		"🎯 Maqsad: " + summaryLine(args.Goal, noticeNoGoal) + "\n" +
-		"❓ Sabab: " + summaryLine(args.Reason, noticeNoReason) + "\n\n" +
-		"💬 Dialog:\n" + strings.Join(lines, "\n")
+		"🎯 **Maqsad:** " + plainMarks(summaryLine(args.Goal, noticeNoGoal)) + "\n" +
+		"❓ **Sabab:** " + plainMarks(summaryLine(args.Reason, noticeNoReason)) + "\n\n" +
+		"💬 **Dialog:**\n\n" + strings.Join(lines, "\n\n")
 	if link := messageLink(caller.ChatID, caller.MessageID); link != "" {
 		text += "\n\n🔗 " + link
 	}
@@ -231,8 +231,15 @@ func summaryLine(text, empty string) string {
 	return cutRunes(text, summaryRunes)
 }
 
-// noticeBot is how the bot's own lines are signed in a notice.
-const noticeBot = "🤖 Maria"
+// A notice's talk marks each line by who said it, the name in bold and a
+// blank line between lines, so that each stands apart, as the owners asked
+// on 2026-12-15.
+const (
+	noticeBot  = "Maria"
+	botMark    = "🤖"
+	memberMark = "👤"
+	askerMark  = "👉"
+)
 
 // repliedTo is the line of the message the caller answered, by someone
 // else: their own is already in their words.
@@ -241,21 +248,28 @@ func repliedTo(caller Caller) string {
 	if target == nil || target.UserID == caller.UserID || strings.TrimSpace(target.Text) == "" {
 		return ""
 	}
-	who := target.Name
+	mark, who := memberMark, target.Name
 	if target.IsBot {
-		who = noticeBot
+		mark, who = botMark, noticeBot
 	}
-	return chatLine(who, cutRunes(strings.TrimSpace(target.Text), threadLineRunes))
+	return chatLine(mark, who, cutRunes(strings.TrimSpace(target.Text), threadLineRunes))
 }
 
-// chatLine is one line of a notice's talk: who said it, and what; a member
-// whose name was not kept is "A'zo".
-func chatLine(who, words string) string {
-	if strings.TrimSpace(who) == "" {
+// chatLine is one line of a notice's talk: whose it is, their name in bold
+// and what they said, its bold and code marks taken off so that nothing a
+// member or the bot wrote restyles the notice; a member whose name was not
+// kept is "A'zo".
+func chatLine(mark, who, words string) string {
+	who = plainMarks(strings.TrimSpace(who))
+	if who == "" {
 		who = "A'zo"
 	}
-	return who + ": " + words
+	return mark + " **" + who + ":** " + plainMarks(words)
 }
+
+// plainMarks is text without the Markdown marks that would restyle a
+// notice: bold, code and the collapsed quote's.
+var plainMarks = strings.NewReplacer("**", "", "__", "", "`", "", telegram.QuoteMark, "").Replace
 
 // threadBefore is the replies that led to the message the caller answered,
 // oldest first, followed back through the group's thread with the bot: a
@@ -283,23 +297,23 @@ func threadBefore(ctx context.Context, opts NotifyOptions, caller Caller) []stri
 		parent, found := byID[cur.ReplyTo]
 		if !found {
 			if who, quoted := quotedMember(cur.Content); who != "" {
-				lines = append(lines, threadLine(who, quoted))
+				lines = append(lines, threadLine(memberMark, who, quoted))
 			}
 			break
 		}
-		who, words := noticeBot, parent.Content
+		mark, who, words := botMark, noticeBot, parent.Content
 		if !parent.Bot {
-			who, words = parent.Author, ownWords(parent.Content, parent.Author)
+			mark, who, words = memberMark, parent.Author, ownWords(parent.Content, parent.Author)
 		}
-		lines = append(lines, threadLine(who, words))
+		lines = append(lines, threadLine(mark, who, words))
 		cur = parent
 	}
 	slices.Reverse(lines)
 	return lines
 }
 
-func threadLine(who, words string) string {
-	return chatLine(who, cutRunes(strings.TrimSpace(words), threadLineRunes))
+func threadLine(mark, who, words string) string {
+	return chatLine(mark, who, cutRunes(strings.TrimSpace(words), threadLineRunes))
 }
 
 // ownWords is what a member wrote, from their message as stored: past the

@@ -205,7 +205,7 @@ func TestNotifyOwnerCarriesTheRepliedMessage(t *testing.T) {
 		t.Fatalf("notify = %+v", got)
 	}
 	text := env.chats.sent[0].Text
-	if !strings.Contains(text, "🤖 Maria: 🧠 Bek, farosatingiz +10 gram oshdi.\n👉 Umarxon @u: Nohaqlik") {
+	if !strings.Contains(text, "🤖 **Maria:** 🧠 Bek, farosatingiz +10 gram oshdi.\n\n👉 **Umarxon @u:** Nohaqlik") {
 		t.Errorf("message = %q", text)
 	}
 	if got := messageLink(-1001234567, 50); got != "https://t.me/c/1234567/50" {
@@ -246,13 +246,13 @@ func TestNotifyOwnerCarriesTheThreadBeforeTheReply(t *testing.T) {
 		t.Fatalf("notify = %+v", got)
 	}
 	text := env.chats.sent[0].Text
-	want := "💬 Dialog:\n" +
-		"Umarxon @u: Siz meni 30 ta boximni hali bermadingiz\n" +
-		"Azizbek @pronium [owner]: dinay quyib ber bu bolaga\n" +
-		"🤖 Maria: Umarxon, mana, sizga Dinay. 30 ta boxning alami bosilar.\n" +
-		"Umarxon @u: Dinay kerakmas, menga boxlarim kerak\n" +
-		"🤖 Maria: @pronium shu yerda-ku, boxlaringizni hal qilib beradilar.\n" +
-		"👉 Umarxon @u: Hal qilmayaptida"
+	want := "💬 **Dialog:**\n\n" +
+		"👤 **Umarxon @u:** Siz meni 30 ta boximni hali bermadingiz\n\n" +
+		"👤 **Azizbek @pronium [owner]:** dinay quyib ber bu bolaga\n\n" +
+		"🤖 **Maria:** Umarxon, mana, sizga Dinay. 30 ta boxning alami bosilar.\n\n" +
+		"👤 **Umarxon @u:** Dinay kerakmas, menga boxlarim kerak\n\n" +
+		"🤖 **Maria:** @pronium shu yerda-ku, boxlaringizni hal qilib beradilar.\n\n" +
+		"👉 **Umarxon @u:** Hal qilmayaptida"
 	if !strings.Contains(text, want) || strings.Contains(text, "salom") {
 		t.Errorf("message = %q\nwant it to hold %q", text, want)
 	}
@@ -274,7 +274,7 @@ func TestNotifyOwnerWithoutAThreadIsAsBefore(t *testing.T) {
 // stored, is "A'zo" in the talk, never an empty name before a colon
 // (2026-12-15: "• : Maria").
 func TestNoticeNamesAMemberWithoutAName(t *testing.T) {
-	if got := chatLine("", "Maria"); got != "A'zo: Maria" {
+	if got := chatLine(memberMark, "", "Maria"); got != "👤 **A'zo:** Maria" {
 		t.Errorf("line = %q", got)
 	}
 }
@@ -290,8 +290,16 @@ func TestNoticeOpensWithGoalAndReason(t *testing.T) {
 		t.Fatalf("notify = %+v", got)
 	}
 	text := env.chats.sent[0].Text
-	want := "🎯 Maqsad: sizni topib berishni so'rayapti\n❓ Sabab: aytilmadi\n\n💬 Dialog:\n🤖 Maria: xz, aka\n👉 Zafar @z: Topib bergin"
+	want := "🎯 **Maqsad:** sizni topib berishni so'rayapti\n❓ **Sabab:** aytilmadi\n\n💬 **Dialog:**\n\n🤖 **Maria:** xz, aka\n\n👉 **Zafar @z:** Topib bergin"
 	if !strings.Contains(text, want) {
 		t.Errorf("message = %q\nwant it to hold %q", text, want)
+	}
+}
+
+// Bold or code marks in what a member or the bot wrote are taken off, so
+// that nothing in the talk restyles the notice.
+func TestNoticeLinesKeepTheirOwnMarksOff(t *testing.T) {
+	if got := chatLine(botMark, "Maria", "🧠 **Bek**, `+10`"); got != "🤖 **Maria:** 🧠 Bek, +10" {
+		t.Errorf("line = %q", got)
 	}
 }
