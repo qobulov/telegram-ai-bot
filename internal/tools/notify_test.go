@@ -246,7 +246,7 @@ func TestNotifyOwnerCarriesTheThreadBeforeTheReply(t *testing.T) {
 		t.Fatalf("notify = %+v", got)
 	}
 	text := env.chats.sent[0].Text
-	want := "dan xabar\n\n" +
+	want := "💬 Dialog:\n" +
 		"Umarxon @u: Siz meni 30 ta boximni hali bermadingiz\n" +
 		"Azizbek @pronium [owner]: dinay quyib ber bu bolaga\n" +
 		"🤖 Maria: Umarxon, mana, sizga Dinay. 30 ta boxning alami bosilar.\n" +
@@ -276,5 +276,22 @@ func TestNotifyOwnerWithoutAThreadIsAsBefore(t *testing.T) {
 func TestNoticeNamesAMemberWithoutAName(t *testing.T) {
 	if got := chatLine("", "Maria"); got != "A'zo: Maria" {
 		t.Errorf("line = %q", got)
+	}
+}
+
+// The notice opens with what the asker wants and why, in the model's few
+// words on one line each, "aytilmadi" when no reason was given, then the
+// talk under "Dialog".
+func TestNoticeOpensWithGoalAndReason(t *testing.T) {
+	env := newNotifyEnv(t)
+	caller := Caller{UserID: userID, ChatID: groupA, Name: "Zafar @z", Human: true, UpdateID: 100, MessageID: 50, Words: "Topib bergin",
+		Target: &Target{MessageID: 49, UserID: 777, Name: "Maria", IsBot: true, Text: "xz, aka"}}
+	if got := env.notify(WithTurn(context.Background(), caller, &Sink{}), `{"goal": "sizni\ntopib berishni so'rayapti"}`); !got.OK {
+		t.Fatalf("notify = %+v", got)
+	}
+	text := env.chats.sent[0].Text
+	want := "🎯 Maqsad: sizni topib berishni so'rayapti\n❓ Sabab: aytilmadi\n\n💬 Dialog:\n🤖 Maria: xz, aka\n👉 Zafar @z: Topib bergin"
+	if !strings.Contains(text, want) {
+		t.Errorf("message = %q\nwant it to hold %q", text, want)
 	}
 }

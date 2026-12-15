@@ -67,7 +67,9 @@ type NotifyOptions struct {
 }
 
 type notifyArgs struct {
-	Owner string `json:"owner"`
+	Owner  string `json:"owner"`
+	Goal   string `json:"goal"`
+	Reason string `json:"reason"`
 }
 
 type notifyResult struct {
@@ -84,10 +86,14 @@ func NotifyOwnerTool(opts NotifyOptions) Tool {
 	return Tool{
 		Name: "notify_owner",
 		Description: "Pass the asker's own message to your owners in a private chat. Use it when someone in a group asks you to tell, write to or forward something to an owner (\"@owner ga yoz ...\", \"egangga ayt\"). " +
-			"owner: the owner's @username if they named one; leave it out for all owners. Their words are sent as they wrote them, at most once per group a day. Never say it was sent unless the tool says so.",
+			"owner: the owner's @username if they named one; leave it out for all owners. goal: what the asker wants from the owner, a few plain Uzbek words (\"sizni chaqiryapti\", \"30 ta boxini so'rayapti\"). reason: why, only as they said it, in a few plain Uzbek words; leave it out when they gave none. Their words and the talk before them are sent as they were written, at most once per group a day. Never say it was sent unless the tool says so.",
 		Schema: json.RawMessage(`{
 			"type": "object",
-			"properties": {"owner": {"type": "string", "description": "The owner's @username, if one is named."}},
+			"properties": {
+				"owner": {"type": "string", "description": "The owner's @username, if one is named."},
+				"goal": {"type": "string", "description": "What the asker wants from the owner, a few plain Uzbek words."},
+				"reason": {"type": "string", "description": "Why, as the asker said it, a few plain Uzbek words; leave it out when they gave none."}
+			},
 			"additionalProperties": false
 		}`),
 		GroupOnly: true,
@@ -121,7 +127,7 @@ func notifyOwner(ctx context.Context, opts NotifyOptions, raw json.RawMessage) (
 	if !ok {
 		return nil, &DeniedError{Message: noticeOncePerDay}
 	}
-	text := noticeText(ctx, opts, caller, words)
+	text := noticeText(ctx, opts, caller, words, args)
 	var sent []string
 	notStarted := false
 	for _, owner := range owners {
@@ -179,14 +185,16 @@ func pickOwners(ctx context.Context, opts NotifyOptions, named string) ([]ownerC
 	return owners, nil
 }
 
-// noticeText is what an owner gets: the group, then the talk as a chat
-// reads, oldest first, ending with the asker's words, which 👉 marks, and a
-// link to them in a supergroup. The message they answered and the replies
-// before it come first, without which a reply such as "Nohaqlik" says
-// nothing of what it is about (2026-11-27); the owners found the notice in
-// labelled parts, the request first and what led to it after, hard to
-// follow (2026-12-15).
-func noticeText(ctx context.Context, opts NotifyOptions, caller Caller, words string) string {
+// noticeText is what an owner gets: the group; what the asker wants and
+// why, as the model read it; then the talk as a chat reads, oldest first,
+// ending with the asker's words, which 👉 marks; and a link to them in a
+// supergroup. The message they answered and the replies before it come
+// first, without which a reply such as "Nohaqlik" says nothing of what it
+// is about (2026-11-27); the owners chose this layout from three on
+// 2026-12-15, finding the labelled parts before it hard to follow. Goal and
+// reason are the model's few words, cut short and kept to a line; the talk
+// is only what was written.
+func noticeText(ctx context.Context, opts NotifyOptions, caller Caller, words string, args notifyArgs) string {
 	group := "guruh"
 	if chat, err := opts.Telegram.GetChat(ctx, caller.ChatID); err == nil && chat.Title != "" {
 		group = "«" + chat.Title + "» guruhi"
@@ -196,11 +204,31 @@ func noticeText(ctx context.Context, opts NotifyOptions, caller Caller, words st
 		lines = append(threadBefore(ctx, opts, caller), replied)
 	}
 	lines = append(lines, "👉 "+chatLine(caller.Name, cutRunes(words, maxNoticeRunes)))
-	text := "📩 " + group + "dan xabar\n\n" + strings.Join(lines, "\n")
+	text := "📩 " + group + "dan\n\n" +
+		"🎯 Maqsad: " + summaryLine(args.Goal, noticeNoGoal) + "\n" +
+		"❓ Sabab: " + summaryLine(args.Reason, noticeNoReason) + "\n\n" +
+		"💬 Dialog:\n" + strings.Join(lines, "\n")
 	if link := messageLink(caller.ChatID, caller.MessageID); link != "" {
 		text += "\n\n🔗 " + link
 	}
 	return text
+}
+
+const (
+	// summaryRunes is the most a notice's goal or reason holds.
+	summaryRunes   = 120
+	noticeNoGoal   = "sizga yozmoqchi"
+	noticeNoReason = "aytilmadi"
+)
+
+// summaryLine is the model's goal or reason as one short line, or empty's
+// stand-in.
+func summaryLine(text, empty string) string {
+	text = strings.Join(strings.Fields(text), " ")
+	if text == "" {
+		return empty
+	}
+	return cutRunes(text, summaryRunes)
 }
 
 // noticeBot is how the bot's own lines are signed in a notice.
