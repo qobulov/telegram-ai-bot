@@ -812,6 +812,9 @@ func (s *Service) respond(ctx context.Context, in incoming, rules []storage.Grou
 	if pressedHelp(in) {
 		in.text = "/help"
 	}
+	if in.group && commandName(in.text) == "/limit" && s.isOwner(in.msg.From) {
+		return say(s.setReplyLimit(ctx, in))
+	}
 	if in.group && (privateOwnerCommands[commandName(in.text)] || retiredCommands[commandName(in.text)]) {
 		return outcome{}
 	}

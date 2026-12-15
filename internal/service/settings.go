@@ -227,3 +227,39 @@ func (s *Service) showOwnerMenu(msg *telegram.Message) {
 	}
 	s.ownerMenus.set(key, true)
 }
+
+// setReplyLimit is /limit [n|default], an owner's in a group: the answers a
+// minute there. It came back to groups on 2026-12-15, as an owner's
+// "/limit 20" in a group got no answer and nothing else set one group's
+// limit; the owners' other commands stay private.
+func (s *Service) setReplyLimit(ctx context.Context, in incoming) string {
+	chatID := in.scope.ChatID
+	arg := strings.ToLower(strings.TrimSpace(commandArgument(in.text)))
+	if arg == "" {
+		_, own := s.groupNumber(ctx, chatID, settingRateLimit)
+		return fmt.Sprintf("Bu guruhda bot daqiqasiga %d ta javob beradi%s.\nO'zgartirish: /limit 10. Umumiyga qaytarish: /limit default.",
+			s.replyLimit(ctx, chatID), defaultMark(!own))
+	}
+	setting, _ := config.FindSetting(settingRateLimit)
+	if defaultWords[arg] {
+		if reply := s.changeSetting(ctx, in, chatID, setting, "default"); reply == textError.to(in) {
+			return reply
+		}
+		return fmt.Sprintf("Bu guruhda umumiy limit qaytdi: daqiqasiga %d ta javob.", s.replyLimit(ctx, chatID))
+	}
+	n, err := strconv.Atoi(arg)
+	if err != nil || n < 1 || n > setting.Max {
+		return fmt.Sprintf("Son yozing, 1 dan %d gacha: /limit 10. Umumiyga qaytarish: /limit default.", setting.Max)
+	}
+	if reply := s.changeSetting(ctx, in, chatID, setting, arg); !strings.Contains(reply, " = ") {
+		return reply
+	}
+	return fmt.Sprintf("Endi bu guruhda bot daqiqasiga %d ta javob beradi.", n)
+}
+
+func defaultMark(isDefault bool) string {
+	if isDefault {
+		return " (umumiy qiymat)"
+	}
+	return ""
+}

@@ -115,7 +115,7 @@ func adminMenu(open func(anyOf []string) bool) []telegram.BotCommand {
 // ownerGroupMenu is what an owner sees in a group they write in: every
 // command the bot answers there, the menus of everyone else first, then the
 // commands they do not list. The owners' own commands work only in private,
-// so they are not here. Aliases, /delete and /ranks, are left out, and so
+// so they are not here, but for /limit, which sets the group's own. Aliases, /delete and /ranks, are left out, and so
 // is /ranklog, which no menu lists.
 var ownerGroupMenu = []telegram.BotCommand{
 	{Command: "help", Description: "Yordam va buyruqlar"},
@@ -172,6 +172,7 @@ var ownerGroupMenu = []telegram.BotCommand{
 	{Command: "invites_auto", Description: "Takliflar reytingini avto-e'lon qilish, yoki off"},
 	{Command: "weekawards", Description: "Haftalik nominatsiyalar (yoqish/o'chirish)"},
 	{Command: "mode", Description: "Maria rejimi: toshkenlu, savage, kibrli (tugmalar)"},
+	{Command: "limit", Description: "Bu guruhda daqiqasiga javoblar soni (owner)"},
 }
 
 // ownerOnlyMenu are the owners' own commands, answered only in private.

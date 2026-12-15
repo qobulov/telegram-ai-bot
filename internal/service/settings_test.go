@@ -35,6 +35,9 @@ func TestOwnerCommandsAreSilentInAGroup(t *testing.T) {
 	f.opts.Settings = rules
 	var sent []sentMessage
 	for i, command := range slices.Sorted(maps.Keys(privateOwnerCommands)) {
+		if command == "/limit" {
+			continue
+		}
 		msg := fromOwner(groupMessage(command + "@MyBot 10"))
 		msg.MessageID = int64(40 + i)
 		sent = append(sent, f.run(inGroup(msg))...)
@@ -42,6 +45,34 @@ func TestOwnerCommandsAreSilentInAGroup(t *testing.T) {
 
 	if len(sent) != 0 || len(rules.all()) != 0 || len(f.replier.recorded()) != 0 {
 		t.Errorf("sent %+v, settings %v, model calls %d; want nothing", sent, rules.all(), len(f.replier.recorded()))
+	}
+}
+
+// An owner sets a group's answers a minute with /limit in that group, as an
+// owner's "/limit 20" got no answer on 2026-12-15; a member's /limit gets
+// none and changes nothing.
+func TestOwnerSetsTheGroupLimit(t *testing.T) {
+	f := newFixture()
+	f.opts.OwnerUsernames = []string{ownerUsername}
+	rules := &fakeSettings{}
+	f.opts.Settings = rules
+	member := groupMessage("/limit 30")
+	member.MessageID = 50
+	set := fromOwner(groupMessage("/limit 20"))
+	set.MessageID = 51
+	bad := fromOwner(groupMessage("/limit ko'p"))
+	bad.MessageID = 52
+
+	sent := f.run(inGroup(member), inGroup(set), inGroup(bad))
+
+	if len(sent) != 2 || !strings.Contains(sent[0].text, "daqiqasiga 20 ta javob") || !strings.Contains(sent[1].text, "1 dan 60 gacha") {
+		t.Errorf("sent %+v", sent)
+	}
+	if got := rules.all(); len(got) != 1 || !strings.Contains(fmt.Sprint(got), "GROUP_RATE_LIMIT_PER_MINUTE") || !strings.Contains(fmt.Sprint(got), "20") {
+		t.Errorf("settings = %v, want the group's limit at 20", got)
+	}
+	if len(f.replier.recorded()) != 0 {
+		t.Errorf("model calls = %d, want none", len(f.replier.recorded()))
 	}
 }
 
