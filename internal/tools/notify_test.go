@@ -205,7 +205,7 @@ func TestNotifyOwnerCarriesTheRepliedMessage(t *testing.T) {
 		t.Fatalf("notify = %+v", got)
 	}
 	text := env.chats.sent[0].Text
-	if !strings.Contains(text, "Nohaqlik") || !strings.Contains(text, "farosatingiz +10 gram oshdi") || !strings.Contains(text, "(Maria)") {
+	if !strings.Contains(text, "🤖 Maria: 🧠 Bek, farosatingiz +10 gram oshdi.\n👉 Umarxon @u: Nohaqlik") {
 		t.Errorf("message = %q", text)
 	}
 	if got := messageLink(-1001234567, 50); got != "https://t.me/c/1234567/50" {
@@ -246,12 +246,13 @@ func TestNotifyOwnerCarriesTheThreadBeforeTheReply(t *testing.T) {
 		t.Fatalf("notify = %+v", got)
 	}
 	text := env.chats.sent[0].Text
-	want := "🧵 Undan oldin:\n" +
-		"• Umarxon @u: Siz meni 30 ta boximni hali bermadingiz\n" +
-		"• Azizbek @pronium [owner]: dinay quyib ber bu bolaga\n" +
-		"• Maria: Umarxon, mana, sizga Dinay. 30 ta boxning alami bosilar.\n" +
-		"• Umarxon @u: Dinay kerakmas, menga boxlarim kerak\n\n" +
-		"↩️ Bunga javoban (Maria):\n@pronium shu yerda-ku, boxlaringizni hal qilib beradilar."
+	want := "dan xabar\n\n" +
+		"Umarxon @u: Siz meni 30 ta boximni hali bermadingiz\n" +
+		"Azizbek @pronium [owner]: dinay quyib ber bu bolaga\n" +
+		"🤖 Maria: Umarxon, mana, sizga Dinay. 30 ta boxning alami bosilar.\n" +
+		"Umarxon @u: Dinay kerakmas, menga boxlarim kerak\n" +
+		"🤖 Maria: @pronium shu yerda-ku, boxlaringizni hal qilib beradilar.\n" +
+		"👉 Umarxon @u: Hal qilmayaptida"
 	if !strings.Contains(text, want) || strings.Contains(text, "salom") {
 		t.Errorf("message = %q\nwant it to hold %q", text, want)
 	}
@@ -261,10 +262,19 @@ func TestNotifyOwnerCarriesTheThreadBeforeTheReply(t *testing.T) {
 // as before.
 func TestNotifyOwnerWithoutAThreadIsAsBefore(t *testing.T) {
 	caller := Caller{ChatID: groupA, Target: &Target{MessageID: 5, Name: "Maria", IsBot: true}}
-	if got := threadBefore(context.Background(), NotifyOptions{}, caller); got != "" {
+	if got := threadBefore(context.Background(), NotifyOptions{}, caller); got != nil {
 		t.Errorf("no thread = %q", got)
 	}
-	if got := threadBefore(context.Background(), NotifyOptions{Thread: fakeThread{{MessageID: 9, Bot: true, Content: "x"}}}, caller); got != "" {
+	if got := threadBefore(context.Background(), NotifyOptions{Thread: fakeThread{{MessageID: 9, Bot: true, Content: "x"}}}, caller); got != nil {
 		t.Errorf("unknown target = %q", got)
+	}
+}
+
+// A member whose name was not kept, as a bare call of the bot's name is
+// stored, is "A'zo" in the talk, never an empty name before a colon
+// (2026-12-15: "• : Maria").
+func TestNoticeNamesAMemberWithoutAName(t *testing.T) {
+	if got := chatLine("", "Maria"); got != "A'zo: Maria" {
+		t.Errorf("line = %q", got)
 	}
 }
