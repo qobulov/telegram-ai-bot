@@ -531,6 +531,7 @@ func builtinTools(cfg config.Config, store *storage.Store, bot Bot, moderate too
 			Owners:   slices.Sorted(maps.Keys(cfg.OwnerIDs)),
 			Location: cfg.Location,
 		}),
+			tools.PostToGroupTool(bot.Client),
 			tools.StoryTool(tools.StoryOptions{Accounts: store, Poster: bot.Client}),
 			tools.ChecklistTool(tools.ChecklistOptions{Accounts: store, Sender: bot.Client, Location: cfg.Location}),
 		)
