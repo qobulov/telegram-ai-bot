@@ -90,7 +90,7 @@ func (s *Service) aiOffText(in incoming) string {
 	case !in.group:
 		return textPrivateAIOff.to(in)
 	case s.sellsGroupAI():
-		return fmt.Sprintf(textAIOffBuy.to(in), groupAIDays, s.opts.GroupAIPrice)
+		return fmt.Sprintf(textAIOffBuy.to(in), groupAIDays, s.groupAIPriceText(in))
 	}
 	return textAIOff.to(in)
 }

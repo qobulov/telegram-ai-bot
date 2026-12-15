@@ -26,7 +26,7 @@ var Settings = []Setting{
 	{Name: "GROUP_ACTIVE_DAYS", Group: true, Max: 30, About: "faol a'zolar necha kunda sanaladi"},
 	{Name: "MAX_GROUP_REPLY_LENGTH", Group: true, Max: 4096, About: "guruhdagi javobning eng ko'p belgisi"},
 	{Name: "GROUP_MIN_MEMBERS", Max: 100000, About: "boshqa guruhlarda ishlash uchun kamida a'zolar"},
-	{Name: "GROUP_AI_PRICE_STARS", Max: 10000, About: "guruhda AI 1 haftaga narxi, Stars'da (0 sotilmaydi)"},
+	{Name: "GROUP_AI_PRICE_STARS", Max: 10000, About: "guruhda AI 1 haftaga narxi, Stars'da; 500 dan kami skidka deb ko'rsatiladi (0 sotilmaydi)"},
 	{Name: "PRIVATE_AI", About: "shaxsiy chatda AI suhbat hammaga: true yoki false (ownerlarga doim)"},
 	{Name: "PRIVATE_CHATS", About: "shaxsiy chat: on, owners yoki off"},
 	{Name: "REQUIRED_CHANNEL", About: "botga yozish uchun a'zo bo'lish shart kanallar: @kanal1,@kanal2 yoki off"},

@@ -50,13 +50,13 @@ func (f *fakeGroupAI) MarkGroupAIRefunded(_ context.Context, chargeID string) (b
 	return false, nil
 }
 
-// withGroupAI sells a week of a group's AI for 500 Stars, in groups whose
+// withGroupAI sells a week of a group's AI for 300 Stars, a discount, in groups whose
 // AI the owners did not turn on.
 func withGroupAI(f *fixture) (*fakePayments, *fakeGroupAI) {
 	payments := withPayments(f)
 	book := newFakeGroupAI(paymentsNow)
 	f.opts.Extras = newMemoryExtras()
-	f.opts.GroupAI, f.opts.GroupAIPrice = book, 500
+	f.opts.GroupAI, f.opts.GroupAIPrice = book, 300
 	f.opts.Workers = 1
 	return payments, book
 }
@@ -68,7 +68,7 @@ func TestBuyAIInvoice(t *testing.T) {
 	payments, _ := withGroupAI(f)
 
 	sent := f.run(inGroup(groupMessage("Mira, salom")))
-	if len(sent) != 1 || !strings.Contains(sent[0].text, "/buyai (500 ⭐)") || len(f.replier.recorded()) != 0 {
+	if len(sent) != 1 || !strings.Contains(sent[0].text, "/buyai — 300 ⭐ (skidka, 500 o'rniga)") || len(f.replier.recorded()) != 0 {
 		t.Fatalf("sent = %+v, model %d", sent, len(f.replier.recorded()))
 	}
 	f.run(inGroup(groupMessage("/buyai")))
@@ -76,7 +76,7 @@ func TestBuyAIInvoice(t *testing.T) {
 		t.Fatalf("invoices = %+v", payments.invoices)
 	}
 	inv := payments.invoices[0]
-	if inv.ChatID != groupID || inv.Price != 500 || inv.Payload != fmt.Sprintf("gai:%d:7:500", groupID) {
+	if inv.ChatID != groupID || inv.Price != 300 || !strings.Contains(inv.Description, "skidka") || inv.Payload != fmt.Sprintf("gai:%d:7:300", groupID) {
 		t.Errorf("invoice = %+v", inv)
 	}
 	sent = f.run(textFrom(userID, "/buyai"))
@@ -91,9 +91,9 @@ func TestBuyAICheckout(t *testing.T) {
 	f := newFixture()
 	payments, _ := withGroupAI(f)
 	s := New(f.opts)
-	payload := fmt.Sprintf("gai:%d:7:500", groupID)
-	s.HandleNow(checkoutUpdate(userID, payload, 500))
-	s.HandleNow(checkoutUpdate(9, payload, 500))
+	payload := fmt.Sprintf("gai:%d:7:300", groupID)
+	s.HandleNow(checkoutUpdate(userID, payload, 300))
+	s.HandleNow(checkoutUpdate(9, payload, 300))
 	s.HandleNow(checkoutUpdate(userID, fmt.Sprintf("gai:%d:7:250", groupID), 250))
 	s.stop()
 	if len(payments.answers) != 3 || !payments.answers[0].ok || !payments.answers[1].ok || payments.answers[2].refusal != textBuyAIChanged.uz {
@@ -108,8 +108,8 @@ func TestBuyAIPaymentTurnsTheAIOn(t *testing.T) {
 	_, book := withGroupAI(f)
 	f.run(inGroup(groupMessage("Mira, salom"))) // AI off, and remembered so
 
-	payload := fmt.Sprintf("gai:%d:7:500", groupID)
-	payment := paymentUpdate(userID, "ch_g1", payload, 500)
+	payload := fmt.Sprintf("gai:%d:7:300", groupID)
+	payment := paymentUpdate(userID, "ch_g1", payload, 300)
 	payment.Message.Chat = telegram.Chat{ID: groupID, Type: telegram.ChatTypeSupergroup}
 	sent := f.run(payment, payment)
 	week := paymentsNow.AddDate(0, 0, 7).In(tashkent).Format(groupAIDate)
@@ -120,7 +120,7 @@ func TestBuyAIPaymentTurnsTheAIOn(t *testing.T) {
 	if len(f.replier.recorded()) != 1 {
 		t.Errorf("the model was asked %d times after the payment, want once", len(f.replier.recorded()))
 	}
-	second := paymentUpdate(userID, "ch_g2", payload, 500)
+	second := paymentUpdate(userID, "ch_g2", payload, 300)
 	f.run(second)
 	if until := book.until[groupID]; !until.Equal(paymentsNow.AddDate(0, 0, 14)) {
 		t.Errorf("until = %v, want two weeks", until)

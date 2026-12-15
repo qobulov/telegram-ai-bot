@@ -30,6 +30,9 @@ const (
 	groupAIDays = 7
 	// groupAIDate is how the end of a group's AI is shown.
 	groupAIDate = "02.01.2006 15:04"
+	// groupAIFullPrice is the week's price without a discount: a lower
+	// GroupAIPrice is shown as one, as the owners asked on 2026-12-15.
+	groupAIFullPrice = 500
 )
 
 // groupAIPlan is what a /buyai invoice sells: days of AI for a group, for
@@ -64,6 +67,16 @@ func (s *Service) sellsGroupAI() bool {
 	return s.opts.GroupAI != nil && s.opts.Payments != nil && s.opts.GroupAIPrice > 0
 }
 
+// groupAIPriceText says what a week costs: "300 ⭐", or with the
+// discount, "300 ⭐ (skidka, 500 o'rniga)", when it is below the full price.
+func (s *Service) groupAIPriceText(in incoming) string {
+	price := fmt.Sprintf("%d ⭐", s.opts.GroupAIPrice)
+	if s.opts.GroupAIPrice < groupAIFullPrice {
+		price += fmt.Sprintf(textBuyAIDiscount.to(in), groupAIFullPrice)
+	}
+	return price
+}
+
 // groupAIOnSale is the plan on sale now for a group.
 func (s *Service) groupAIOnSale(chatID int64) groupAIPlan {
 	return groupAIPlan{chatID: chatID, days: groupAIDays, stars: s.opts.GroupAIPrice}
@@ -96,9 +109,9 @@ func (s *Service) buyAICommand(ctx context.Context, in incoming) outcome {
 		return say(textBuyAIFree.to(in))
 	}
 	plan := s.groupAIOnSale(in.scope.ChatID)
-	description := fmt.Sprintf(textBuyAIDescription.to(in), plan.days)
+	description := fmt.Sprintf(textBuyAIDescription.to(in), plan.days, s.groupAIPriceText(in))
 	if until := s.groupAIPaidUntil(ctx, plan.chatID); until.After(s.opts.Now()) {
-		description = fmt.Sprintf(textBuyAIExtend.to(in), until.In(s.opts.Location).Format(groupAIDate), plan.days)
+		description = fmt.Sprintf(textBuyAIExtend.to(in), until.In(s.opts.Location).Format(groupAIDate), plan.days, s.groupAIPriceText(in))
 	}
 	ctx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()
@@ -201,17 +214,20 @@ func (s *Service) refundGroupAI(msg *telegram.Message) {
 
 var (
 	textBuyAITitle = localText{uz: "Guruhda AI, %d kun", ru: "ИИ в группе, %d дней", en: "AI in the group, %d days"}
-	// textBuyAIDescription takes the days.
+	// textBuyAIDiscount follows the price below the full one, which it takes.
+	textBuyAIDiscount = localText{uz: " (skidka, %d o'rniga)", ru: " (скидка, вместо %d)", en: " (discount, instead of %d)"}
+	// textBuyAIDescription takes the days and the price.
 	textBuyAIDescription = localText{
-		uz: "Bu guruhda men bilan AI suhbat %d kunga yoqiladi. Kim to'lasa ham, butun guruh uchun.",
-		ru: "ИИ-чат со мной в этой группе включится на %d дней. Кто бы ни оплатил — для всей группы.",
-		en: "AI chat with me turns on in this group for %d days. Whoever pays, it is for the whole group.",
+		uz: "Bu guruhda men bilan AI suhbat %d kunga yoqiladi, %s. Kim to'lasa ham, butun guruh uchun.",
+		ru: "ИИ-чат со мной в этой группе включится на %d дней, %s. Кто бы ни оплатил — для всей группы.",
+		en: "AI chat with me turns on in this group for %d days, %s. Whoever pays, it is for the whole group.",
 	}
-	// textBuyAIExtend takes when the paid AI ends and the days added.
+	// textBuyAIExtend takes when the paid AI ends, the days added and the
+	// price.
 	textBuyAIExtend = localText{
-		uz: "Bu guruhda AI %s gacha to'langan. To'lasangiz, yana %d kun qo'shiladi.",
-		ru: "ИИ в этой группе оплачен до %s. Оплатите — добавится ещё %d дней.",
-		en: "AI in this group is paid until %s. Pay and %d more days are added.",
+		uz: "Bu guruhda AI %s gacha to'langan. To'lasangiz, yana %d kun qo'shiladi, %s.",
+		ru: "ИИ в этой группе оплачен до %s. Оплатите — добавится ещё %d дней, %s.",
+		en: "AI in this group is paid until %s. Pay and %d more days are added, %s.",
 	}
 	// textBuyAIThanks takes the payer and when the AI ends.
 	textBuyAIThanks = localText{
@@ -240,10 +256,10 @@ var (
 		en: "The price or the period changed. Send /buyai in the group again.",
 	}
 	// textAIOffBuy is the notice of a group without AI while it is on
-	// sale: it takes the days and the price.
+	// sale: it takes the days and the price, with its discount.
 	textAIOffBuy = localText{
-		uz: "🤖 Bu guruhda AI suhbat yoqilmagan. %d kunga yoqish: /buyai (%d ⭐). Buyruqlar ishlaydi: /help",
-		ru: "🤖 В этой группе ИИ-чат не включён. Включить на %d дней: /buyai (%d ⭐). Команды работают: /help",
-		en: "🤖 AI chat is not on in this group. Turn it on for %d days: /buyai (%d ⭐). Commands work: /help",
+		uz: "🤖 Bu guruhda AI suhbat yoqilmagan. %d kunga yoqish: /buyai — %s. Buyruqlar ishlaydi: /help",
+		ru: "🤖 В этой группе ИИ-чат не включён. Включить на %d дней: /buyai — %s. Команды работают: /help",
+		en: "🤖 AI chat is not on in this group. Turn it on for %d days: /buyai — %s. Commands work: /help",
 	}
 )

@@ -245,7 +245,7 @@ func Load(getenv func(string) string) (Config, error) {
 		MemberRepliesPer10Min:   r.positive("MEMBER_REPLIES_PER_10_MIN", 4),
 		BusinessDailyLimit:      r.integer("BUSINESS_DAILY_LIMIT", 30, 0),
 		PrivateAI:               r.boolean("PRIVATE_AI", false),
-		GroupAIPrice:            r.integer("GROUP_AI_PRICE_STARS", 500, 0),
+		GroupAIPrice:            r.integer("GROUP_AI_PRICE_STARS", 300, 0),
 		PrivateChats:            r.privateChats(),
 		RequiredChannels:        r.requiredChannels(),
 		MinGroupMembers:         r.integer("GROUP_MIN_MEMBERS", 6, 0),
