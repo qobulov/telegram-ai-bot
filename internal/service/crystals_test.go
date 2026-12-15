@@ -50,14 +50,13 @@ func (f *fakeCrystals) CrystalPayments(context.Context, int) ([]storage.CrystalP
 	return f.payments, nil
 }
 
-// An owner's /payments lists the crystal purchases too, even with no
-// premium payment at all.
+// An owner's /payments lists the crystal purchases and who paid the most.
 func TestPaymentsListCrystalPurchases(t *testing.T) {
 	f := newFixture()
-	withPremium(f)
+	withPayments(f)
 	f.opts.OwnerIDs = map[int64]bool{premiumOwner: true}
 	f.opts.Crystals = &fakeCrystals{payments: []storage.CrystalPayment{
-		{ChargeID: "ch_9", UserID: 42, Name: "Shahruh", Stars: 99, Crystals: 1500, PaidAt: premiumNow},
+		{ChargeID: "ch_9", UserID: 42, Name: "Shahruh", Stars: 99, Crystals: 1500, PaidAt: paymentsNow},
 	}}
 
 	sent := f.run(ownerWrites("/payments"))
@@ -68,11 +67,10 @@ func TestPaymentsListCrystalPurchases(t *testing.T) {
 }
 
 // A crystal payment is checked against the pack on sale and its buyer,
-// added once and thanked; a refund takes the crystals back. Premium's
-// payments are left to premium.
+// added once and thanked; a refund takes the crystals back.
 func TestCrystalPayments(t *testing.T) {
 	f := newFixture()
-	_, payments, _ := withPremium(f)
+	payments := withPayments(f)
 	crystals := &fakeCrystals{charges: map[string]int{}}
 	f.opts.Crystals = crystals
 	s := New(f.opts)
@@ -101,7 +99,7 @@ func TestCrystalPayments(t *testing.T) {
 
 func TestDiamondBoxPayment(t *testing.T) {
 	f := newFixture()
-	_, payments, _ := withPremium(f)
+	payments := withPayments(f)
 	crystals := &fakeCrystals{charges: map[string]int{}}
 	f.opts.Crystals = crystals
 	f.opts.BoxRoll = func(n int) int { return n - 1 } // the last percent: the rarest prize

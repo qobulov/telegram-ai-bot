@@ -144,7 +144,6 @@ var ownerGroupMenu = []telegram.BotCommand{
 	{Command: "staff", Description: "Moderatorlar ro'yxati"},
 	{Command: "id", Description: "Sizning va chatning ID'si"},
 	{Command: "ping", Description: "Bot ishlayaptimi: javob vaqti"},
-	{Command: "premium", Description: "Premium: nima beradi, sotib olish yoki uzaytirish"},
 	{Command: "paysupport", Description: "To'lov bo'yicha kimga yozish"},
 	{Command: "warn", Description: "Ogohlantirish, 3-sida 1 kunga mut (reply yoki @user)"},
 	{Command: "unwarn", Description: "Bitta ogohlantirishni olib tashlash"},
@@ -183,7 +182,6 @@ var ownerOnlyMenu = []telegram.BotCommand{
 	{Command: "model", Description: "Qaysi model ishlayapti (owner)"},
 	{Command: "aigroups", Description: "AI suhbat yoqilgan guruhlarni tanlash (owner)"},
 	{Command: "payments", Description: "Stars to'lovlari (owner)"},
-	{Command: "refund", Description: "To'lovni qaytarish: /refund ID yoki @user (owner)"},
 	{Command: "business", Description: "Business hisob javoblari: /business on|off (owner)"},
 	{Command: "import_stickers", Description: "Stiker to'plamini import qilish: havola yoki nom (owner)"},
 }
@@ -203,7 +201,6 @@ var ownerPrivateMenu = []telegram.BotCommand{
 	{Command: "snake", Description: "Kosmik ilon: sayyoralarni yeb, o'sing"},
 	{Command: "id", Description: "Sizning ID'ingiz"},
 	{Command: "ping", Description: "Bot ishlayaptimi: javob vaqti"},
-	{Command: "premium", Description: "Premium: nima beradi, sotib olish yoki uzaytirish"},
 	{Command: "paysupport", Description: "To'lov bo'yicha kimga yozish"},
 }
 

@@ -262,7 +262,7 @@ func (s *Service) deliverBusiness(in incoming, out *outcome) int64 {
 		return 0
 	}
 	out.reaction, out.sticker, out.gif, out.buttons = "", "", "", nil
-	out.documents, out.audios, out.invoice = nil, nil, false
+	out.documents, out.audios = nil, nil
 	return s.deliverAnswer(in, out)
 }
 

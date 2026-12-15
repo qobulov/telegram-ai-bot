@@ -149,29 +149,27 @@ func TestUnfinishedInlineQuestionGetsAHint(t *testing.T) {
 	}
 }
 
-// Inline answers count against the private chats' daily answers; past them
-// the article says so, and owners are not counted.
-func TestInlineQuestionsCountAgainstTheDailyLimit(t *testing.T) {
+// Inline answers are the model's, which outside groups only the owners talk
+// with when PrivateAI is off: anyone else gets the closed notice, and no
+// model is asked.
+func TestInlineAnswersOnlyTheOwners(t *testing.T) {
 	f := newFixture()
+	f.opts.PrivateAI = false
 	f.opts.OwnerIDs = map[int64]bool{9001: true}
-	quota := withPrivateLimit(f, 1)
 
-	_, articles := f.askInline(inlineQuery(userID, "bir?"), inlineQuery(userID, "ikki?"), inlineQuery(9001, "uch?"))
+	_, articles := f.askInline(inlineQuery(userID, "bir?"), inlineQuery(9001, "uch?"))
 
-	if len(articles) != 3 || articles[0].ID != "answer" || articles[1].ID != "notice" || !strings.Contains(articles[1].Text, "bepul xabarlar tugadi") || articles[2].ID != "answer" {
+	if len(articles) != 2 || articles[0].Text != textInlineClosed.uz || articles[1].ID != "answer" {
 		t.Errorf("articles = %+v", articles)
 	}
-	if asked, _ := quota.recorded(); len(asked) != 2 {
-		t.Errorf("quota asked %d times, want twice: not for the owner", len(asked))
-	}
-	if calls := f.replier.recorded(); len(calls) != 2 {
-		t.Errorf("the model was asked %d times, want twice", len(calls))
+	if calls := f.replier.recorded(); len(calls) != 1 {
+		t.Errorf("the model was asked %d times, want once, for the owner", len(calls))
 	}
 }
 
 // A question needing a tool, or one not answered in time, gets a notice,
-// not cached, and its answer back.
-func TestInlineFailuresGiveTheAnswerBack(t *testing.T) {
+// not cached.
+func TestInlineFailuresGetANotice(t *testing.T) {
 	cases := map[string]struct {
 		setup func(f *fixture)
 		want  string
@@ -182,7 +180,6 @@ func TestInlineFailuresGiveTheAnswerBack(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			f := newFixture()
-			quota := withPrivateLimit(f, 5)
 			c.setup(f)
 			f.opts.Inline = &fakeInline{}
 			s := New(f.opts)
@@ -193,9 +190,6 @@ func TestInlineFailuresGiveTheAnswerBack(t *testing.T) {
 			answers := f.opts.Inline.(*fakeInline).recorded()
 			if len(answers) != 1 || answers[0].CacheSeconds != 0 || answers[0].Articles[0].Text != c.want {
 				t.Errorf("answers = %+v", answers)
-			}
-			if _, released := quota.recorded(); len(released) != 1 {
-				t.Errorf("released = %v, want the answer given back", released)
 			}
 		})
 	}

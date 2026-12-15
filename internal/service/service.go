@@ -109,13 +109,6 @@ type SkipLog interface {
 	NoteSkip(ctx context.Context, skip storage.Skip) error
 }
 
-// PrivateQuota counts the answers each user gets in private chats in a day.
-// Like GroupReplyQuota it lives in the database, which every instance shares.
-type PrivateQuota interface {
-	ReservePrivateMessage(ctx context.Context, q storage.DailyQuota) (id int64, allowed, notify bool, err error)
-	ReleasePrivateMessage(ctx context.Context, id int64) error
-}
-
 // Reactor sets the bot's emoji reaction on a message.
 type Reactor interface {
 	SetMessageReaction(ctx context.Context, chatID, messageID int64, emoji string) error
@@ -296,17 +289,9 @@ type Options struct {
 	// an overloaded model, so that it is told with a joke only a few times.
 	// Nil counts in this process alone.
 	Failures FailureLog
-	// PrivateQuota counts the answers each user gets in private chats: at
-	// most PrivateDailyLimit a day, from midnight in Location. Owners are not
-	// counted. Nil, or a limit of 0, does not limit.
-	PrivateQuota      PrivateQuota
-	PrivateDailyLimit int
-	// Payments and Premium sell premium in private chats, PremiumPrice
-	// Telegram Stars for PremiumDays days of PremiumDailyLimit answers a
-	// day; see premium.go. With either nil, or a price of 0, none is sold,
-	// though premium bought before still counts while Premium is set.
+	// Payments takes and refunds Telegram Stars, for crystals and Farosat;
+	// see payments.go.
 	Payments Payments
-	Premium  PremiumBook
 	// Cards keeps Kartalar, the anime card collection, which /card opens
 	// in its Mini App, whose catalog comes from AniList at CardsAPI, empty for
 	// AniList's own address. Nil turns it off.
@@ -320,10 +305,10 @@ type Options struct {
 	FarosatURL string
 	// KassaURL is the page of Kassa, the cash book Mini App, which /kassa
 	// opens; "" for none.
-	KassaURL          string
-	PremiumPrice      int
-	PremiumDays       int
-	PremiumDailyLimit int
+	KassaURL string
+	// PrivateAI lets everyone talk with the model in a private chat; false,
+	// only the owners do (see aiAllowed).
+	PrivateAI bool
 	// PrivateChats is whom private chats are answered for: "off" nobody,
 	// "owners" the owners only; anything else, everyone.
 	PrivateChats string
@@ -549,9 +534,6 @@ type Service struct {
 	linkVerdicts *recently[string, verdict]
 	// pictureVerdicts are keyed by a file's unique ID.
 	pictureVerdicts *recently[string, verdict]
-	// premiumNudges are the senders past the day's limit reminded of
-	// /premium within the last premiumNudgeEvery.
-	premiumNudges *recently[int64, bool]
 	// resting are the outside services lately failed, by name, which are
 	// not asked again for a while.
 	resting *recently[string, bool]
@@ -670,7 +652,6 @@ func New(opts Options) *Service {
 		spamVerdicts:    newRecently[int64, verdict](verdictMemory, opts.Now),
 		linkVerdicts:    newRecently[string, verdict](verdictMemory, opts.Now),
 		pictureVerdicts: newRecently[string, verdict](verdictMemory, opts.Now),
-		premiumNudges:   newRecently[int64, bool](premiumNudgeEvery, opts.Now),
 		resting:         newRecently[string, bool](serviceRest, opts.Now),
 		queues:          make([]chan incoming, opts.Workers),
 		notices:         make(chan incoming, noticeQueueSize),

@@ -63,12 +63,11 @@ func withToolRunner(f *fixture) *fakeToolRunner {
 }
 
 // The keyboard asks for what its buttons need before answering, and none
-// of it takes from the day's limit or asks the model: the time at once,
+// of it asks the model: the time at once,
 // the rate, the weather and the die with buttons to choose from, the meme
 // with the reply box open.
 func TestKeyboardButtonsAskForTheirValue(t *testing.T) {
 	f := newFixture()
-	quota := withPrivateLimit(f, 0)
 	withToolRunner(f)
 	f.opts.Now = func() time.Time { return time.Date(2026, 10, 29, 16, 5, 0, 0, time.UTC) }
 
@@ -95,8 +94,8 @@ func TestKeyboardButtonsAskForTheirValue(t *testing.T) {
 	if sent[4].text != textWhichCurrency.uz {
 		t.Errorf("the old dollar button = %+v", sent[4])
 	}
-	if asked, _ := quota.recorded(); len(asked) != 0 || len(f.replier.recorded()) != 0 {
-		t.Errorf("limit asked %d times, model %d", len(asked), len(f.replier.recorded()))
+	if calls := f.replier.recorded(); len(calls) != 0 {
+		t.Errorf("the model was asked %d times", len(calls))
 	}
 }
 
@@ -195,35 +194,6 @@ func TestKeyboardWordsInAGroupAreTheModels(t *testing.T) {
 
 	if len(runner.recorded()) != 0 || len(f.replier.recorded()) != 1 {
 		t.Errorf("tools %q, model %d; want the model alone", runner.recorded(), len(f.replier.recorded()))
-	}
-}
-
-// Tools take nothing from the day's limit: a turn that used one is given
-// back. Past the limit, though, nothing reaches the model: the notice is
-// given once.
-func TestToolsTakeNothingFromTheLimit(t *testing.T) {
-	f := newFixture()
-	quota := withPrivateLimit(f, 1)
-	f.replier.toolsUsed = 1
-	sent := f.run(textFrom(userID, "dollar qancha"), textFrom(userID, "evro qancha"))
-	if _, released := quota.recorded(); len(sent) != 2 || len(released) != 2 {
-		t.Fatalf("sent = %+v, released %v; want both answered and given back", sent, released)
-	}
-
-	f.replier.toolsUsed = 0
-	f.run(textFrom(userID, "salom")) // the day's one answer of talk
-	sent = f.run(textFrom(userID, "nima gap"))
-	if len(sent) != 4 || !strings.HasPrefix(sent[3].text, "Bugungi bepul xabarlar tugadi") {
-		t.Errorf("sent = %+v; want the notice past the limit", sent)
-	}
-
-	// Past the limit no model is asked, not even for a tool: the notice
-	// was given once, and nothing more is sent.
-	asked := len(f.replier.recorded())
-	f.replier.toolsUsed = 1
-	sent = f.run(textFrom(userID, "rubl qancha"))
-	if len(sent) != 4 || len(f.replier.recorded()) != asked {
-		t.Errorf("sent = %+v, model asked %d more times; want nothing past the limit", sent, len(f.replier.recorded())-asked)
 	}
 }
 

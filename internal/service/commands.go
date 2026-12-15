@@ -71,8 +71,6 @@ type outcome struct {
 	// toName is the member the model named for toReplied, whose latest
 	// message the answer replies to when the asker replied to nobody.
 	toName string
-	// invoice sends the invoice for premium after the text.
-	invoice bool
 }
 
 func say(text string) outcome { return outcome{text: text} }
@@ -163,7 +161,7 @@ func (s *Service) process(in incoming) {
 	in.aiOff = !s.aiAllowed(ctx, in)
 	if in.group {
 		// The group's log needs it even when no answer follows. A private
-		// message is described in ask, within the daily limit. A group
+		// message is described in ask, once the model will answer it. A group
 		// without AI has no voice message heard: that is the model too.
 		in.described = in.text
 		if !in.aiOff {
@@ -233,9 +231,6 @@ func (s *Service) deliver(in incoming, out *outcome) int64 {
 	answerID := s.deliverAnswer(in, out)
 	if id := s.sendAudios(in, after); answerID == 0 {
 		answerID = id
-	}
-	if out.invoice {
-		s.sendInvoice(in)
 	}
 	if id := s.sendMedia(in, out); answerID == 0 {
 		answerID = id
@@ -796,7 +791,7 @@ func (s *Service) ignored(in incoming, rules []storage.GroupRule) bool {
 var privateOwnerCommands = map[string]bool{
 	"/aichat": true, "/limit": true, "/active": true, "/settings": true, "/set": true,
 	"/stats": true, "/model": true, "/aigroups": true, "/payments": true,
-	"/refund": true, "/business": true, "/import_stickers": true, "/gift": true,
+	"/business": true, "/import_stickers": true, "/gift": true,
 }
 
 // retiredCommands are the card game's commands the app replaced: /card
@@ -856,8 +851,6 @@ func (s *Service) respond(ctx context.Context, in incoming, rules []storage.Grou
 	switch {
 	case !in.group && commandName(in.text) == "/start" && len(s.opts.RequiredChannels) > 0:
 		return s.withKeyboard(in, s.start(ctx, in))
-	case commandName(in.text) == "/premium":
-		return s.premiumCommand(ctx, in)
 	case commandName(in.text) == "/stats":
 		return s.statsCommand(in)
 	case commandName(in.text) == "/me":
@@ -960,10 +953,11 @@ func (s *Service) ask(ctx context.Context, in incoming, rules []storage.GroupRul
 	if out, ok := s.quickAnswer(ctx, in); ok {
 		return out
 	}
-	// A group without AI gets no talk; one with it takes an answer from its
-	// quota here, where the model is asked, and not for the commands and
-	// orders done in code before.
-	if in.group && in.aiOff {
+	// A group without AI, and a private chat with anyone but an owner, gets
+	// no talk; a group with it takes an answer from its quota here, where
+	// the model is asked, and not for the commands and orders done in code
+	// before.
+	if in.aiOff {
 		return s.aiOff(in)
 	}
 	groupReply, allowed := s.mayAnswerInGroup(in)
@@ -978,14 +972,8 @@ func (s *Service) ask(ctx context.Context, in incoming, rules []storage.GroupRul
 	if out, ok := s.praiseAnswer(ctx, in); ok {
 		return out
 	}
-	// Past the day's limit the sender gets the notice, and no model is
-	// asked at all, the router included.
-	reservation, notify, allowed := s.takePrivateAnswer(ctx, in)
-	if !allowed {
-		return s.limitReached(ctx, in, notify)
-	}
 	if !in.group {
-		// Only now, so that a voice message past the limit is not
+		// Only now, so that a voice message no model answers is not
 		// transcribed: that is a call to the model too.
 		in.described = s.describe(ctx, in.msg, in.text)
 	}
@@ -1019,11 +1007,8 @@ func (s *Service) ask(ctx context.Context, in incoming, rules []storage.GroupRul
 		// what was asked for.
 		audios = sink.TakeAudios()
 	}
-	freeTools := reservation != 0 && answer.ToolsUsed > 0
-	if freeTools || (!usedAnAnswer(err, drawings) && len(documents)+len(audios) == 0) {
-		// A turn that used a tool is given back as well: the day's limit
-		// is for talk with the model, and tools take nothing from it.
-		s.giveBackAnswer(in, reservation)
+	if !usedAnAnswer(err, drawings) && len(documents)+len(audios) == 0 {
+		s.giveBackAnswer(in)
 	}
 	out := s.answerOf(in, answer, err, started)
 	out.text = s.withoutMassTags(ctx, in, out.text)
@@ -1222,58 +1207,22 @@ func channelLink(channel string) (string, bool) {
 	return "https://t.me/" + name, ok
 }
 
-// takePrivateAnswer takes one of the sender's answers for the day in a
-// private chat, from the quota kept in the database, and returns the
-// reservation to give back if the turn uses none. The limit is the premium
-// one while the sender's premium lasts. When the day's answers are used up
-// it returns allowed false, and notify true the first time that day, for
-// the notice (see limitReached). Owners are not counted. When the count
-// cannot be read the sender is answered anyway: the limit guards the cost,
-// and unlike a group's quota, one answer too many disturbs nobody else.
-func (s *Service) takePrivateAnswer(ctx context.Context, in incoming) (reservation int64, notify, allowed bool) {
-	limit := s.opts.PrivateDailyLimit
-	if in.group || s.opts.PrivateQuota == nil || limit <= 0 || s.isOwner(in.msg.From) {
-		return 0, false, true
+// giveBackAnswer gives back to the group's quota the answer a turn that used
+// none took, in.groupReply. It has its own deadline: the turn's may be what
+// ran out.
+func (s *Service) giveBackAnswer(in incoming) {
+	if in.groupReply == 0 {
+		return
 	}
-	ctx, cancel := context.WithTimeout(ctx, logTimeout)
-	defer cancel()
-	id, allowed, notify, err := s.opts.PrivateQuota.ReservePrivateMessage(ctx, storage.DailyQuota{
-		UserID:       in.userID,
-		Since:        startOfDay(s.opts.Now(), s.opts.Location),
-		Limit:        limit,
-		PremiumLimit: s.premiumLimit(),
-	})
-	switch {
-	case err != nil:
-		s.opts.Logger.Warn("private message count failed; answering anyway", "user_id", in.userID, "error", err)
-		return 0, false, true
-	case allowed:
-		return id, false, true
-	}
-	s.opts.Logger.Info("private daily limit reached", "user_id", in.userID, "notified", notify)
-	return 0, notify, false
-}
-
-// giveBackAnswer gives back the answer a turn that used none took: from the
-// private chat's daily quota, reservation, or from the group's, in.groupReply.
-// It has its own deadline: the turn's may be what ran out.
-func (s *Service) giveBackAnswer(in incoming, reservation int64) {
 	ctx, cancel := context.WithTimeout(context.Background(), logTimeout)
 	defer cancel()
-	var err error
-	switch {
-	case reservation != 0:
-		err = s.opts.PrivateQuota.ReleasePrivateMessage(ctx, reservation)
-	case in.groupReply != 0:
-		err = s.opts.GroupReplies.ReleaseGroupReply(ctx, in.groupReply)
-	}
-	if err != nil {
+	if err := s.opts.GroupReplies.ReleaseGroupReply(ctx, in.groupReply); err != nil {
 		s.opts.Logger.Warn("could not give back a failed turn's answer", "user_id", in.userID, "chat_id", in.scope.ChatID, "error", err)
 	}
 }
 
-// usedAnAnswer reports whether a turn used up one of its answers, of the
-// day's or the group's: the model answered, chose to stay silent, or drew a
+// usedAnAnswer reports whether a turn used up one of the group's answers:
+// the model answered, chose to stay silent, or drew a
 // picture, which is sent even when the turn then failed. A failed turn did
 // not, nor did a duplicate update: the turn that answered it keeps its own
 // reservation.
@@ -1764,8 +1713,6 @@ func (s *Service) runCommand(ctx context.Context, in incoming) string {
 		return s.setSetting(ctx, in)
 	case "/payments":
 		return s.showPayments(ctx, in)
-	case "/refund":
-		return s.refund(ctx, in)
 	case "/gift":
 		return s.giftCommand(ctx, in)
 	case "/paysupport":

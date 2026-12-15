@@ -168,21 +168,14 @@ type Config struct {
 	// takes over a conversation.
 	GroupRateLimitPerMinute int
 	MemberRepliesPer10Min   int
-	// PrivateDailyLimit caps the answers each user gets in private chats in
-	// a day, from midnight in Location; owners have no limit and 0 turns it
-	// off.
-	PrivateDailyLimit int
-	// PremiumPrice is what premium costs in Telegram Stars: PremiumDays days
-	// of PremiumDailyLimit answers a day in private chats instead of
-	// PrivateDailyLimit. 0, the default, sells none, so that a deploy never
-	// starts taking money the owners did not ask for.
-	PremiumPrice      int
-	PremiumDays       int
-	PremiumDailyLimit int
 	// BusinessDailyLimit caps the answers each customer of an owner's
 	// Telegram Business account gets in a day, from midnight in Location;
 	// 0 turns it off.
 	BusinessDailyLimit int
+	// PrivateAI lets everyone talk with the model in a private chat; off,
+	// as the owners asked on 2026-12-15, only the owners do, and the others
+	// keep the commands and apps.
+	PrivateAI bool
 	// PrivateChats is whom the bot answers in private chats: "on" everyone,
 	// "owners" its owners only, "off" nobody, which keeps it to groups.
 	PrivateChats string
@@ -247,11 +240,8 @@ func Load(getenv func(string) string) (Config, error) {
 		MaxGroupReplyChars:      r.positive("MAX_GROUP_REPLY_LENGTH", 4000),
 		GroupRateLimitPerMinute: r.positive("GROUP_RATE_LIMIT_PER_MINUTE", 6),
 		MemberRepliesPer10Min:   r.positive("MEMBER_REPLIES_PER_10_MIN", 4),
-		PrivateDailyLimit:       r.integer("PRIVATE_DAILY_LIMIT", 10, 0),
-		PremiumPrice:            r.integer("PREMIUM_PRICE_STARS", 0, 0),
-		PremiumDays:             r.positive("PREMIUM_DAYS", 30),
-		PremiumDailyLimit:       r.positive("PREMIUM_DAILY_LIMIT", 50),
 		BusinessDailyLimit:      r.integer("BUSINESS_DAILY_LIMIT", 30, 0),
+		PrivateAI:               r.boolean("PRIVATE_AI", false),
 		PrivateChats:            r.privateChats(),
 		RequiredChannels:        r.requiredChannels(),
 		MinGroupMembers:         r.integer("GROUP_MIN_MEMBERS", 6, 0),

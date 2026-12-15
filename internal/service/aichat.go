@@ -20,12 +20,17 @@ const (
 	aiOffNoticeEvery = 6 * time.Hour
 )
 
-// aiAllowed reports whether a group may talk with the model: one its owner
-// turned it on for, with /aigroups; an owner of the bot always may. Without
+// aiAllowed reports whether the model may be asked: an owner of the bot
+// always may; anyone else in a private chat only under PrivateAI, off as
+// the owners asked on 2026-12-15, the commands and apps working there
+// still; and a group only if an owner turned it on, with /aigroups. Without
 // a store every group may.
 func (s *Service) aiAllowed(ctx context.Context, in incoming) bool {
-	if !in.group || s.isOwner(in.msg.From) {
+	switch {
+	case s.isOwner(in.msg.From):
 		return true
+	case !in.group:
+		return s.opts.PrivateAI
 	}
 	return s.groupAIOn(ctx, in.scope.ChatID)
 }
@@ -50,8 +55,9 @@ func (s *Service) groupAIOn(ctx context.Context, chatID int64) bool {
 	return on
 }
 
-// aiOff answers talk addressed to the bot in a group without AI: once in a
-// while it says so, otherwise nothing.
+// aiOff answers talk addressed to the bot where the model may not be asked,
+// a group without AI or a private chat: once in a while it says so,
+// otherwise nothing.
 func (s *Service) aiOff(in incoming) outcome {
 	if _, told := s.aiOffTold.get(in.scope.ChatID); told {
 		s.passOver(in)
@@ -70,7 +76,18 @@ var textAIOff = localText{
 	en: "🤖 AI chat is not turned on in this group. Commands work: /help",
 }
 
+// textPrivateAIOff is the notice of a private chat, where only the owners
+// talk with the model.
+var textPrivateAIOff = localText{
+	uz: "🤖 Shaxsiy chatda AI suhbat yo'q, men guruhlarda gaplashaman. Buyruqlar va o'yinlar ishlaydi: /help",
+	ru: "🤖 В личном чате ИИ-чата нет, я общаюсь в группах. Команды и игры работают: /help",
+	en: "🤖 There is no AI chat in private, I talk in groups. Commands and games work: /help",
+}
+
 func (s *Service) aiOffText(in incoming) string {
+	if !in.group {
+		return textPrivateAIOff.to(in)
+	}
 	return textAIOff.to(in)
 }
 

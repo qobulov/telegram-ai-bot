@@ -193,13 +193,13 @@ func TestOwnerMenuHoldsEveryCommand(t *testing.T) {
 			}
 		}
 	}
-	for _, command := range []string{"premium", "paysupport", "woodcutter", "boss", "mafia", "card", "teams", "invites", "invites_auto", "unpin", "unignore", "ping", "about"} {
+	for _, command := range []string{"paysupport", "woodcutter", "boss", "mafia", "card", "teams", "invites", "invites_auto", "unpin", "unignore", "ping", "about"} {
 		if !group[command] {
 			t.Errorf("/%s is missing from the owners' group menu", command)
 		}
 	}
-	for _, command := range []string{"aigroups", "payments", "refund", "model", "stats", "settings", "set", "business", "import_stickers",
-		"start", "help", "card", "games", "id", "premium", "paysupport"} {
+	for _, command := range []string{"aigroups", "payments", "model", "stats", "settings", "set", "business", "import_stickers",
+		"start", "help", "card", "games", "id", "paysupport"} {
 		if !private[command] {
 			t.Errorf("/%s is missing from the owners' private menu", command)
 		}

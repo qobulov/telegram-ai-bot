@@ -109,7 +109,7 @@ func (s *Service) answerInline(q *telegram.InlineQuery) {
 }
 
 // inlineIncoming is an inline query as the private chat with its asker,
-// which is what PRIVATE_CHATS, the channels and the daily answers count.
+// which is what PRIVATE_CHATS and the channels count.
 func inlineIncoming(q *telegram.InlineQuery) incoming {
 	text := strings.TrimSpace(q.Query)
 	return incoming{
@@ -124,7 +124,9 @@ func inlineIncoming(q *telegram.InlineQuery) incoming {
 // keep it.
 func (s *Service) inlineResult(ctx context.Context, in incoming) (telegram.InlineArticle, int) {
 	switch {
-	case !s.answersPrivately(in.msg.From):
+	case !s.answersPrivately(in.msg.From) || !(s.opts.PrivateAI || s.isOwner(in.msg.From)):
+		// Inline answers are the model's, which outside groups only the
+		// owners talk with unless PrivateAI (see aiAllowed).
 		return s.inlineNotice(in, textInlineClosed.to(in)), inlineHintCache
 	case !finished(in.text):
 		hint := telegram.InlineArticle{ID: "hint", Title: textInlineTitleHint.to(in), Text: fmt.Sprintf(textInlineHint.to(in), s.opts.Bot.Username)}
@@ -136,14 +138,8 @@ func (s *Service) inlineResult(ctx context.Context, in incoming) (telegram.Inlin
 	if notice, joined := s.joinedChannels(ctx, in); !joined {
 		return s.inlineNotice(in, notice.text), 0
 	}
-	reservation, _, allowed := s.takePrivateAnswer(ctx, in)
-	if !allowed {
-		return s.inlineNotice(in, s.freeLimitText(in)), 0
-	}
 	answer, err := s.opts.Replier.Reply(ctx, s.inlineRequest(in))
 	if err != nil || answer.Text == "" {
-		// The asker got no answer, whatever the model did.
-		s.giveBackAnswer(in, reservation)
 		return s.inlineNotice(in, s.inlineFailure(in, err)), 0
 	}
 	s.opts.Logger.Info("inline query answered", "user_id", in.userID, "route", answer.Route)

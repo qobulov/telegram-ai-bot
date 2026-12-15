@@ -426,6 +426,8 @@ func newFixture() *fixture {
 	}
 	f.muter.log = f.chatLog
 	f.opts = Options{
+		// The private chat is how most tests reach the model.
+		PrivateAI:     true,
 		Sender:        f.sender,
 		Replier:       f.replier,
 		Logger:        slog.New(slog.NewTextHandler(io.Discard, nil)),
@@ -3492,231 +3494,6 @@ func TestTurnCountsTheSendersOwnRepliedMessageAsTheirWords(t *testing.T) {
 	}
 }
 
-// fakePrivateQuota allows Limit answers, as the store does within a day: a
-// notice on the first refusal, silence after it. It records what it was
-// asked and what was given back.
-type fakePrivateQuota struct {
-	mu       sync.Mutex
-	asked    []storage.DailyQuota
-	released []int64
-	used     int
-	refused  bool
-	err      error
-	// premium gives the user the quota's premium limit, as the store does
-	// while their premium lasts.
-	premium bool
-}
-
-func (f *fakePrivateQuota) ReservePrivateMessage(_ context.Context, q storage.DailyQuota) (int64, bool, bool, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.asked = append(f.asked, q)
-	switch {
-	case f.err != nil:
-		return 0, false, false, f.err
-	case f.used < q.Limit || (f.premium && f.used < q.PremiumLimit):
-		f.used++
-		return int64(500 + len(f.asked)), true, false, nil
-	}
-	notify := !f.refused
-	f.refused = true
-	return 0, false, notify, nil
-}
-
-func (f *fakePrivateQuota) ReleasePrivateMessage(ctx context.Context, id int64) error {
-	if err := ctx.Err(); err != nil {
-		return err // like the store, an expired context gives nothing back
-	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.released = append(f.released, id)
-	f.used--
-	return nil
-}
-
-func (f *fakePrivateQuota) recorded() ([]storage.DailyQuota, []int64) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return append([]storage.DailyQuota(nil), f.asked...), append([]int64(nil), f.released...)
-}
-
-func withPrivateLimit(f *fixture, limit int) *fakePrivateQuota {
-	quota := &fakePrivateQuota{}
-	f.opts.PrivateQuota, f.opts.PrivateDailyLimit = quota, limit
-	return quota
-}
-
-func TestPrivateDailyLimitNoticeOnceThenSilence(t *testing.T) {
-	f := newFixture()
-	quota := withPrivateLimit(f, 10)
-	f.opts.RatePerMinute = 100 // the flood guard is tested elsewhere
-	f.opts.QueueSize = 16      // and so is a full queue
-	// 01:30 on 17 October in Tashkent, while it is still the 16th in UTC.
-	f.opts.Now = func() time.Time { return time.Date(2026, 10, 16, 20, 30, 0, 0, time.UTC) }
-	var updates []telegram.Update
-	for range 12 {
-		updates = append(updates, textFrom(userID, "hi"))
-	}
-
-	sent := f.run(updates...)
-
-	if calls := len(f.replier.recorded()); calls != 10 {
-		t.Errorf("model calls = %d, want 10", calls)
-	}
-	// 23 hours are left of the 17th in Tashkent.
-	notice := fmt.Sprintf(textFreeLimit.uz, fmt.Sprintf(textBackIn.uz, 23))
-	if len(sent) != 11 || sent[10].text != notice || sent[9].text != "echo: hi" {
-		t.Errorf("sent = %+v, want 10 answers, then one notice and silence", sent)
-	}
-	asked, _ := quota.recorded()
-	midnight := time.Date(2026, 10, 17, 0, 0, 0, 0, tashkent)
-	if len(asked) != 12 || asked[0].UserID != userID || asked[0].Limit != 10 || !asked[0].Since.Equal(midnight) {
-		t.Errorf("asked = %+v, want 12 times user %d, limit 10, since %v: the day starts at midnight in Tashkent", asked, userID, midnight)
-	}
-}
-
-func TestOwnersHaveNoPrivateLimit(t *testing.T) {
-	f := newFixture()
-	quota := withPrivateLimit(f, 1)
-	f.opts.OwnerUsernames = []string{ownerUsername}
-	var updates []telegram.Update
-	for range 3 {
-		update := textFrom(9001, "hi")
-		update.Message.From.Username = "Pronium"
-		updates = append(updates, update)
-	}
-
-	f.run(updates...)
-
-	if calls := len(f.replier.recorded()); calls != 3 {
-		t.Errorf("model calls = %d, want 3", calls)
-	}
-	if asked, _ := quota.recorded(); len(asked) != 0 {
-		t.Errorf("asked = %+v; an owner's messages are not counted", asked)
-	}
-}
-
-func TestCommandsDoNotCountTowardsTheDailyLimit(t *testing.T) {
-	f := newFixture()
-	quota := withPrivateLimit(f, 1)
-
-	sent := f.run(textFrom(userID, "/help"), textFrom(userID, "/start"), textFrom(userID, "hi"))
-
-	if len(sent) != 3 || sent[2].text != "echo: hi" {
-		t.Errorf("sent = %+v; the commands used up the day's only answer", sent)
-	}
-	if asked, _ := quota.recorded(); len(asked) != 1 {
-		t.Errorf("asked = %+v, want only the message for the model", asked)
-	}
-}
-
-func TestFailedTurnReleasesItsReservation(t *testing.T) {
-	cases := map[string]struct {
-		err     error
-		draws   int
-		release bool
-	}{
-		"overloaded":      {err: &ai.APIError{Status: 503, Message: "high demand"}, release: true},
-		"any other error": {err: errors.New("database down"), release: true},
-		// The turn that answered the update first keeps its own reservation.
-		"duplicate": {err: agent.ErrDuplicate, release: true},
-		"answered":  {release: false},
-		"silence":   {err: agent.ErrSilent, release: false},
-		// The picture is sent despite the error, and it is the dearest answer.
-		"drew, then failed": {err: errors.New("model down"), draws: 1, release: false},
-	}
-	for name, tc := range cases {
-		t.Run(name, func(t *testing.T) {
-			f := newFixture()
-			quota := withPrivateLimit(f, 10)
-			f.replier.err, f.replier.draws = tc.err, tc.draws
-
-			f.run(textFrom(userID, "hi"))
-
-			_, released := quota.recorded()
-			if tc.release && !reflect.DeepEqual(released, []int64{501}) {
-				t.Errorf("released = %v, want the turn's reservation 501 back", released)
-			}
-			if !tc.release && len(released) != 0 {
-				t.Errorf("released = %v, want the answer counted", released)
-			}
-		})
-	}
-	t.Run("timed out", func(t *testing.T) {
-		f := newFixture()
-		quota := withPrivateLimit(f, 10)
-		f.opts.TurnTimeout = 20 * time.Millisecond
-		f.replier.waitForDeadline = true
-
-		expectOneReply(t, f.run(textFrom(userID, "hi")), textsFailure[failureTimeout][0].uz)
-		if _, released := quota.recorded(); len(released) != 1 {
-			t.Errorf("released = %v; a turn out of time must still give its answer back", released)
-		}
-	})
-}
-
-func TestGroupsIgnoreThePrivateLimit(t *testing.T) {
-	f := newFixture()
-	quota := withPrivateLimit(f, 1)
-
-	f.run(inGroup(groupMessage("Mira, one")), inGroup(groupMessage("Mira, two")), inGroup(groupMessage("Mira, three")))
-
-	if calls := len(f.replier.recorded()); calls != 3 {
-		t.Errorf("model calls = %d, want 3", calls)
-	}
-	if asked, _ := quota.recorded(); len(asked) != 0 {
-		t.Errorf("asked = %+v; groups have their own quota", asked)
-	}
-}
-
-func TestPrivateQuotaErrorStillAnswers(t *testing.T) {
-	f := newFixture()
-	quota := withPrivateLimit(f, 1)
-	quota.err = errors.New("database down")
-
-	expectOneReply(t, f.run(textFrom(userID, "hi")), "echo: hi")
-
-	f = newFixture()
-	quota = withPrivateLimit(f, 1)
-	quota.err = errors.New("database down")
-	f.replier.err = errors.New("model down")
-	f.run(textFrom(userID, "hi"))
-	if _, released := quota.recorded(); len(released) != 0 {
-		t.Errorf("released = %v; nothing was reserved", released)
-	}
-}
-
-func TestZeroPrivateLimitCountsNothing(t *testing.T) {
-	f := newFixture()
-	quota := withPrivateLimit(f, 0)
-
-	f.run(textFrom(userID, "one"), textFrom(userID, "two"))
-
-	if calls := len(f.replier.recorded()); calls != 2 {
-		t.Errorf("model calls = %d, want 2", calls)
-	}
-	if asked, _ := quota.recorded(); len(asked) != 0 {
-		t.Errorf("asked = %+v; 0 turns the limit off", asked)
-	}
-}
-
-// The limit guards the model's cost, and listening to a voice message is a
-// call to the model too.
-func TestVoicePastTheDailyLimitIsNotTranscribed(t *testing.T) {
-	f := newFixture()
-	withPrivateLimit(f, 1)
-	voice := func(m *telegram.Message) { m.Voice = &telegram.Voice{FileID: "voice", Duration: 12} }
-
-	f.run(privateWith(voice), privateWith(voice), privateWith(voice))
-
-	if calls := f.transcriber.count(); calls != 1 {
-		t.Errorf("transcriptions = %d, want 1: only the answered message is listened to", calls)
-	}
-	if calls := f.replier.recorded(); len(calls) != 1 || calls[0].text != `<voice message, 12 s> "salom dunyo"` {
-		t.Errorf("model calls = %+v, want the one transcript", calls)
-	}
-}
-
 // Whether chatter is logged asks the store once a muteMemory, not once a
 // message: a busy group would otherwise cost a query a message.
 func TestChatterAsksTheMuteStoreOnceAWhile(t *testing.T) {
@@ -3780,7 +3557,6 @@ func TestPrivateChatNeedsTheRequiredChannel(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			f := newFixture()
-			quota := withPrivateLimit(f, 10)
 			f.opts.RequiredChannels = []string{"@maria_news"}
 			f.opts.Channels = &fakeChannel{members: map[int64]telegram.ChatMember{userID: c.member}, err: c.err}
 			update := textFrom(userID, "salom")
@@ -3798,9 +3574,6 @@ func TestPrivateChatNeedsTheRequiredChannel(t *testing.T) {
 				if len(sent) != 1 || sent[0].text != textJoinChannel.uz || len(sent[0].buttons) != 2 ||
 					sent[0].buttons[0][0].URL != "https://t.me/maria_news" || sent[0].buttons[1][0].Text != textCheckButton.uz {
 					t.Errorf("sent = %+v, want the notice to join with its buttons", sent)
-				}
-				if asked, _ := quota.recorded(); len(asked) != 0 {
-					t.Errorf("quota asked %+v; a refused message takes nothing", asked)
 				}
 			}
 		})
@@ -3893,7 +3666,6 @@ func TestPrivateSmallTalkSkipsTheModel(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			f := newFixture()
 			f.opts.QuickAnswers = true
-			quota := withPrivateLimit(f, 8)
 			if c.owner {
 				f.opts.OwnerIDs = map[int64]bool{userID: true}
 			}
@@ -3905,9 +3677,6 @@ func TestPrivateSmallTalkSkipsTheModel(t *testing.T) {
 			}
 			if c.model {
 				return
-			}
-			if asked, _ := quota.recorded(); len(asked) != 0 {
-				t.Errorf("quota asked %+v; small talk takes nothing", asked)
 			}
 			if c.reaction != "" {
 				if r := f.reactor.recorded(); len(r) != 1 || r[0].emoji != c.reaction || len(sent) != 0 {

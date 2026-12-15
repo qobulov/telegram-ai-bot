@@ -39,6 +39,29 @@ func TestGroupWithoutAI(t *testing.T) {
 	}
 }
 
+// With PrivateAI off, as in production since 2026-12-15, a private chat
+// with anyone but an owner never asks the model: talk gets one notice and
+// then silence, while commands still go and an owner is answered.
+func TestPrivateChatWithoutAI(t *testing.T) {
+	f := newFixture()
+	f.opts.PrivateAI = false
+	f.opts.OwnerIDs = map[int64]bool{77: true}
+	sent := f.run(textFrom(userID, "salom, qalaysan"), textFrom(userID, "gaplashamizmi"))
+	if len(f.replier.recorded()) != 0 {
+		t.Fatalf("the model was asked %d times", len(f.replier.recorded()))
+	}
+	if len(sent) != 1 || sent[0].text != textPrivateAIOff.uz {
+		t.Fatalf("sent = %+v, want one notice", sent)
+	}
+	if sent = f.run(textFrom(userID, "/id")); len(sent) != 2 || !strings.Contains(sent[1].text, "ID") {
+		t.Errorf("a command = %+v", sent[1:])
+	}
+	f.run(textFrom(77, "salom"))
+	if len(f.replier.recorded()) != 1 {
+		t.Errorf("an owner was not answered")
+	}
+}
+
 // /aichat is no command any more: in a group, an owner's too, it gets no
 // answer and changes nothing; AI is turned on with /aigroups in private.
 func TestAIChatIsSilentInAGroup(t *testing.T) {
