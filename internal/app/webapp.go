@@ -38,6 +38,9 @@ const (
 	gamePath   = "/game/"
 	cardsPath  = "/kartalar/"
 	kassaPath  = "/kassa/"
+	// globePath is the After Hours globe: "I love you" in 189 languages,
+	// each on its country.
+	globePath = "/globe/"
 	// farosatPath is the Farosat Mini App: a member's galaxies and the
 	// shop where farosat is bought with Stars.
 	farosatPath = "/farosat/"
@@ -71,6 +74,13 @@ func NewFarosatOn(ctx context.Context, cfg config.Config, store *storage.Store, 
 }
 
 // kassaPage is the Kassa Mini App's page, "" when WEBAPP_URL is not set.
+func globePage(cfg config.Config) string {
+	if cfg.WebAppURL == "" {
+		return ""
+	}
+	return cfg.WebAppURL + globePath
+}
+
 func kassaPage(cfg config.Config) string {
 	if cfg.WebAppURL == "" {
 		return ""

@@ -310,6 +310,9 @@ type Options struct {
 	// KassaURL is the page of Kassa, the cash book Mini App, which /kassa
 	// opens; "" for none.
 	KassaURL string
+	// GlobeURL is the page of the After Hours globe Mini App, which /globus
+	// opens; "" for none.
+	GlobeURL string
 	// PrivateAI lets everyone talk with the model in a private chat; false,
 	// only the owners do (see aiAllowed).
 	PrivateAI bool

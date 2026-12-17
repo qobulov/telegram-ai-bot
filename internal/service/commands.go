@@ -840,6 +840,9 @@ func (s *Service) respond(ctx context.Context, in incoming, rules []storage.Grou
 	if isKassa(in) {
 		return s.kassaCommand(in)
 	}
+	if isGlobe(in) {
+		return s.globeCommand(in)
+	}
 	if commandName(in.text) == "/start" {
 		if out, ok := s.startCards(in); ok {
 			return out

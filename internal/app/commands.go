@@ -47,6 +47,7 @@ var commandMenus = map[string][]telegram.BotCommand{
 		{Command: "card", Description: "Kartalar o'yini: har 2 soatda token, 1x/5x ochish, kolleksiya"},
 		{Command: "games", Description: "Barcha o'yinlar"},
 		{Command: "kassa", Description: "Kassa: kirim, chiqim va qoldiq"},
+		{Command: "globus", Description: "Globus: 189 tilda «Men seni sevaman»"},
 		{Command: "id", Description: "Sizning ID'ingiz"},
 	},
 	telegram.ScopeAllGroupChats: membersMenu,

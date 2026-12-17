@@ -476,6 +476,7 @@ func NewService(cfg config.Config, store *storage.Store, bot Bot, mode Mode, log
 		opts.PeopleURL = peoplePage(cfg)
 		opts.CardsURL = cardsPage(cfg)
 		opts.KassaURL = kassaPage(cfg)
+		opts.GlobeURL = globePage(cfg)
 		opts.FarosatURL = farosatPage(cfg)
 		opts.Game, opts.GameTable = g, bot.Client
 	}
