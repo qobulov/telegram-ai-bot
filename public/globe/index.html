@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><title>I love you, in 189 languages</title>
+<!doctype html><html><head><meta charset="utf-8"><title>Something in 189 languages</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script><script>(function(w){w=window.Telegram&&Telegram.WebApp;if(!w)return;w.ready();w.expand();if(w.disableVerticalSwipes)w.disableVerticalSwipes();if(w.setHeaderColor)try{w.setHeaderColor("#060509");w.setBackgroundColor("#060509");}catch(e){}})();</script>
 <style>html,body{margin:0;height:100%;background:#060509;overflow:hidden}canvas{display:block}#gl{width:100vw;height:100vh;touch-action:none}
 @font-face{font-family:'IowanQ';font-style:italic;src:local('Iowan Old Style Italic'),local('IowanOldStyle-Italic'),local('Georgia Italic'),local('Times New Roman Italic')}
@@ -121,11 +121,16 @@ function draw(t){var p=camAt(t),la=p[0]*DEG,lo=p[1]*DEG,dist=p[2],th=Math.max(0,
   var far=Math.min(1,Math.max(0,(dist-.3)/2.6));LMAT.uniforms.op.value=.1+.32*far;
   MESHES.forEach(function(m){m.material.uniforms.boost.value=1.1+2.6*far;m.material.uniforms.uT.value=t;});
   stars.rotation.y=-lo*.15;renderer.render(scene,cam);}
-document.title=TOTAL+" sentences, "+NL+" languages, land "+LAND.length;
+
 // ---- interactive: play the build once, then drag to spin, scroll / pinch to zoom (zooming in tilts toward the horizon)
+// ---- after the wide shot (t = 21) the camera never stops: the globe glides back to the centre of the screen and keeps
+// turning, at the path's 6 deg/s slowing to 3 deg/s, for as long as nobody touches it
+var camPath=camAt,SPIN0=21;
+camAt=function(t){if(t<=SPIN0)return camPath(t);var s=t-SPIN0,e=1-Math.exp(-s/2.5),a=camPath(SPIN0);
+  return [a[0]+(16-a[0])*e,a[1]+3*s+18*(1-Math.exp(-s/6)),a[2]+(4.25-a[2])*e,0,0,a[5]*(1-e)];};
 var t0=performance.now(),free=false,ex={lat:16,lon:128,d:4.25},ptr={},pinch=0,camVideo=camAt;
 camAt=function(t){if(!free)return camVideo(t);var c=Math.min(1,Math.max(0,(1.6-ex.d)/1.3));c=c*c*(3-2*c);return [ex.lat,ex.lon,ex.d,52*c,c,0];};
-function goFree(){if(free)return;var p=camVideo(Math.min(DUR,(performance.now()-t0)/1000));ex.lat=p[0];ex.lon=p[1];ex.d=Math.max(.15,p[2]);free=true;}
+function goFree(){if(free)return;var p=camVideo((performance.now()-t0)/1000);ex.lat=p[0];ex.lon=p[1];ex.d=Math.max(.15,p[2]);free=true;}
 var cvs=renderer.domElement;
 cvs.addEventListener('pointerdown',function(e){goFree();cvs.setPointerCapture(e.pointerId);ptr[e.pointerId]={x:e.clientX,y:e.clientY};pinch=0;});
 function endP(e){delete ptr[e.pointerId];pinch=0;}
