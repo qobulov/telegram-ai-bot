@@ -131,8 +131,14 @@ func TestOnlyOwnersListPayments(t *testing.T) {
 	withPayments(f)
 	f.opts.OwnerIDs = map[int64]bool{premiumOwner: true}
 	f.opts.Crystals = &fakeCrystals{}
+	// The two chats are answered in parallel, so the replies are matched by
+	// chat, not by order.
 	sent := f.run(textFrom(userID, "/payments"), ownerWrites("/payments"))
-	if len(sent) != 2 || sent[0].text != textUnknown.uz || sent[1].text != textNoPayments {
+	byChat := map[int64]string{}
+	for _, m := range sent {
+		byChat[m.chatID] = m.text
+	}
+	if len(sent) != 2 || byChat[userID] != textUnknown.uz || byChat[premiumOwner] != textNoPayments {
 		t.Errorf("sent = %+v", sent)
 	}
 }
