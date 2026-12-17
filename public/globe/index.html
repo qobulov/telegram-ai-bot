@@ -22,9 +22,10 @@ function rnd(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15
 var R=rnd(7);
 var LN=Object.keys(LANGS), LI={}; LN.forEach(function(k,i){LI[k]=i;});
 // ---- atlas: one phrase per 1024x96 slot
-var AW=2048,SH=96,COLS=2,ROWS=Math.ceil(LN.length/COLS),AH=ROWS*SH;
+// four columns of 80px rows keep the atlas within 4096px each way, the largest texture many phones' GPUs take
+var AW=4096,SH=80,COLS=4,ROWS=Math.ceil(LN.length/COLS),AH=ROWS*SH;
 var cv=document.createElement('canvas');cv.width=AW;cv.height=AH;var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.textBaseline='middle';var WID=[];
-LN.forEach(function(l,i){var c=i%COLS,r=(i/COLS)|0,p=LANGS[l];cx.font='italic 64px IowanQ,serif';
+LN.forEach(function(l,i){var c=i%COLS,r=(i/COLS)|0,p=LANGS[l];cx.font='italic 54px IowanQ,serif';
   var w=Math.min(1000,cx.measureText(p).width);cx.save();cx.beginPath();cx.rect(c*1024,r*SH,1024,SH);cx.clip();cx.fillText(p,c*1024+8,r*SH+SH/2);cx.restore();WID.push(w+16);});
 var tex=new THREE.CanvasTexture(cv);tex.anisotropy=8;tex.minFilter=THREE.LinearMipmapLinearFilter;
 // ---- country index map
