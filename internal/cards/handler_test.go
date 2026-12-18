@@ -655,3 +655,24 @@ func TestTheAppFuses(t *testing.T) {
 		t.Errorf("taking a fused last copy = %v", out)
 	}
 }
+
+// No event's own character is in the anime page's collections, as the
+// owners asked on 2026-12-18: neither a running event's nor a past one's.
+func TestTheAnimePageLeavesOutEventCharacters(t *testing.T) {
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, Location)
+	store := &fakeStore{catalog: []storage.Card{
+		{ID: storage.ChainedSoldierCards[0], Name: "Kyouka Uzen", Anime: "Chained Soldier", Rarity: 4, Attack: 1, Health: 1},
+		{ID: storage.NarutoCards[0], Name: "Naruto (Six Paths)", Anime: "Naruto", Rarity: 4, Attack: 1, Health: 1},
+	}}
+	h := NewHandler(Options{BotToken: testToken, Store: store, Now: func() time.Time { return now }})
+	code, out := post(t, h, signedInit(7, now), "animes")
+	cards, _ := out["cards"].([]any)
+	if code != 200 || len(cards) == 0 {
+		t.Fatalf("animes = %d %v", code, out)
+	}
+	for _, c := range cards {
+		if id := int64(c.(map[string]any)["id"].(float64)); storage.CardEventOnly(id) {
+			t.Errorf("the anime page shows event card %d", id)
+		}
+	}
+}
