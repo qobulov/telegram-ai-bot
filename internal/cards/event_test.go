@@ -330,4 +330,7 @@ func TestEventAnimesAreClosed(t *testing.T) {
 	if bl, _ := eventNamed("bleach", time.Time{}); math.Round(float64(bl.odds()[Mythic])*bl.Share) != 3 {
 		t.Errorf("Bleach's own Mythics are %v in a thousand, want 3 (0.3%%)", float64(bl.odds()[Mythic])*bl.Share)
 	}
+	if cs, _ := eventNamed("chained-soldier", time.Time{}); math.Round(float64(cs.odds()[Mythic])*cs.Share) != 4 {
+		t.Errorf("Chained Soldier's own Mythics are %v in a thousand, want 4 (0.4%%)", float64(cs.odds()[Mythic])*cs.Share)
+	}
 }

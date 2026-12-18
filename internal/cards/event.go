@@ -109,9 +109,9 @@ type EventGift struct {
 // of girls, with pictures from the anime's official site: from 2026-12-19
 // 20:00 in Tashkent, as Naruto's ends, for a week; its six Mythics, Kyouka
 // Uzen, Himari Azuma, Shushu Suruga, Tenka Izumo, Yachiho Azuma and Ren
-// Yamashiro, which nothing else gives (storage.ChainedSoldierCards), 0.2% a
-// pull between them, and a sure one on the 400th pull in a row without one,
-// set out as Naruto's. Chained Soldier's other cards only its pulls give
+// Yamashiro, which nothing else gives (storage.ChainedSoldierCards), 0.4% a
+// pull between them, as the owners asked the same day, and a sure one on the
+// 400th pull in a row without one, set out as Naruto's. Chained Soldier's other cards only its pulls give
 // (storage.EventAnimes); the old Kyouka, Tenka and Ren were put away for
 // their forms (storage.ArchivedCards), their holders paid in tokens
 // (migration 202).
@@ -138,7 +138,7 @@ var Events = []Event{
 	{Key: "naruto", Anime: "Naruto", Cards: storage.NarutoCards, Mythic: 11, Share: 2.0 / 11, Pity: 400, Price: 1, Batch: 10,
 		Starts: time.Date(2026, 12, 12, 20, 0, 0, 0, Location), Ends: time.Date(2026, 12, 19, 20, 0, 0, 0, Location),
 		Shown: time.Date(2026, 12, 12, 0, 0, 0, 0, Location), Gift: EventGift{Note: "🍥 Naruto eventi sovg'asi", Boxes: 1}},
-	{Key: "chained-soldier", Anime: "Chained Soldier", Cards: storage.ChainedSoldierCards, Mythic: 11, Share: 2.0 / 11, Pity: 400, Price: 1, Batch: 10,
+	{Key: "chained-soldier", Anime: "Chained Soldier", Cards: storage.ChainedSoldierCards, Mythic: 11, Share: 4.0 / 11, Pity: 400, Price: 1, Batch: 10,
 		Starts: time.Date(2026, 12, 19, 20, 0, 0, 0, Location), Ends: time.Date(2026, 12, 26, 20, 0, 0, 0, Location),
 		Shown: time.Date(2026, 12, 18, 0, 0, 0, 0, Location), Gift: EventGift{Note: "⛓️ Chained Soldier eventi sovg'asi", Boxes: 1}},
 }
