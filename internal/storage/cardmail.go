@@ -41,11 +41,12 @@ func (s *Store) SendCardMail(ctx context.Context, m CardMail) (int64, error) {
 	return id, nil
 }
 
-// CardMailbox is the player's last limit letters, newest first.
+// CardMailbox is the player's last limit letters, newest first; a letter
+// dated later than now waits unseen until then (as migration 202's do).
 func (s *Store) CardMailbox(ctx context.Context, userID int64, limit int) ([]CardMail, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT id, user_id, note, box, boxes, tokens, crystals, coalesce(sent_by, 0), created_at, claimed_at
-		FROM card_mail WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2`, userID, limit)
+		FROM card_mail WHERE user_id = $1 AND created_at <= now() ORDER BY created_at DESC, id DESC LIMIT $2`, userID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("storage: read the card mailbox: %w", err)
 	}
@@ -61,11 +62,11 @@ func (s *Store) CardMailbox(ctx context.Context, userID int64, limit int) ([]Car
 }
 
 // CardInbox is what the app's 🎒 button counts: the boxes held and the
-// letters not yet claimed.
+// letters not yet claimed, of those CardMailbox shows.
 func (s *Store) CardInbox(ctx context.Context, userID int64) (boxes, unclaimed int, err error) {
 	err = s.pool.QueryRow(ctx, `
 		SELECT coalesce((SELECT sum(count) FROM card_boxes WHERE user_id = $1), 0)::int,
-		       (SELECT count(*) FROM card_mail WHERE user_id = $1 AND claimed_at IS NULL)::int`, userID).Scan(&boxes, &unclaimed)
+		       (SELECT count(*) FROM card_mail WHERE user_id = $1 AND claimed_at IS NULL AND created_at <= now())::int`, userID).Scan(&boxes, &unclaimed)
 	if err != nil {
 		return 0, 0, fmt.Errorf("storage: count the card inbox: %w", err)
 	}
@@ -100,7 +101,7 @@ func (s *Store) ClaimCardMail(ctx context.Context, userID int64, name string, id
 		}
 		err := tx.QueryRow(ctx, `
 			UPDATE card_mail SET claimed_at = now()
-			WHERE id = $1 AND user_id = $2 AND claimed_at IS NULL
+			WHERE id = $1 AND user_id = $2 AND claimed_at IS NULL AND created_at <= now()
 			RETURNING id, user_id, note, box, boxes, tokens, crystals`, id, userID).
 			Scan(&m.ID, &m.UserID, &m.Note, &m.Box, &m.Boxes, &m.Tokens, &m.Crystals)
 		if errors.Is(err, pgx.ErrNoRows) {

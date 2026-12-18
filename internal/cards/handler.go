@@ -308,6 +308,21 @@ func (h *handler) cardCatalog(ctx context.Context) ([]storage.Card, error) {
 	return catalog, nil
 }
 
+// shownCatalog is the card catalog as the app shows it: without the cards
+// of events not shown yet (unrevealed).
+func (h *handler) shownCatalog(ctx context.Context) ([]storage.Card, error) {
+	catalog, err := h.cardCatalog(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return shownCards(catalog, h.Now()), nil
+}
+
+// shownCards are cards without those unrevealed at now.
+func shownCards(cards []storage.Card, now time.Time) []storage.Card {
+	return slices.DeleteFunc(slices.Clone(cards), func(c storage.Card) bool { return unrevealed(c.ID, now) })
+}
+
 // NewHandler serves the Kartalar Mini App: "state" is the catalog, with
 // the names and pictures of only the cards the player holds, their points
 // and their tokens; "open" opens one card or Batch; "top" is the table.
@@ -604,7 +619,7 @@ func (h *handler) state(ctx context.Context, user miniapp.User) (any, failure) {
 		h.Logger.Error("could not fill the card catalog", "error", err)
 		return nil, errUnavailable
 	}
-	catalog, err := h.cardCatalog(ctx)
+	catalog, err := h.shownCatalog(ctx)
 	if err != nil {
 		h.Logger.Error("could not read the card catalog", "error", err)
 		return nil, errUnavailable
@@ -825,7 +840,7 @@ func (h *handler) animes(ctx context.Context, user miniapp.User) (any, failure) 
 		h.Logger.Error("could not fill the card catalog", "error", err)
 		return nil, errUnavailable
 	}
-	catalog, err := h.cardCatalog(ctx)
+	catalog, err := h.shownCatalog(ctx)
 	if err != nil {
 		h.Logger.Error("could not read the card catalog", "error", err)
 		return nil, errUnavailable
@@ -860,6 +875,7 @@ func (h *handler) catalogSearch(ctx context.Context, query string) (any, failure
 		h.Logger.Error("could not search the card catalog", "error", err)
 		return nil, errUnavailable
 	}
+	found = shownCards(found, h.Now())
 	views := make([]cardView, len(found))
 	for i, c := range found {
 		views[i] = h.held(c, 0)
@@ -878,6 +894,7 @@ func (h *handler) catalogPage(ctx context.Context, page storage.CatalogPage) (an
 		h.Logger.Error("could not read a catalog page", "error", err)
 		return nil, errUnavailable
 	}
+	found = shownCards(found, h.Now())
 	views := make([]cardView, len(found))
 	for i, c := range found {
 		views[i] = h.held(c, 0)

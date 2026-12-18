@@ -154,7 +154,7 @@ func (h *handler) bossOf(ctx context.Context, userID int64) (boss, error) {
 	if err := h.catalog.Ensure(ctx); err != nil {
 		return boss{}, fmt.Errorf("fill the card catalog: %w", err)
 	}
-	catalog, err := h.cardCatalog(ctx)
+	catalog, err := h.shownCatalog(ctx)
 	if err != nil {
 		return boss{}, fmt.Errorf("read the card catalog: %w", err)
 	}

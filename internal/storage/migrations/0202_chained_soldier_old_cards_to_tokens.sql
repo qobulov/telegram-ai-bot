@@ -7,16 +7,19 @@
 -- for Naruto's (migration 191): 50 for a Legendary, 25 Epic, 10 Rare, 5
 -- Common. The holders lose the card's points and the card from their count,
 -- arena and mode teams with any are dropped and open trades for any are
--- called off.
+-- called off. The letters are dated 2026-12-18 18:00 in Tashkent, when the
+-- event starts, and the bag shows none before (CardMailbox), as the owners
+-- asked that the event stay unseen until then.
 CREATE TEMP TABLE cs_old AS
 SELECT id FROM card_catalog
 WHERE lower(anime) LIKE 'chained soldier%' AND id NOT IN (9162524, 170335, 170330, 9162432, 170337, 9192783);
 
-INSERT INTO card_mail (user_id, note, tokens)
+INSERT INTO card_mail (user_id, note, tokens, created_at)
 SELECT o.user_id,
        '⛓️ Chained Soldier kartalari endi faqat Chained Soldier eventida tushadi. Sizdagi kartalar uchun tokenlar (Legendary 50, Epic 25, Rare 10, Common 5): '
            || string_agg(c.name, ', ' ORDER BY c.rarity DESC, c.name),
-       sum(CASE c.rarity WHEN 4 THEN 75 WHEN 3 THEN 50 WHEN 2 THEN 25 WHEN 1 THEN 10 ELSE 5 END)
+       sum(CASE c.rarity WHEN 4 THEN 75 WHEN 3 THEN 50 WHEN 2 THEN 25 WHEN 1 THEN 10 ELSE 5 END),
+       timestamptz '2026-12-18 18:00:00+05'
 FROM card_owned o JOIN card_catalog c ON c.id = o.card_id
 WHERE o.card_id IN (SELECT id FROM cs_old) AND o.count > 0
 GROUP BY o.user_id;

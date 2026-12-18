@@ -334,3 +334,25 @@ func TestEventAnimesAreClosed(t *testing.T) {
 		t.Errorf("Chained Soldier's own Mythics are %v in a thousand, want 4 (0.4%%)", float64(cs.odds()[Mythic])*cs.Share)
 	}
 }
+
+// The Chained Soldier event's cards are shown nowhere before the event, as
+// the owners asked on 2026-12-18, and everywhere from its start; other cards
+// always.
+func TestEventCardsUnrevealedUntilShown(t *testing.T) {
+	before := time.Date(2026, 12, 18, 17, 59, 0, 0, Location)
+	at := time.Date(2026, 12, 18, 18, 0, 0, 0, Location)
+	cs := storage.ChainedSoldierCards[0]
+	if !unrevealed(cs, before) || unrevealed(cs, at) {
+		t.Errorf("Kyouka unrevealed at 17:59 = %v, at 18:00 = %v; want true, false", unrevealed(cs, before), unrevealed(cs, at))
+	}
+	if unrevealed(storage.NarutoCards[0], before) {
+		t.Error("a Naruto card is hidden before Chained Soldier's start")
+	}
+	cards := []storage.Card{{ID: cs}, {ID: storage.NarutoCards[0]}}
+	if got := shownCards(cards, before); len(got) != 1 || got[0].ID != storage.NarutoCards[0] || len(cards) != 2 {
+		t.Errorf("shownCards before = %v (input %v); want only the Naruto card, input untouched", got, cards)
+	}
+	if e, ok := eventNamed("chained-soldier", time.Time{}); !ok || !e.shownFrom().Equal(e.Starts) {
+		t.Error("the shop shows the Chained Soldier event before it starts")
+	}
+}

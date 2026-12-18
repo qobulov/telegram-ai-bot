@@ -95,3 +95,32 @@ func TestGiveEventGiftOnce(t *testing.T) {
 		t.Fatalf("unclaimed letters = %d", unclaimed)
 	}
 }
+
+// A letter dated later than now is not in the bag nor claimed until then, as
+// migration 202 dates the Chained Soldier letters at the event's start.
+func TestFutureLetterWaits(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	seedArena(t, store)
+	var id int64
+	if err := store.pool.QueryRow(ctx, `
+		INSERT INTO card_mail (user_id, note, tokens, created_at) VALUES (1, 'later', 5, now() + interval '1 hour')
+		RETURNING id`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	if mail, err := store.CardMailbox(ctx, 1, 10); err != nil || len(mail) != 0 {
+		t.Fatalf("mailbox = %v, %v; want the later letter unseen", mail, err)
+	}
+	if _, unclaimed, err := store.CardInbox(ctx, 1); err != nil || unclaimed != 0 {
+		t.Fatalf("inbox counts %d unclaimed, %v; want 0", unclaimed, err)
+	}
+	if _, _, claimed, err := store.ClaimCardMail(ctx, 1, "Ali", id); err != nil || claimed {
+		t.Fatalf("claimed = %v, %v; want the later letter unclaimable", claimed, err)
+	}
+	if _, err := store.pool.Exec(ctx, `UPDATE card_mail SET created_at = now() - interval '1 minute' WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if mail, err := store.CardMailbox(ctx, 1, 10); err != nil || len(mail) != 1 {
+		t.Fatalf("mailbox = %v, %v; want the letter once its time came", mail, err)
+	}
+}
