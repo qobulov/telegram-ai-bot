@@ -86,15 +86,16 @@ var kits = map[int64]arena.Kit{
 	// strike (Dodge); Shushu's Body Revolution makes her a giant who draws
 	// every blow (provoke, shield) on a body hard to hurt (Armor); Tenka's
 	// Ame-no-Mitori folds space on two, holding them (stun), and she is
-	// never where the blow falls (Dodge); Yachiho's Prime Time stops time
-	// for the whole side (stun), her blows the surer (Crit); Ren, the Chief
+	// never where the blow falls (Dodge); Kuusetsu, one of the Eight Thunder
+	// Gods over the Shuuki, strikes the whole side with lightning that
+	// stuns (stun), her blows the surer (Crit); Ren, the Chief
 	// Commander, strikes all with her eight powers past any guard (pierce),
 	// her command lifting her side (Aura).
 	9162524: kit(ult("Eternal Chains: Slave", 2.4, arena.TargetNormal).pierce(), arena.Crit, 0.2),                       // Kyouka Uzen
 	170335:  kit(ult("Whirlwind", 1.3, arena.TargetTwo), arena.Dodge, 0.2),                                              // Himari Azuma
 	170330:  kit(ult("Body Revolution", 0.6, arena.TargetAll).provoke().shield(arena.WhoSelf, 0.3), arena.Armor, 0.15),  // Shushu Suruga
 	9162432: kit(ult("Ame-no-Mitori", 0.8, arena.TargetTwo).stun(1), arena.Dodge, 0.18),                                 // Tenka Izumo
-	170337:  kit(ult("Prime Time", 0.4, arena.TargetAll).stun(1), arena.Crit, 0.15),                                     // Yachiho Azuma
+	266759:  kit(ult("Thunder God's Wrath", 0.4, arena.TargetAll).stun(1), arena.Crit, 0.15),                            // Kuusetsu
 	9192783: kit(ult("All-Encompassing Lord of the Cosmos", 0.8, arena.TargetAll).pierce(), arena.Aura, 0.08),           // Ren Yamashiro
 	298761:  kit(ult("Firefly Light", 0, arena.TargetNormal).heal(arena.WhoAll, 0.25), arena.Regen, 0.04),               // Satoko Kirigaya
 	176754:  kit(ult("Zoltraak", 0.8, arena.TargetAll), arena.Executioner, 0.3),                                         // Frieren

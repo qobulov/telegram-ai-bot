@@ -12,7 +12,7 @@
 -- asked that the event stay unseen until then.
 CREATE TEMP TABLE cs_old AS
 SELECT id FROM card_catalog
-WHERE lower(anime) LIKE 'chained soldier%' AND id NOT IN (9162524, 170335, 170330, 9162432, 170337, 9192783);
+WHERE lower(anime) LIKE 'chained soldier%' AND id NOT IN (9162524, 170335, 170330, 9162432, 266759, 9192783);
 
 INSERT INTO card_mail (user_id, note, tokens, created_at)
 SELECT o.user_id,

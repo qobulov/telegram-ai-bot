@@ -56,7 +56,7 @@ var mythicTiers = map[int64]tier{
 	146259: tierS, 9000913: tierS, 9002093: tierS, 9000914: tierS, // Grand Zeno, Vegeta Destroyer, Beast Gohan, Orange Piccolo
 	68537: tierS, 9000005: tierS, 9001086: tierS, 9005726: tierS, // Yhwach, Vasto Lorde Ichigo, Aizen (Hogyoku), Yamamoto (Bankai)
 	9000017: tierS, 9000013: tierS, 9053901: tierS, 9000014: tierS, 9003149: tierS, 126069: tierS, // Naruto's event six
-	9162524: tierS, 170335: tierS, 170330: tierS, 9162432: tierS, 170337: tierS, 9192783: tierS, // Chained Soldier's event six
+	9162524: tierS, 170335: tierS, 170330: tierS, 9162432: tierS, 266759: tierS, 9192783: tierS, // Chained Soldier's event six
 	417: tierB, 80: tierB, 1: tierB, 90169: tierB, 126824: tierB, 34470: tierB, 88572: tierB, // Lelouch, Light, Spike, Violet, Maomao, Kurisu, Emilia
 	127222: tierB, 298761: tierB, 127518: tierB, 124381: tierB, 123283: tierB, // Mai, Satoko, Nezuko, Zero Two, Noelle
 }
@@ -128,7 +128,7 @@ var mythicBoost = map[int64]float64{
 	170335:  1.285, // Himari Azuma
 	170330:  1.162, // Shushu Suruga
 	9162432: 1.177, // Tenka Izumo
-	170337:  1.075, // Yachiho Azuma
+	266759:  1.075, // Kuusetsu
 	9192783: 1.073, // Ren Yamashiro
 	34470:   1.416, // Kurisu Makise
 	80:      1.245, // Light Yagami
@@ -208,7 +208,7 @@ func mythicSpreadOf(id int64, t tier, r role) float64 {
 var unspread = map[int64]bool{146259: true, 9000913: true, 9002093: true, 9000914: true,
 	68537: true, 9000005: true, 9001086: true, 9005726: true,
 	9000017: true, 9000013: true, 9053901: true, 9000014: true, 9003149: true, 126069: true,
-	9162524: true, 170335: true, 170330: true, 9162432: true, 170337: true, 9192783: true}
+	9162524: true, 170335: true, 170330: true, 9162432: true, 266759: true, 9192783: true}
 
 // mythicStats are a tiered Mythic's attack and health at ★1, its power
 // shaped by its hand-picked class; ok is false for any other card.

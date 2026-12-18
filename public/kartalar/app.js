@@ -352,7 +352,7 @@
     130050, 129131, 141918, 149220, 129132, 141694, 123285, 123284, 124435, 124522, 124440, 123283, 913, 4945,
     146259, 9000913, 9002093, 9000914, 68537, 9000005, 9001086, 9005726,
     9000017, 9000013, 9053901, 9000014, 9003149, 126069,
-    9162524, 170335, 170330, 9162432, 170337, 9192783]);
+    9162524, 170335, 170330, 9162432, 266759, 9192783]);
 
   // underImage is the picture a Mythic's cut-out lies on: its plate when it
   // has one for that picture, else the picture itself.
@@ -432,7 +432,7 @@
     170335: { fx: "whirl", glow: ["#c8fff4", "#00a58a"] }, // Himari Azuma: Whirlwind's teal
     170330: { fx: "titan", glow: ["#fff6b8", "#f5c400"] }, // Shushu Suruga: Body Revolution's gold
     9162432: { fx: "mitori", glow: ["#e6f3ff", "#3d8bff"] }, // Tenka Izumo: Ame-no-Mitori's blue
-    170337: { fx: "golden", glow: ["#ffe2c4", "#ff6a00"] }, // Yachiho Azuma: Prime Time's golden hour
+    266759: { fx: "thunder", glow: ["#e6fbff", "#00c2ff"] }, // Kuusetsu: a Thunder God's lightning
     9192783: { fx: "cosmos", glow: ["#efd9ff", "#7a2cff"] }, // Ren Yamashiro: the cosmos' violet
   };
 
@@ -442,7 +442,7 @@
   // Naruto's chakra too.
   const KI = new Set(["ultra", "ssj", "legend", "omni", "ego", "ssj2", "beast", "reishi", "hollow", "hogyoku", "zanka",
     "sage", "chidori", "rikudo", "crow", "gudo", "ashbone",
-    "chains", "whirl", "titan", "mitori", "golden", "cosmos"]);
+    "chains", "whirl", "titan", "mitori", "thunder", "cosmos"]);
 
   // FX_PARTS is how many pieces each effect draws behind the character and
   // in front of it, in the grid and in the large view.
@@ -480,7 +480,7 @@
     whirl: { behind: [7, 9], ahead: [4, 6] },
     titan: { behind: [7, 9], ahead: [5, 6] },
     mitori: { behind: [7, 9], ahead: [4, 6] },
-    golden: { behind: [7, 9], ahead: [5, 6] },
+    thunder: { behind: [7, 9], ahead: [5, 6] },
     cosmos: { behind: [7, 9], ahead: [5, 6] },
   };
 

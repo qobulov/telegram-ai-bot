@@ -53,7 +53,7 @@ var roles = map[int64]role{
 	170335:  {arena.ClassDealer, arena.Strike},  // Himari Azuma: Whirlwind, the powers she copies
 	170330:  {arena.ClassTank, arena.Provoke},   // Shushu Suruga: Body Revolution, a giant drawing every blow
 	9162432: {arena.ClassSupport, arena.Stun},   // Tenka Izumo: Ame-no-Mitori, space folded on her foes
-	170337:  {arena.ClassSupport, arena.Stun},   // Yachiho Azuma: Prime Time, time stopped
+	266759:  {arena.ClassSupport, arena.Stun},   // Kuusetsu: a Thunder God, her lightning stunning all
 	9192783: {arena.ClassDealer, arena.Strike},  // Ren Yamashiro: the Chief Commander's eight powers
 	298761:  {arena.ClassHealer, arena.Heal},    // Satoko Kirigaya
 	176754:  {arena.ClassDealer, arena.Strike},  // Frieren

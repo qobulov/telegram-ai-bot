@@ -109,8 +109,8 @@ type EventGift struct {
 // of girls, with pictures from the anime's official site: from 2026-12-18
 // 18:00 in Tashkent, as they asked the same day, beside Naruto's last day,
 // for a week; its six Mythics, Kyouka
-// Uzen, Himari Azuma, Shushu Suruga, Tenka Izumo, Yachiho Azuma and Ren
-// Yamashiro, which nothing else gives (storage.ChainedSoldierCards), 0.4% a
+// Uzen, Himari Azuma, Shushu Suruga, Tenka Izumo, Kuusetsu (in Yachiho
+// Azuma's place, as the owners asked the same day) and Ren Yamashiro, which nothing else gives (storage.ChainedSoldierCards), 0.4% a
 // pull between them, as the owners asked the same day, and a sure one on the
 // 400th pull in a row without one, set out as Naruto's. Chained Soldier's other cards only its pulls give
 // (storage.EventAnimes); the old Kyouka, Tenka and Ren were put away for

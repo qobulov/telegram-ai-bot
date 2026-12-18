@@ -102,9 +102,9 @@ var NarutoCards = []int64{9000017, 9000013, 9053901, 9000014, 9003149, 126069}
 // ChainedSoldierCards are the Chained Soldier event's Mythics, as the owners
 // asked on 2026-12-18: Kyouka Uzen, Tenka Izumo and Ren Yamashiro as forms
 // with their own cards (9 000 000 and the character's ID), and Himari
-// Azuma, Shushu Suruga and Yachiho Azuma (AniList's IDs, not in the catalog
+// Azuma, Shushu Suruga and Kuusetsu (AniList's IDs, not in the catalog
 // before). Only the event gives them.
-var ChainedSoldierCards = []int64{9162524, 170335, 170330, 9162432, 170337, 9192783}
+var ChainedSoldierCards = []int64{9162524, 170335, 170330, 9162432, 266759, 9192783}
 
 // BleachClosed are Bleach's other cards, which the owners closed to draws
 // on 2026-12-07 as its event began, taking them from all who held them for
