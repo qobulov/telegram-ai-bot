@@ -847,9 +847,7 @@ func (h *handler) animes(ctx context.Context, user miniapp.User) (any, failure) 
 	}
 	views := make([]cardView, 0, len(catalog))
 	for _, c := range catalog {
-		// An event's own characters (storage.CardEventOnly) are not in any
-		// anime's collection, as the owners asked on 2026-12-18.
-		if storage.CardArchived(c.ID) || storage.CardEventOnly(c.ID) {
+		if storage.CardArchived(c.ID) {
 			continue
 		}
 		v := h.held(c, 0)
