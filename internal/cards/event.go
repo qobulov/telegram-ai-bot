@@ -141,7 +141,7 @@ var Events = []Event{
 		Shown: time.Date(2026, 12, 12, 0, 0, 0, 0, Location), Gift: EventGift{Note: "🍥 Naruto eventi sovg'asi", Boxes: 1}},
 	{Key: "chained-soldier", Anime: "Chained Soldier", Cards: storage.ChainedSoldierCards, Mythic: 11, Share: 4.0 / 11, Pity: 400, Price: 1, Batch: 10,
 		Starts: time.Date(2026, 12, 18, 18, 0, 0, 0, Location), Ends: time.Date(2026, 12, 25, 18, 0, 0, 0, Location),
-		Shown: time.Date(2026, 12, 18, 18, 0, 0, 0, Location), Gift: EventGift{Note: "⛓️ Chained Soldier eventi sovg'asi", Boxes: 1}},
+		Shown: time.Date(2026, 12, 18, 0, 0, 0, 0, Location), Gift: EventGift{Note: "⛓️ Chained Soldier eventi sovg'asi", Boxes: 1}},
 }
 
 // sure are the cards the event's pity counts and gives.
@@ -168,8 +168,8 @@ func (e Event) others() []string {
 // unrevealed is whether the card is one of an event's cards before the
 // shop shows that event: the app shows it nowhere until then (not in the
 // collection, the animes, the catalog, the boss or the tower), as the owners
-// asked on 2026-12-18 for the Chained Soldier event, whose cards are in the
-// catalog from its release but kept a surprise until it starts.
+// asked on 2026-12-18 for the Chained Soldier event (shown, with the time
+// to its start, from that day, as they then asked).
 func unrevealed(id int64, now time.Time) bool {
 	for _, e := range Events {
 		if now.Before(e.shownFrom()) && slices.Contains(e.Cards, id) {
