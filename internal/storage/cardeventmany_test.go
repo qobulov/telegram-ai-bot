@@ -216,15 +216,24 @@ func TestAnEventsAnimeIsClosedToOrdinaryDraws(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer tx.Rollback(ctx)
-	seen := map[int64]bool{}
-	for range 3000 {
+	// A pull is any of the catalog's Commons alike, some 900 of them, so the
+	// pulls are as many as to miss Bulma once in e^40 runs, not in 30 as
+	// 3000 did.
+	catalog, err := cachedCatalog(ctx, tx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := false
+	for range 40 * len(catalog) {
 		c, err := randomEventCard(ctx, tx, 0, CardEvent{Anime: "Dragon Ball", Others: []string{"Bleach"}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		seen[c.ID] = true
+		if seen = c.ID == 701; seen {
+			break
+		}
 	}
-	if !seen[701] {
+	if !seen {
 		t.Error("the Dragon Ball event's pulls never gave Bulma")
 	}
 	for range 3000 {
