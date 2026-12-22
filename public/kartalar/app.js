@@ -437,7 +437,8 @@
     9162432: { fx: "mitori", glow: ["#e6f3ff", "#3d8bff"] }, // Tenka Izumo: Ame-no-Mitori's blue
     266759: { fx: "thunder", glow: ["#e6fbff", "#00c2ff"] }, // Kuusetsu: a Thunder God's lightning
     9192783: { fx: "cosmos", glow: ["#efd9ff", "#7a2cff"] }, // Ren Yamashiro: the cosmos' violet
-    // High School DxD's six wear the effects of others in their own colours.
+    // High School DxD's six: their scenes and powers are painted into the
+    // pictures, as cards no longer move; fx gives the glow round each.
     9050389: { fx: "rikudo", glow: ["#ffd0d0", "#e3001b"] }, // Rias: the Power of Destruction's crimson, its orbs rising
     9051347: { fx: "thunder", glow: ["#fff3b0", "#a35bff"] }, // Akeno: Holy Lightning, gold in violet
     9051341: { fx: "cosmos", glow: ["#eafcff", "#5cc8ff"] }, // Rossweisse: a Valkyrie's icy stars
