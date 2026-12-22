@@ -161,17 +161,25 @@ func (h *handler) bossOf(ctx context.Context, userID int64) (boss, error) {
 	now := h.Now()
 	b := boss{rules: storage.BossRules{Week: arenaWeekStart(now), Day: DayStart(now), Now: now,
 		Tickets: BossTickets, TicketEvery: BossTicketEvery, Unlimited: h.unlimited(userID)}}
-	if b.total, err = h.Store.BossWeek(ctx, b.rules.Week); err != nil {
-		return boss{}, err
-	}
-	if b.player, err = h.Store.BossPlayerOf(ctx, userID, b.rules); err != nil {
-		return boss{}, err
-	}
 	if card, ok := bossCard(catalog, b.rules.Week); ok {
 		b.fighter, b.view = bossFighter(card)
 		b.hasBoss = true
 	}
-	if b.mine, b.hasTeam, b.ownTeam, err = h.modeSaved(ctx, userID, teamBoss, ""); err != nil {
+	err = h.sideBySide("card boss", []step{
+		{"week", func() (err error) {
+			b.total, err = h.Store.BossWeek(ctx, b.rules.Week)
+			return err
+		}},
+		{"player", func() (err error) {
+			b.player, err = h.Store.BossPlayerOf(ctx, userID, b.rules)
+			return err
+		}},
+		{"team", func() (err error) {
+			b.mine, b.hasTeam, b.ownTeam, err = h.modeSaved(ctx, userID, teamBoss, "")
+			return err
+		}},
+	})
+	if err != nil {
 		return boss{}, err
 	}
 	return b, nil

@@ -667,7 +667,7 @@ func (h *handler) state(ctx context.Context, user miniapp.User) (any, failure) {
 	// The reads wait for nothing of each other's, so they go side by side:
 	// one after another the opening took 2.5 s, as the owners saw it go
 	// slowly. Each step's time is logged.
-	err = h.sideBySide(user.ID, []step{
+	err = h.sideBySide("card state", []step{
 		{"cards", func() (err error) {
 			owned, err = h.ownedCards(ctx, user.ID, -1)
 			return err
@@ -732,15 +732,15 @@ func (h *handler) state(ctx context.Context, user miniapp.User) (any, failure) {
 	}, failure{}
 }
 
-// step is a named part of the state's reading.
+// step is a named part of a request's reading.
 type step struct {
 	name string
 	run  func() error
 }
 
-// sideBySide runs the steps at once and logs how long each took; its error
-// is the first to fail, named.
-func (h *handler) sideBySide(userID int64, steps []step) error {
+// sideBySide runs the steps at once and logs, as what, how long each took;
+// its error is the first to fail, named.
+func (h *handler) sideBySide(what string, steps []step) error {
 	var group errgroup.Group
 	took := make([]int64, len(steps))
 	for i, s := range steps {
@@ -759,7 +759,7 @@ func (h *handler) sideBySide(userID int64, steps []step) error {
 	for i, s := range steps {
 		times = append(times, s.name+"_ms", took[i])
 	}
-	h.Logger.Info("card state", times...)
+	h.Logger.Info(what, times...)
 	return err
 }
 

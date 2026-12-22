@@ -11,6 +11,8 @@ import (
 	"slices"
 	"time"
 
+	"golang.org/x/sync/errgroup"
+
 	"telegram-ai-bot/internal/arena"
 	"telegram-ai-bot/internal/miniapp"
 	"telegram-ai-bot/internal/storage"
@@ -310,57 +312,80 @@ func (h *handler) foeTeam(ctx context.Context, userID int64) []fighterView {
 // arenaView is the arena for the player; shown is the opponents they see
 // now, whom a refresh leaves out while there are others to offer.
 func (h *handler) arenaView(ctx context.Context, user miniapp.User, shown []int64) (any, failure) {
-	player, err := h.Store.ArenaPlayerOf(ctx, user.ID, arenaRules(h.Now()))
-	if err != nil {
-		h.Logger.Error("could not read an arena player", "user_id", user.ID, "error", err)
-		return nil, errUnavailable
-	}
-	team, ok, err := h.savedFighters(ctx, user.ID)
-	if err != nil {
-		h.Logger.Error("could not read an arena team", "user_id", user.ID, "error", err)
-		return nil, errUnavailable
-	}
-	top, err := h.Store.ArenaTop(ctx, arenaTopSize)
-	if err != nil {
-		h.Logger.Error("could not read the arena table", "error", err)
-		return nil, errUnavailable
-	}
-	pool, err := h.arenaPool(ctx, user.ID, top)
-	if err != nil {
-		h.Logger.Error("could not read arena opponents", "user_id", user.ID, "error", err)
-		return nil, errUnavailable
-	}
-	opponents := pickOpponents(pool, shown, ArenaOpponentsShown, mrand.Shuffle)
-	if leader, ok, err := h.arenaLeader(ctx, user.ID, top); err != nil {
-		h.Logger.Error("could not read the arena leader", "error", err)
-		return nil, errUnavailable
-	} else if ok {
-		opponents = withLeader(opponents, leader, ArenaOpponentsShown)
-	}
-	tablePlace, tableSize, err := h.Store.ArenaPlace(ctx, user.ID)
-	if err != nil {
-		h.Logger.Error("could not read an arena place", "user_id", user.ID, "error", err)
-		return nil, errUnavailable
-	}
 	weekStart := arenaPrizeWeekStart(h.Now())
 	weekPrizes := arenaWeekPrizes(weekStart)
-	place, err := h.Store.ArenaWeekPlace(ctx, user.ID, weekStart)
+	var (
+		player                storage.ArenaPlayer
+		team                  fighters
+		ok                    bool
+		top, opponents        []storage.ArenaPlayer
+		tablePlace, tableSize int
+		place                 int
+		battles               []storage.ArenaBattle
+	)
+	// Read side by side: one after another the arena took 2.5 s to show.
+	err := h.sideBySide("card arena", []step{
+		{"player", func() (err error) {
+			player, err = h.Store.ArenaPlayerOf(ctx, user.ID, arenaRules(h.Now()))
+			return err
+		}},
+		{"team", func() (err error) {
+			team, ok, err = h.savedFighters(ctx, user.ID)
+			return err
+		}},
+		// The opponents are picked against the table's leaders.
+		{"opponents", func() (err error) {
+			if top, err = h.Store.ArenaTop(ctx, arenaTopSize); err != nil {
+				return err
+			}
+			pool, err := h.arenaPool(ctx, user.ID, top)
+			if err != nil {
+				return err
+			}
+			opponents = pickOpponents(pool, shown, ArenaOpponentsShown, mrand.Shuffle)
+			leader, ready, err := h.arenaLeader(ctx, user.ID, top)
+			if err != nil {
+				return err
+			}
+			if ready {
+				opponents = withLeader(opponents, leader, ArenaOpponentsShown)
+			}
+			return nil
+		}},
+		{"place", func() (err error) {
+			tablePlace, tableSize, err = h.Store.ArenaPlace(ctx, user.ID)
+			return err
+		}},
+		{"week", func() (err error) {
+			place, err = h.Store.ArenaWeekPlace(ctx, user.ID, weekStart)
+			return err
+		}},
+		{"battles", func() (err error) {
+			battles, err = h.Store.ArenaBattles(ctx, user.ID, ArenaHistory)
+			return err
+		}},
+	})
 	if err != nil {
-		h.Logger.Error("could not read an arena week place", "user_id", user.ID, "error", err)
+		h.Logger.Error("could not read the arena", "user_id", user.ID, "error", err)
 		return nil, errUnavailable
 	}
-	battles, err := h.Store.ArenaBattles(ctx, user.ID, ArenaHistory)
-	if err != nil {
-		h.Logger.Error("could not read arena battles", "user_id", user.ID, "error", err)
-		return nil, errUnavailable
+	// Each opponent's team is read beside the others'.
+	teams := make([][]fighterView, len(opponents))
+	var reading errgroup.Group
+	for i, p := range opponents {
+		reading.Go(func() error {
+			teams[i] = h.foeTeam(ctx, p.UserID)
+			return nil
+		})
 	}
+	_ = reading.Wait()
 	history := make([]map[string]any, len(battles))
 	for i, b := range battles {
 		history[i] = map[string]any{"at": b.At.UnixMilli(), "attacked": b.Attacked, "opponent": b.Opponent, "opponent_id": b.OpponentID, "won": b.Won, "rating_change": b.RatingChange}
 	}
 	others := make([]map[string]any, len(opponents))
 	for i, p := range opponents {
-		others[i] = map[string]any{"id": p.UserID, "name": p.Name, "rating": p.Rating, "power": p.Power, "team": h.foeTeam(ctx, p.UserID)}
+		others[i] = map[string]any{"id": p.UserID, "name": p.Name, "rating": p.Rating, "power": p.Power, "team": teams[i]}
 	}
 	rows := make([]map[string]any, len(top))
 	for i, p := range top {
@@ -451,20 +476,28 @@ func (h *handler) arenaAttack(ctx context.Context, user miniapp.User, opponent i
 	case opponent == user.ID:
 		return map[string]any{"refused": "self"}, failure{}
 	}
-	mine, ok, err := h.savedFighters(ctx, user.ID)
+	var (
+		mine, theirs  fighters
+		ok, theirsSet bool
+	)
+	err := h.sideBySide("card attack", []step{
+		{"mine", func() (err error) {
+			mine, ok, err = h.savedFighters(ctx, user.ID)
+			return err
+		}},
+		{"theirs", func() (err error) {
+			theirs, theirsSet, err = h.savedFighters(ctx, opponent)
+			return err
+		}},
+	})
 	if err != nil {
-		h.Logger.Error("could not read an arena team", "user_id", user.ID, "error", err)
+		h.Logger.Error("could not read the arena teams", "user_id", user.ID, "opponent", opponent, "error", err)
 		return nil, errUnavailable
 	}
 	if !ok {
 		return map[string]any{"refused": "no_team"}, failure{}
 	}
-	theirs, ok, err := h.savedFighters(ctx, opponent)
-	if err != nil {
-		h.Logger.Error("could not read an arena team", "user_id", opponent, "error", err)
-		return nil, errUnavailable
-	}
-	if !ok {
+	if !theirsSet {
 		return map[string]any{"refused": "opponent_gone"}, failure{}
 	}
 	seed, err := arenaSeed()

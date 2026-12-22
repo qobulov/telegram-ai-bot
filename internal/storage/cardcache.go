@@ -33,11 +33,15 @@ type queryer interface {
 
 // cachedCatalog is every card, read through q when the copy kept is older
 // than catalogKeep. The cards are the caller's to read, never to change.
+//
+// The lock is not held while reading: the read may wait for a connection,
+// and every connection may be held by a draw waiting for the lock.
 func cachedCatalog(ctx context.Context, q queryer) ([]Card, error) {
 	catalogCache.Lock()
-	defer catalogCache.Unlock()
-	if catalogCache.cards != nil && time.Since(catalogCache.at) < catalogKeep {
-		return catalogCache.cards, nil
+	kept, at := catalogCache.cards, catalogCache.at
+	catalogCache.Unlock()
+	if kept != nil && time.Since(at) < catalogKeep {
+		return kept, nil
 	}
 	rows, err := q.Query(ctx, `SELECT id, name, anime, image_url, favourites, rarity, attack, health, value, collection FROM card_catalog`)
 	if err != nil {
@@ -47,7 +51,9 @@ func cachedCatalog(ctx context.Context, q queryer) ([]Card, error) {
 	if err != nil {
 		return nil, fmt.Errorf("storage: read the card catalog: %w", err)
 	}
+	catalogCache.Lock()
 	catalogCache.cards, catalogCache.at = cards, time.Now()
+	catalogCache.Unlock()
 	return cards, nil
 }
 
