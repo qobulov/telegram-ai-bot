@@ -1,7 +1,7 @@
 -- High School DxD's cards are taken from all who hold them, as every event's
 -- anime (the owners asked for the event on 2026-12-22): only that event gives
 -- them from now on (storage.EventAnimes), and the old Rias, Akeno,
--- Rossweisse, Xenovia, Asia and Irina are put away for their event cards
+-- Rossweisse, Xenovia and Irina are put away for their event cards
 -- (storage.ArchivedCards). Each holder gets a letter in the bag with tokens
 -- for each such card held, once a card however many copies, by its tier as
 -- for Chained Soldier's (migration 202): 50 for a Legendary, 25 Epic, 10
@@ -11,7 +11,7 @@
 -- begins.
 CREATE TEMP TABLE dxd_old AS
 SELECT id FROM card_catalog
-WHERE lower(anime) LIKE 'high school dxd%' AND id NOT IN (9050389, 9051347, 9051341, 9051337, 9051335, 9051339);
+WHERE lower(anime) LIKE 'high school dxd%' AND id NOT IN (9050389, 9051347, 9051341, 9051337, 183509, 9051339);
 
 INSERT INTO card_mail (user_id, note, tokens)
 SELECT o.user_id,

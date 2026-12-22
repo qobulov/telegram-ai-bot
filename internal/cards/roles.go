@@ -59,7 +59,7 @@ var roles = map[int64]role{
 	9051347: {arena.ClassSupport, arena.Stun},   // Akeno Himejima: Holy Lightning
 	9051341: {arena.ClassSupport, arena.Shield}, // Rossweisse: a Valkyrie's barrier magic
 	9051337: {arena.ClassDealer, arena.Strike},  // Xenovia Quarta: Durandal, the sword that cuts anything
-	9051335: {arena.ClassHealer, arena.Heal},    // Asia Argento: Twilight Healing
+	183509:  {arena.ClassSupport, arena.Stun},   // Serafall Leviathan: Celsius Cross Trigger, ice that freezes
 	9051339: {arena.ClassDealer, arena.Strike},  // Irina Shidou: the Holy Sword Excalibur Mimic
 	298761:  {arena.ClassHealer, arena.Heal},    // Satoko Kirigaya
 	176754:  {arena.ClassDealer, arena.Strike},  // Frieren

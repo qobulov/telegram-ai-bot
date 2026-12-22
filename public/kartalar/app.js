@@ -339,7 +339,7 @@
   // LARGE_ART is a picture the owners chose for a card's large view alone,
   // the small tile keeping its own; its cut-out is art/cut/<id>L.webp.
   // High School DxD's are the same pictures at 900x1350, for sharp screens.
-  const LARGE_ART = Object.fromEntries([9050389, 9051347, 9051341, 9051337, 9051335, 9051339].map((id) => [id, `/kartalar/art/${id}L.jpg`]));
+  const LARGE_ART = Object.fromEntries([9050389, 9051347, 9051341, 9051337, 183509, 9051339].map((id) => [id, `/kartalar/art/${id}L.jpg`]));
 
   // largeImage is the picture of a card's large view.
   function largeImage(card) {
@@ -354,7 +354,7 @@
     146259, 9000913, 9002093, 9000914, 68537, 9000005, 9001086, 9005726,
     9000017, 9000013, 9053901, 9000014, 9003149, 126069,
     9162524, 170335, 170330, 9162432, 266759, 9192783,
-    9050389, 9051347, 9051341, 9051337, 9051335, 9051339]);
+    9050389, 9051347, 9051341, 9051337, 183509, 9051339]);
 
   // underImage is the picture a Mythic's cut-out lies on: its plate when it
   // has one for that picture, else the picture itself.
@@ -443,7 +443,7 @@
     9051347: { fx: "thunder", glow: ["#fff3b0", "#a35bff"] }, // Akeno: Holy Lightning, gold in violet
     9051341: { fx: "cosmos", glow: ["#eafcff", "#5cc8ff"] }, // Rossweisse: a Valkyrie's icy stars
     9051337: { fx: "reishi", glow: ["#d8f0ff", "#1f6bff"] }, // Xenovia: Durandal's blue light
-    9051335: { fx: "mitori", glow: ["#e6ffd6", "#2fce6a"] }, // Asia: Twilight Healing's calm green
+    183509: { fx: "mitori", glow: ["#ffe2f5", "#ff5ab4"] }, // Serafall: her rosy magic over ice
     9051339: { fx: "sage", glow: ["#fff6c8", "#ffb000"] }, // Irina: an angel's gold
   };
 

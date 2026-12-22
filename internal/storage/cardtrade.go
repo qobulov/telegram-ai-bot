@@ -76,11 +76,11 @@ var DragonBallCards = []int64{246, 4945, 146259, 9000913, 9002093, 9000914}
 // Uzen, Tenka Izumo and Ren Yamashiro, as the owners asked on 2026-12-18
 // with the Chained Soldier event: their event forms (ChainedSoldierCards)
 // take their place, and their holders were paid in tokens (migration 202).
-// Rias, Akeno, Rossweisse, Xenovia, Asia and Irina, as the owners
+// Rias, Akeno, Rossweisse, Xenovia and Irina, as the owners
 // asked on 2026-12-22 with the High School DxD event: their event cards
 // (HighSchoolDxDCards) take their place, and their holders were paid in
 // tokens (migration 206).
-var ArchivedCards = []int64{913, 13, 14, 53901, 3149, 17, 162524, 162432, 192783, 50389, 51347, 51341, 51337, 51335, 51339}
+var ArchivedCards = []int64{913, 13, 14, 53901, 3149, 17, 162524, 162432, 192783, 50389, 51347, 51341, 51337, 51339}
 
 // CardArchived reports whether the card is put away (ArchivedCards): the
 // app shows it nowhere, so that its anime does not list it beside the form
@@ -112,9 +112,10 @@ var ChainedSoldierCards = []int64{9162524, 170335, 170330, 9162432, 266759, 9192
 
 // HighSchoolDxDCards are the High School DxD event's Mythics, as the owners
 // asked on 2026-12-22, of girls only: Rias Gremory, Akeno Himejima,
-// Rossweisse, Xenovia Quarta, Asia Argento and Irina Shidou, event cards of
-// their own (9 000 000 and the character's ID). Only the event gives them.
-var HighSchoolDxDCards = []int64{9050389, 9051347, 9051341, 9051337, 9051335, 9051339}
+// Rossweisse, Xenovia Quarta, Serafall Leviathan and Irina Shidou, event cards of
+// their own (9 000 000 and the character's ID; Serafall, who had no card
+// before, her own ID). Only the event gives them.
+var HighSchoolDxDCards = []int64{9050389, 9051347, 9051341, 9051337, 183509, 9051339}
 
 // BleachClosed are Bleach's other cards, which the owners closed to draws
 // on 2026-12-07 as its event began, taking them from all who held them for
