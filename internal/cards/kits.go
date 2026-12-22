@@ -103,15 +103,15 @@ var kits = map[int64]arena.Kit{
 	// Lightning strikes the whole side and stuns, her blows the surer (Crit);
 	// Rossweisse, a Valkyrie, sets her barriers round her side (shield) and
 	// herself (Armor); Xenovia's Durandal cuts whatever it meets, the
-	// stronger the worse she is hurt (Berserk); Serafall's ice freezes two
-	// foes (stun) and bites whoever strikes her (Thorns); Kuroka's
+	// stronger the worse she is hurt (Berserk); Ingvild's song of the
+	// sea mends the whole side (heal) and herself (Regen); Kuroka's
 	// mist poisons the whole side (poison), and her illusions leave blows
 	// striking air (Dodge).
 	9050389: kit(ult("Power of Destruction", 2.2, arena.TargetStrongest).pierce(), arena.Executioner, 0.3),              // Rias Gremory
 	9051347: kit(ult("Holy Lightning", 0.4, arena.TargetAll).stun(1), arena.Crit, 0.15),                                 // Akeno Himejima
 	9051341: kit(ult("Valkyrie's Barrier", 1.0, arena.TargetNormal).shield(arena.WhoAll, 0.15), arena.Armor, 0.1),       // Rossweisse
 	9051337: kit(ult("Durandal", 2.8, arena.TargetNormal), arena.Berserk, 0.25),                                         // Xenovia Quarta
-	183509:  kit(ult("Celsius Cross Trigger", 0.8, arena.TargetTwo).stun(1), arena.Thorns, 0.2),                         // Serafall Leviathan
+	199919:  kit(ult("Nereid Kyrie", 0, arena.TargetNormal).heal(arena.WhoAll, 0.25), arena.Regen, 0.04),                // Ingvild Leviathan
 	88080:   kit(ult("Poison Mist", 0.5, arena.TargetAll).poison(), arena.Dodge, 0.2),                                   // Kuroka
 	298761:  kit(ult("Firefly Light", 0, arena.TargetNormal).heal(arena.WhoAll, 0.25), arena.Regen, 0.04),               // Satoko Kirigaya
 	176754:  kit(ult("Zoltraak", 0.8, arena.TargetAll), arena.Executioner, 0.3),                                         // Frieren

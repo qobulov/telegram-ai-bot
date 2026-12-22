@@ -112,10 +112,10 @@ var ChainedSoldierCards = []int64{9162524, 170335, 170330, 9162432, 266759, 9192
 
 // HighSchoolDxDCards are the High School DxD event's Mythics, as the owners
 // asked on 2026-12-22, of girls only: Rias Gremory, Akeno Himejima,
-// Rossweisse, Xenovia Quarta, Serafall Leviathan and Kuroka, event cards of
-// their own (9 000 000 and the character's ID; Serafall and Kuroka, who had no card
+// Rossweisse, Xenovia Quarta, Ingvild Leviathan and Kuroka, event cards of
+// their own (9 000 000 and the character's ID; Ingvild and Kuroka, who had no card
 // before, their own IDs). Only the event gives them.
-var HighSchoolDxDCards = []int64{9050389, 9051347, 9051341, 9051337, 183509, 88080}
+var HighSchoolDxDCards = []int64{9050389, 9051347, 9051341, 9051337, 199919, 88080}
 
 // BleachClosed are Bleach's other cards, which the owners closed to draws
 // on 2026-12-07 as its event began, taking them from all who held them for

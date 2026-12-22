@@ -11,7 +11,7 @@
 -- begins.
 CREATE TEMP TABLE dxd_old AS
 SELECT id FROM card_catalog
-WHERE lower(anime) LIKE 'high school dxd%' AND id NOT IN (9050389, 9051347, 9051341, 9051337, 183509, 88080);
+WHERE lower(anime) LIKE 'high school dxd%' AND id NOT IN (9050389, 9051347, 9051341, 9051337, 199919, 88080);
 
 INSERT INTO card_mail (user_id, note, tokens)
 SELECT o.user_id,

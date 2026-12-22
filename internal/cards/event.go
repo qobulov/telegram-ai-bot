@@ -121,11 +121,11 @@ type EventGift struct {
 // with pictures cut from the anime's Blu-ray covers, prints and game art: from 2026-12-25 18:00 in Tashkent, as
 // Chained Soldier's ends, for a week, shown as coming from 2026-12-23; its
 // six Mythics, Rias Gremory, Akeno Himejima, Rossweisse, Xenovia Quarta,
-// Serafall Leviathan and Kuroka, which nothing else gives (storage.HighSchoolDxDCards),
+// Ingvild Leviathan and Kuroka, which nothing else gives (storage.HighSchoolDxDCards),
 // 0.4% a pull between them, and a sure one on the 400th pull in a row without
 // one, set out as Chained Soldier's. High School DxD's other cards only its
 // pulls give (storage.EventAnimes); the old cards of four of
-// these (Serafall and Kuroka had none) were put away for their event cards (storage.ArchivedCards), their holders
+// these (Ingvild and Kuroka had none) were put away for their event cards (storage.ArchivedCards), their holders
 // paid in tokens (migration 206).
 //
 // The Demon Slayer event, as the owners asked on 2026-11-21: for a week its
