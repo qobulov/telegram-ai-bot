@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -14,6 +15,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/sync/errgroup"
 
 	"telegram-ai-bot/internal/miniapp"
 	"telegram-ai-bot/internal/storage"
@@ -646,62 +649,76 @@ func (h *handler) state(ctx context.Context, user miniapp.User) (any, failure) {
 		h.Logger.Error("could not fill the card catalog", "error", err)
 		return nil, errUnavailable
 	}
-	catalog, err := h.shownCatalog(ctx)
+	catalog, err := h.cardCatalog(ctx)
 	if err != nil {
 		h.Logger.Error("could not read the card catalog", "error", err)
 		return nil, errUnavailable
 	}
-	owned, err := h.ownedCards(ctx, user.ID, -1)
+	now := h.Now()
+	var (
+		owned            []storage.OwnedCard
+		given            int
+		player           storage.CardPlayer
+		shards           int
+		done, ready      int
+		boxes, unclaimed int
+		poll             map[string]any
+	)
+	// The reads wait for nothing of each other's, so they go side by side:
+	// one after another the opening took 2.5 s, as the owners saw it go
+	// slowly. Each step's time is logged.
+	err = h.sideBySide(user.ID, []step{
+		{"cards", func() (err error) {
+			owned, err = h.ownedCards(ctx, user.ID, -1)
+			return err
+		}},
+		// Opening the app gives the day's tokens, so that the page shows
+		// them: the player is read once they are given.
+		{"player", func() (err error) {
+			if given, err = h.Store.GiveDayTokens(ctx, user.ID, name(user), Today(now)); err != nil {
+				return err
+			}
+			player, _, err = h.Store.CardPlayerOf(ctx, user.ID)
+			return err
+		}},
+		{"shards", func() (err error) {
+			shards, err = h.Store.CardWallet(ctx, user.ID)
+			return err
+		}},
+		{"quests", func() (err error) {
+			_, done, ready, err = h.questList(ctx, user.ID, now)
+			return err
+		}},
+		// The event's gift goes into the bag before the bag is counted.
+		{"inbox", func() (err error) {
+			h.giveEventGifts(ctx, user, now)
+			boxes, unclaimed, err = h.Store.CardInbox(ctx, user.ID)
+			return err
+		}},
+		{"poll", func() error {
+			var err error
+			if poll, err = h.pollView(ctx, user.ID, now); err != nil {
+				h.Logger.Error("could not tally a poll", "user_id", user.ID, "error", err)
+			}
+			return nil
+		}},
+	})
 	if err != nil {
-		h.Logger.Error("could not read a player's cards", "user_id", user.ID, "error", err)
+		h.Logger.Error("could not read the card state", "user_id", user.ID, "error", err)
 		return nil, errUnavailable
 	}
 	byID := make(map[int64]storage.OwnedCard, len(owned))
 	for _, o := range owned {
 		byID[o.ID] = o
 	}
-	views := make([]cardView, 0, len(catalog))
-	for _, c := range catalog {
-		o, held := byID[c.ID]
-		switch {
-		case held && o.Count > 0:
+	views := make([]cardView, len(catalog))
+	for i, c := range catalog {
+		if o, ok := byID[c.ID]; ok && o.Count > 0 {
 			o.Card = c
-			views = append(views, h.owned(o))
-		case !storage.CardArchived(c.ID):
-			views = append(views, cardView{ID: c.ID, Rarity: c.Rarity, Set: c.Collection, Limited: storage.CardLimited(c.ID)})
+			views[i] = h.owned(o)
+		} else {
+			views[i] = cardView{ID: c.ID, Rarity: c.Rarity, Set: c.Collection, Limited: storage.CardLimited(c.ID)}
 		}
-	}
-	// Opening the app gives the day's tokens, so that the page shows them.
-	now := h.Now()
-	given, err := h.Store.GiveDayTokens(ctx, user.ID, name(user), Today(now))
-	if err != nil {
-		h.Logger.Error("could not give the day's tokens", "user_id", user.ID, "error", err)
-		return nil, errUnavailable
-	}
-	player, _, err := h.Store.CardPlayerOf(ctx, user.ID)
-	if err != nil {
-		h.Logger.Error("could not read a card player", "user_id", user.ID, "error", err)
-		return nil, errUnavailable
-	}
-	shards, err := h.Store.CardWallet(ctx, user.ID)
-	if err != nil {
-		h.Logger.Error("could not read a player's shards", "user_id", user.ID, "error", err)
-		return nil, errUnavailable
-	}
-	_, done, ready, err := h.questList(ctx, user.ID, now)
-	if err != nil {
-		h.Logger.Error("could not read card quests", "user_id", user.ID, "error", err)
-		return nil, errUnavailable
-	}
-	h.giveEventGifts(ctx, user, now)
-	boxes, unclaimed, err := h.Store.CardInbox(ctx, user.ID)
-	if err != nil {
-		h.Logger.Error("could not count a player's inbox", "user_id", user.ID, "error", err)
-		return nil, errUnavailable
-	}
-	poll, err := h.pollView(ctx, user.ID, now)
-	if err != nil {
-		h.Logger.Error("could not tally a poll", "user_id", user.ID, "error", err)
 	}
 	return map[string]any{
 		"poll":  poll,
@@ -713,6 +730,37 @@ func (h *handler) state(ctx context.Context, user miniapp.User) (any, failure) {
 		"quests":        map[string]any{"done": done, "ready": ready, "total": len(Quests(now)), "reset_in": questsResetIn(now)},
 		"inbox":         map[string]any{"boxes": boxes, "mail": unclaimed},
 	}, failure{}
+}
+
+// step is a named part of the state's reading.
+type step struct {
+	name string
+	run  func() error
+}
+
+// sideBySide runs the steps at once and logs how long each took; its error
+// is the first to fail, named.
+func (h *handler) sideBySide(userID int64, steps []step) error {
+	var group errgroup.Group
+	took := make([]int64, len(steps))
+	for i, s := range steps {
+		group.Go(func() error {
+			start := time.Now()
+			err := s.run()
+			took[i] = time.Since(start).Milliseconds()
+			if err != nil {
+				return fmt.Errorf("%s: %w", s.name, err)
+			}
+			return nil
+		})
+	}
+	err := group.Wait()
+	times := make([]any, 0, 2*len(steps))
+	for i, s := range steps {
+		times = append(times, s.name+"_ms", took[i])
+	}
+	h.Logger.Info("card state", times...)
+	return err
 }
 
 // open opens 1, Batch or BigBatch cards, each for a token or, with none left, for
