@@ -1291,8 +1291,8 @@
       if (drawn.length > 1) {
         flip.classList.remove("shuffle");
         header();
-        shelves();
         openedPanel(drawn);
+        shelvesSoon();
         return;
       }
       const best = drawn.reduce((a, b) => (b.card.rarity > a.card.rarity ? b : a));
@@ -1302,7 +1302,7 @@
       await new Promise((resolve) => {
         const img = front.querySelector("img");
         if (img.complete) resolve();
-        else { img.addEventListener("load", resolve); img.addEventListener("error", resolve); setTimeout(resolve, 2500); }
+        else { img.addEventListener("load", resolve); img.addEventListener("error", resolve); setTimeout(resolve, 600); }
       });
       flip.classList.remove("shuffle");
       flip.classList.add("shown");
@@ -1312,7 +1312,7 @@
       lastDrawn = best.card.id;
       $("seeCollection").hidden = false;
       header();
-      shelves();
+      shelvesSoon();
     } catch (error) {
       flip.classList.remove("shuffle");
       notice(error);
@@ -1321,6 +1321,13 @@
       drawButton();
       shardsPanel();
     }
+  }
+
+  // shelvesSoon draws the collection again once the cards just opened have
+  // landed: drawing it takes long with many cards, and before the reveal it
+  // held the reveal back and stalled the animation on weak phones.
+  function shelvesSoon() {
+    setTimeout(shelves, 1200);
   }
 
   // keep puts a card just opened into the collection, with the stars the
@@ -1358,8 +1365,8 @@
       if ((d.card.count || 0) > (seen.card.count || 0)) seen.card = d.card;
     }
     const tiles = [...merged.values()].sort((a, b) => b.card.rarity - a.card.rarity);
-    // the tiles are dealt one after another within 2.4 s, however many
-    const deal = Math.min(0.09, 2.4 / tiles.length);
+    // the tiles are dealt one after another within 0.8 s, however many
+    const deal = Math.min(0.06, 0.8 / tiles.length);
     tiles.forEach(({ card, fresh, times }, i) => {
       const tile = cardTile(card);
       tile.style.animationDelay = `${i * deal}s`;

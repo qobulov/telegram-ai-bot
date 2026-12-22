@@ -448,6 +448,10 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 		return nil, errForged
 	}
 	ctx := r.Context()
+	// How long each action takes: the request log has only the one address.
+	defer func(start time.Time) {
+		h.Logger.Info("card request", "action", req.Action, "count", req.Count, "ms", time.Since(start).Milliseconds())
+	}(time.Now())
 	switch req.Action {
 	case "state":
 		h.Visits.See(ctx, opened.User.ID, r)
