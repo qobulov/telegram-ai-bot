@@ -60,7 +60,7 @@ var roles = map[int64]role{
 	9051341: {arena.ClassSupport, arena.Shield}, // Rossweisse: a Valkyrie's barrier magic
 	9051337: {arena.ClassDealer, arena.Strike},  // Xenovia Quarta: Durandal, the sword that cuts anything
 	183509:  {arena.ClassSupport, arena.Stun},   // Serafall Leviathan: Celsius Cross Trigger, ice that freezes
-	9051339: {arena.ClassDealer, arena.Strike},  // Irina Shidou: the Holy Sword Excalibur Mimic
+	88080:   {arena.ClassDealer, arena.Poison},  // Kuroka: the Poison Mist
 	298761:  {arena.ClassHealer, arena.Heal},    // Satoko Kirigaya
 	176754:  {arena.ClassDealer, arena.Strike},  // Frieren
 	11:      {arena.ClassSupport, arena.Shield}, // Edward Elric
