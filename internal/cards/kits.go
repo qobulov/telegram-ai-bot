@@ -91,12 +91,28 @@ var kits = map[int64]arena.Kit{
 	// stuns (stun), her blows the surer (Crit); Ren, the Chief
 	// Commander, strikes all with her eight powers past any guard (pierce),
 	// her command lifting her side (Aura).
-	9162524: kit(ult("Eternal Chains: Slave", 2.4, arena.TargetNormal).pierce(), arena.Crit, 0.2),                       // Kyouka Uzen
-	170335:  kit(ult("Whirlwind", 1.3, arena.TargetTwo), arena.Dodge, 0.2),                                              // Himari Azuma
-	170330:  kit(ult("Body Revolution", 0.6, arena.TargetAll).provoke().shield(arena.WhoSelf, 0.3), arena.Armor, 0.15),  // Shushu Suruga
-	9162432: kit(ult("Ame-no-Mitori", 0.8, arena.TargetTwo).stun(1), arena.Dodge, 0.18),                                 // Tenka Izumo
-	266759:  kit(ult("Thunder God's Wrath", 0.4, arena.TargetAll).stun(1), arena.Crit, 0.15),                            // Kuusetsu
-	9192783: kit(ult("All-Encompassing Lord of the Cosmos", 0.8, arena.TargetAll).pierce(), arena.Aura, 0.08),           // Ren Yamashiro
+	9162524: kit(ult("Eternal Chains: Slave", 2.4, arena.TargetNormal).pierce(), arena.Crit, 0.2),                      // Kyouka Uzen
+	170335:  kit(ult("Whirlwind", 1.3, arena.TargetTwo), arena.Dodge, 0.2),                                             // Himari Azuma
+	170330:  kit(ult("Body Revolution", 0.6, arena.TargetAll).provoke().shield(arena.WhoSelf, 0.3), arena.Armor, 0.15), // Shushu Suruga
+	9162432: kit(ult("Ame-no-Mitori", 0.8, arena.TargetTwo).stun(1), arena.Dodge, 0.18),                                // Tenka Izumo
+	266759:  kit(ult("Thunder God's Wrath", 0.4, arena.TargetAll).stun(1), arena.Crit, 0.15),                           // Kuusetsu
+	9192783: kit(ult("All-Encompassing Lord of the Cosmos", 0.8, arena.TargetAll).pierce(), arena.Aura, 0.08),          // Ren Yamashiro
+	// High School DxD's six of 2026-12-22, each after what the series gives
+	// it: Rias's Power of Destruction unmakes the strongest foe, past any
+	// guard (pierce), and finishes the weak (Executioner); Akeno's Holy
+	// Lightning strikes the whole side and stuns, her blows the surer (Crit);
+	// Rossweisse, a Valkyrie, sets her barriers round her side (shield) and
+	// herself (Armor); Xenovia's Durandal cuts whatever it meets, the
+	// stronger the worse she is hurt (Berserk); Asia's Twilight Healing mends
+	// the whole side (heal, Regen); Irina's Excalibur Mimic, a sword of any
+	// shape, reaches two, and on an angel's wings she is hard to strike
+	// (Dodge).
+	9050389: kit(ult("Power of Destruction", 2.2, arena.TargetStrongest).pierce(), arena.Executioner, 0.3),              // Rias Gremory
+	9051347: kit(ult("Holy Lightning", 0.4, arena.TargetAll).stun(1), arena.Crit, 0.15),                                 // Akeno Himejima
+	9051341: kit(ult("Valkyrie's Barrier", 1.0, arena.TargetNormal).shield(arena.WhoAll, 0.15), arena.Armor, 0.1),       // Rossweisse
+	9051337: kit(ult("Durandal", 2.8, arena.TargetNormal), arena.Berserk, 0.25),                                         // Xenovia Quarta
+	9051335: kit(ult("Twilight Healing", 0, arena.TargetNormal).heal(arena.WhoAll, 0.25), arena.Regen, 0.04),            // Asia Argento
+	9051339: kit(ult("Excalibur Mimic", 1.3, arena.TargetTwo), arena.Dodge, 0.2),                                        // Irina Shidou
 	298761:  kit(ult("Firefly Light", 0, arena.TargetNormal).heal(arena.WhoAll, 0.25), arena.Regen, 0.04),               // Satoko Kirigaya
 	176754:  kit(ult("Zoltraak", 0.8, arena.TargetAll), arena.Executioner, 0.3),                                         // Frieren
 	11:      kit(ult("Alchemy Wall", 1.0, arena.TargetNormal).shield(arena.WhoAll, 0.15), arena.Armor, 0.1),             // Edward Elric

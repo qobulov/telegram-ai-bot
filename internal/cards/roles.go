@@ -55,6 +55,12 @@ var roles = map[int64]role{
 	9162432: {arena.ClassSupport, arena.Stun},   // Tenka Izumo: Ame-no-Mitori, space folded on her foes
 	266759:  {arena.ClassSupport, arena.Stun},   // Kuusetsu: a Thunder God, her lightning stunning all
 	9192783: {arena.ClassDealer, arena.Strike},  // Ren Yamashiro: the Chief Commander's eight powers
+	9050389: {arena.ClassDealer, arena.Strike},  // Rias Gremory: the Power of Destruction
+	9051347: {arena.ClassSupport, arena.Stun},   // Akeno Himejima: Holy Lightning
+	9051341: {arena.ClassSupport, arena.Shield}, // Rossweisse: a Valkyrie's barrier magic
+	9051337: {arena.ClassDealer, arena.Strike},  // Xenovia Quarta: Durandal, the sword that cuts anything
+	9051335: {arena.ClassHealer, arena.Heal},    // Asia Argento: Twilight Healing
+	9051339: {arena.ClassDealer, arena.Strike},  // Irina Shidou: the Holy Sword Excalibur Mimic
 	298761:  {arena.ClassHealer, arena.Heal},    // Satoko Kirigaya
 	176754:  {arena.ClassDealer, arena.Strike},  // Frieren
 	11:      {arena.ClassSupport, arena.Shield}, // Edward Elric

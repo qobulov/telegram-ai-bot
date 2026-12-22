@@ -76,7 +76,11 @@ var DragonBallCards = []int64{246, 4945, 146259, 9000913, 9002093, 9000914}
 // Uzen, Tenka Izumo and Ren Yamashiro, as the owners asked on 2026-12-18
 // with the Chained Soldier event: their event forms (ChainedSoldierCards)
 // take their place, and their holders were paid in tokens (migration 202).
-var ArchivedCards = []int64{913, 13, 14, 53901, 3149, 17, 162524, 162432, 192783}
+// Rias, Akeno, Rossweisse, Xenovia, Asia and Irina, as the owners
+// asked on 2026-12-22 with the High School DxD event: their event cards
+// (HighSchoolDxDCards) take their place, and their holders were paid in
+// tokens (migration 206).
+var ArchivedCards = []int64{913, 13, 14, 53901, 3149, 17, 162524, 162432, 192783, 50389, 51347, 51341, 51337, 51335, 51339}
 
 // CardArchived reports whether the card is put away (ArchivedCards): the
 // app shows it nowhere, so that its anime does not list it beside the form
@@ -106,6 +110,12 @@ var NarutoCards = []int64{9000017, 9000013, 9053901, 9000014, 9003149, 126069}
 // before). Only the event gives them.
 var ChainedSoldierCards = []int64{9162524, 170335, 170330, 9162432, 266759, 9192783}
 
+// HighSchoolDxDCards are the High School DxD event's Mythics, as the owners
+// asked on 2026-12-22, of girls only: Rias Gremory, Akeno Himejima,
+// Rossweisse, Xenovia Quarta, Asia Argento and Irina Shidou, event cards of
+// their own (9 000 000 and the character's ID). Only the event gives them.
+var HighSchoolDxDCards = []int64{9050389, 9051347, 9051341, 9051337, 9051335, 9051339}
+
 // BleachClosed are Bleach's other cards, which the owners closed to draws
 // on 2026-12-07 as its event began, taking them from all who held them for
 // tokens (migration 181): only the Bleach event's pulls give them, at their
@@ -129,14 +139,14 @@ var BlackCloverClosed = []int64{
 func CardEventOnly(id int64) bool {
 	return slices.Contains(DemonSlayerCards, id) || slices.Contains(BlackCloverCards, id) || slices.Contains(BlackCloverClosed, id) ||
 		slices.Contains(DragonBallCards, id) || slices.Contains(BleachCards, id) || slices.Contains(BleachClosed, id) || slices.Contains(NarutoCards, id) ||
-		slices.Contains(ChainedSoldierCards, id) ||
+		slices.Contains(ChainedSoldierCards, id) || slices.Contains(HighSchoolDxDCards, id) ||
 		slices.Contains(ArchivedCards, id)
 }
 
 // EventAnimes are the animes of the events (cards.Event.Anime): no draw but
 // its own event's pulls gives a card of one, as the owners asked on
 // 2026-12-07, so that the event's anime is its own.
-var EventAnimes = []string{"Demon Slayer", "Black Clover", "Dragon Ball", "Bleach", "Naruto", "Chained Soldier"}
+var EventAnimes = []string{"Demon Slayer", "Black Clover", "Dragon Ball", "Bleach", "Naruto", "Chained Soldier", "High School DxD"}
 
 // CardClosed is whether no ordinary draw gives c: a card only an event
 // gives, or one of an event's anime.
@@ -154,6 +164,7 @@ func undrawnCardIDs() []int64 {
 	ids = append(ids, BleachClosed...)
 	ids = append(ids, NarutoCards...)
 	ids = append(ids, ChainedSoldierCards...)
+	ids = append(ids, HighSchoolDxDCards...)
 	ids = append(ids, ArchivedCards...)
 	return append(ids, BlackCloverClosed...)
 }

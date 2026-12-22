@@ -352,7 +352,8 @@
     130050, 129131, 141918, 149220, 129132, 141694, 123285, 123284, 124435, 124522, 124440, 123283, 913, 4945,
     146259, 9000913, 9002093, 9000914, 68537, 9000005, 9001086, 9005726,
     9000017, 9000013, 9053901, 9000014, 9003149, 126069,
-    9162524, 170335, 170330, 9162432, 266759, 9192783]);
+    9162524, 170335, 170330, 9162432, 266759, 9192783,
+    9050389, 9051347, 9051341, 9051337, 9051335, 9051339]);
 
   // underImage is the picture a Mythic's cut-out lies on: its plate when it
   // has one for that picture, else the picture itself.
@@ -434,6 +435,13 @@
     9162432: { fx: "mitori", glow: ["#e6f3ff", "#3d8bff"] }, // Tenka Izumo: Ame-no-Mitori's blue
     266759: { fx: "thunder", glow: ["#e6fbff", "#00c2ff"] }, // Kuusetsu: a Thunder God's lightning
     9192783: { fx: "cosmos", glow: ["#efd9ff", "#7a2cff"] }, // Ren Yamashiro: the cosmos' violet
+    // High School DxD's six wear the effects of others in their own colours.
+    9050389: { fx: "rikudo", glow: ["#ffd0d0", "#e3001b"] }, // Rias: the Power of Destruction's crimson, its orbs rising
+    9051347: { fx: "thunder", glow: ["#fff3b0", "#a35bff"] }, // Akeno: Holy Lightning, gold in violet
+    9051341: { fx: "cosmos", glow: ["#eafcff", "#5cc8ff"] }, // Rossweisse: a Valkyrie's icy stars
+    9051337: { fx: "reishi", glow: ["#d8f0ff", "#1f6bff"] }, // Xenovia: Durandal's blue light
+    9051335: { fx: "mitori", glow: ["#e6ffd6", "#2fce6a"] }, // Asia: Twilight Healing's calm green
+    9051339: { fx: "sage", glow: ["#fff6c8", "#ffb000"] }, // Irina: an angel's gold
   };
 
   // KI are the effects that are a Dragon Ball fighter's ki.
@@ -2532,6 +2540,7 @@
       bleach: { icon: "💀", title: "💀 Bleach", tag: "EVENT · 4 MIF", name: "Bleach" },
       naruto: { icon: "🍥", title: "🍥 Naruto", tag: "EVENT · 6 MIF", name: "Naruto" },
       "chained-soldier": { icon: "⛓️", title: "⛓️ Chained Soldier", tag: "EVENT · 6 MIF", name: "Chained Soldier" },
+      "high-school-dxd": { icon: "😈", title: "😈 High School DxD", tag: "EVENT · 6 MIF", name: "High School DxD" },
     },
     ru: {
       left: (d, h, m) => (d ? `⏳ Осталось ${d} дн. ${h} ч.` : h ? `⏳ Осталось ${h} ч. ${m} мин.` : `⏳ Осталось ${m} мин.`),
@@ -2545,6 +2554,7 @@
       bleach: { icon: "💀", title: "💀 Bleach", tag: "ИВЕНТ · 4 МИФ", name: "Bleach" },
       naruto: { icon: "🍥", title: "🍥 Naruto", tag: "ИВЕНТ · 6 МИФ", name: "Naruto" },
       "chained-soldier": { icon: "⛓️", title: "⛓️ Chained Soldier", tag: "ИВЕНТ · 6 МИФ", name: "Chained Soldier" },
+      "high-school-dxd": { icon: "😈", title: "😈 High School DxD", tag: "ИВЕНТ · 6 МИФ", name: "High School DxD" },
     },
     en: {
       left: (d, h, m) => (d ? `⏳ ${d} days ${h} hours left` : h ? `⏳ ${h} hours ${m} minutes left` : `⏳ ${m} minutes left`),
@@ -2558,6 +2568,7 @@
       bleach: { icon: "💀", title: "💀 Bleach", tag: "EVENT · 4 MYTHIC", name: "Bleach" },
       naruto: { icon: "🍥", title: "🍥 Naruto", tag: "EVENT · 6 MYTHIC", name: "Naruto" },
       "chained-soldier": { icon: "⛓️", title: "⛓️ Chained Soldier", tag: "EVENT · 6 MYTHIC", name: "Chained Soldier" },
+      "high-school-dxd": { icon: "😈", title: "😈 High School DxD", tag: "EVENT · 6 MYTHIC", name: "High School DxD" },
     },
   };
   const et = eventTexts[language] || eventTexts.uz;
@@ -2566,7 +2577,7 @@
   // OWN_ODDS_ONLY are the events whose block shows their cards' odds alone,
   // not a Mythic's beside them: Demon Slayer's, as the owners asked, and
   // Black Clover's, set out as it is.
-  const OWN_ODDS_ONLY = new Set(["demon-slayer", "black-clover", "dragon-ball", "bleach", "naruto", "chained-soldier"]);
+  const OWN_ODDS_ONLY = new Set(["demon-slayer", "black-clover", "dragon-ball", "bleach", "naruto", "chained-soldier", "high-school-dxd"]);
 
   // eventFace is an event's own texts.
   const eventFace = (ev) => et[ev.key] || et.firefly;

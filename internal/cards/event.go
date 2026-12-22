@@ -117,6 +117,17 @@ type EventGift struct {
 // their forms (storage.ArchivedCards), their holders paid in tokens
 // (migration 202).
 //
+// The High School DxD event, as the owners asked on 2026-12-22, of girls only,
+// with pictures from the anime's official site: from 2026-12-25 18:00 in Tashkent, as
+// Chained Soldier's ends, for a week, shown as coming from 2026-12-23; its
+// six Mythics, Rias Gremory, Akeno Himejima, Rossweisse, Xenovia Quarta,
+// Asia Argento and Irina Shidou, which nothing else gives (storage.HighSchoolDxDCards),
+// 0.4% a pull between them, and a sure one on the 400th pull in a row without
+// one, set out as Chained Soldier's. High School DxD's other cards only its
+// pulls give (storage.EventAnimes); the old cards of these six
+// were put away for their event cards (storage.ArchivedCards), their holders
+// paid in tokens (migration 206).
+//
 // The Demon Slayer event, as the owners asked on 2026-11-21: for a week its
 // six Mythics, which nothing else gives (storage.DemonSlayerCards), 0.6% a
 // pull beside the usual 0.5% of other Mythics (as the owners asked the same
@@ -142,6 +153,9 @@ var Events = []Event{
 	{Key: "chained-soldier", Anime: "Chained Soldier", Cards: storage.ChainedSoldierCards, Mythic: 11, Share: 4.0 / 11, Pity: 400, Price: 1, Batch: 10,
 		Starts: time.Date(2026, 12, 18, 18, 0, 0, 0, Location), Ends: time.Date(2026, 12, 25, 18, 0, 0, 0, Location),
 		Shown: time.Date(2026, 12, 18, 0, 0, 0, 0, Location), Gift: EventGift{Note: "⛓️ Chained Soldier eventi sovg'asi", Boxes: 1}},
+	{Key: "high-school-dxd", Anime: "High School DxD", Cards: storage.HighSchoolDxDCards, Mythic: 11, Share: 4.0 / 11, Pity: 400, Price: 1, Batch: 10,
+		Starts: time.Date(2026, 12, 25, 18, 0, 0, 0, Location), Ends: time.Date(2027, 1, 1, 18, 0, 0, 0, Location),
+		Shown: time.Date(2026, 12, 23, 0, 0, 0, 0, Location), Gift: EventGift{Note: "😈 High School DxD eventi sovg'asi", Boxes: 1}},
 }
 
 // sure are the cards the event's pity counts and gives.
