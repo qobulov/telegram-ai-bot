@@ -190,15 +190,22 @@ func lockCardPlayer(ctx context.Context, tx pgx.Tx, userID int64, name string) (
 	return p, read()
 }
 
-// giveCard gives the player a card of the rarity roll picks, at random, of
-// collection or of any when it is "", and counts it as addCard does.
-func giveCard(ctx context.Context, tx pgx.Tx, userID int64, name, collection string, roll CardRoll, player cardPlayerRow) (CardDraw, error) {
-	rarity, guaranteed := roll(player.sinceLegendary, player.sinceMythic)
-	card, err := randomCard(ctx, tx, rarity, collection, nil)
-	if err != nil {
-		return CardDraw{Guaranteed: guaranteed}, err
+// giveCards draws n cards, roll picking each one's rarity from the wait the
+// cards before it left, and gives the player all of them at once (addCards).
+func giveCards(ctx context.Context, tx pgx.Tx, userID int64, name string, n int, roll CardRoll, player cardPlayerRow) ([]CardDraw, error) {
+	draws := make([]CardDraw, 0, n)
+	legendary, mythic := player.sinceLegendary, player.sinceMythic
+	for range n {
+		rarity, guaranteed := roll(legendary, mythic)
+		card, err := randomCard(ctx, tx, rarity, "", nil)
+		if err != nil {
+			return nil, err
+		}
+		draws = append(draws, CardDraw{Card: card, Guaranteed: guaranteed})
+		legendary = sinceAfter(legendary, card.Rarity >= legendaryRarity)
+		mythic = sinceAfter(mythic, card.Rarity >= mythicRarity)
 	}
-	return addCard(ctx, tx, userID, name, card, guaranteed)
+	return draws, addCards(ctx, tx, userID, name, player, draws)
 }
 
 // randomCard is a card of rarity at random, of collection or of any when it
@@ -208,46 +215,16 @@ func randomCard(ctx context.Context, tx pgx.Tx, rarity int, collection string, b
 	return drawCard(ctx, tx, rarity, collection, but, nil)
 }
 
-// addCard gives the player card and counts it in their wait for a rare
-// card, and in their points and cards when it is new to them: a copy of a
-// card held adds no points. It counts the copy in the card's copies ever
-// drawn, the draw's Serial.
-func addCard(ctx context.Context, tx pgx.Tx, userID int64, name string, card Card, guaranteed bool) (CardDraw, error) {
-	draw := CardDraw{Card: card, Guaranteed: guaranteed}
-	c := &draw.Card
-	if err := tx.QueryRow(ctx, `UPDATE card_catalog SET drawn = drawn + 1 WHERE id = $1 RETURNING drawn`, c.ID).Scan(&draw.Serial); err != nil {
-		return draw, err
-	}
-	if err := tx.QueryRow(ctx, `
-		INSERT INTO card_owned (user_id, card_id) VALUES ($1, $2)
-		ON CONFLICT (user_id, card_id) DO UPDATE SET count = card_owned.count + 1
-		RETURNING count`, userID, c.ID).Scan(&draw.Count); err != nil {
-		return draw, err
-	}
-	draw.New = draw.Count == 1
-	newCard, gained := 0, 0
-	if draw.New {
-		newCard, gained = 1, c.Value
-	}
-	err := tx.QueryRow(ctx, `
-		UPDATE card_players SET name = coalesce(nullif($4, ''), name), points = points + $2,
-			cards = cards + $3, draws = draws + 1,
-			since_legendary = CASE WHEN $5 THEN 0 ELSE since_legendary + 1 END,
-			since_mythic = CASE WHEN $6 THEN 0 ELSE since_mythic + 1 END
-		WHERE user_id = $1 RETURNING points, since_legendary, since_mythic, shards`,
-		userID, gained, newCard, name, c.Rarity >= legendaryRarity, c.Rarity >= mythicRarity).
-		Scan(&draw.Points, &draw.SinceLegendary, &draw.SinceMythic, &draw.Shards)
-	return draw, err
-}
-
-// addCards gives the player the cards of draws, in order, as addCard gives
-// one, filling in the rest of each draw: before is the player's row as it was
-// locked. It writes the batch in four statements, where addCard one card at a
-// time held a lock on each card's catalog row through a 50-card pull's 150
-// round trips and players pulling at once waited on each other (the catalog's
-// drawn count was 94% of the database's time, as the owners saw on
-// 2026-12-12). The catalog rows are locked last and in id order, so they are
-// held only until the commit and two batches never deadlock.
+// addCards gives the player the cards of draws, in order, filling in the
+// rest of each draw: before is the player's row as it was locked. Each card
+// counts in their wait for a rare one, and in their points and cards when it
+// is new to them: a copy of a card held adds no points. It writes the batch
+// in four statements: one card at a time, a 50-card pull held a lock on each
+// card's catalog row through 150 round trips and players pulling at once
+// waited on each other (the catalog's drawn count was 94% of the database's
+// time, as the owners saw on 2026-12-12). The catalog rows are locked last
+// and in id order, so they are held only until the commit and two batches
+// never deadlock.
 func addCards(ctx context.Context, tx pgx.Tx, userID int64, name string, before cardPlayerRow, draws []CardDraw) error {
 	ids := make([]int64, len(draws))
 	for i, d := range draws {

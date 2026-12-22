@@ -16,7 +16,7 @@ import (
 // with a migration or a new card, a few times a week, while drawing a card
 // at random from it with ORDER BY random() was the database's busiest
 // query (93 000 calls, as the owners saw on 2026-12-01). Tests set it to 0.
-var catalogKeep = time.Minute
+var catalogKeep = 5 * time.Minute
 
 // catalogCache is the catalog as last read, shared by every Store of the
 // process, since a serverless instance opens a Store per request.

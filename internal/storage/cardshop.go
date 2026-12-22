@@ -67,15 +67,9 @@ func (s *Store) OpenCardPack(ctx context.Context, userID int64, name string, n i
 // drawPack gives the player n cards, roll picking each one's rarity, and
 // counts them toward quest; the player's row is locked already.
 func drawPack(ctx context.Context, tx pgx.Tx, userID int64, name string, n int, roll CardRoll, player cardPlayerRow, quest CardQuest) ([]CardDraw, error) {
-	draws := make([]CardDraw, 0, n)
-	for range n {
-		draw, err := giveCard(ctx, tx, userID, name, "", roll, player)
-		if err != nil {
-			return nil, err
-		}
-		// The next card counts the wait this one left.
-		player.sinceLegendary, player.sinceMythic = draw.SinceLegendary, draw.SinceMythic
-		draws = append(draws, draw)
+	draws, err := giveCards(ctx, tx, userID, name, n, roll, player)
+	if err != nil {
+		return nil, err
 	}
 	return draws, countQuest(ctx, tx, userID, quest, n)
 }

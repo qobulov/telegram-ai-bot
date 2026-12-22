@@ -1238,6 +1238,22 @@ func TestGroupContextStartsAtTheMuteChange(t *testing.T) {
 	}
 }
 
+// On Cloud Run the connections are kept, and no more than cloudRunMaxConns.
+func TestReleaseConnectionsOnCloudRun(t *testing.T) {
+	t.Setenv("K_SERVICE", "maria-bot")
+	store := newTestStore(t)
+	if err := store.Ping(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	ReleaseConnections()
+	if open := store.pool.Stat().TotalConns(); open == 0 {
+		t.Error("the connections were closed")
+	}
+	if limit := store.pool.Stat().MaxConns(); limit > cloudRunMaxConns {
+		t.Errorf("the pool allows %d connections", limit)
+	}
+}
+
 // ReleaseConnections leaves no connection open, and the store connects
 // again when next asked.
 func TestReleaseConnections(t *testing.T) {

@@ -53,14 +53,8 @@ func (s *Store) OpenCards(ctx context.Context, userID int64, name string, n int,
 		if shards > player.shards {
 			return &CardFundsError{Tokens: player.tokens, Shards: player.shards, Need: shards}
 		}
-		for range n {
-			draw, err := giveCard(ctx, tx, userID, name, "", roll, player)
-			if err != nil {
-				return err
-			}
-			// The next card counts the wait this one left.
-			player.sinceLegendary, player.sinceMythic = draw.SinceLegendary, draw.SinceMythic
-			open.Draws = append(open.Draws, draw)
+		if open.Draws, err = giveCards(ctx, tx, userID, name, n, roll, player); err != nil {
+			return err
 		}
 		if err := countQuest(ctx, tx, userID, quest, n); err != nil {
 			return err

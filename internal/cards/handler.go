@@ -2,6 +2,7 @@ package cards
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
@@ -406,7 +407,29 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": fail.code})
 		return
 	}
-	_ = json.NewEncoder(w).Encode(result)
+	writeJSON(w, r, result)
+}
+
+// gzipFrom is the size from which an answer is sent compressed: the state,
+// with the whole catalog, is some 110 KB, on every opening.
+const gzipFrom = 2 << 10
+
+// writeJSON sends v, compressed when it is large and the phone takes gzip.
+func writeJSON(w http.ResponseWriter, r *http.Request, v any) {
+	body, err := json.Marshal(v)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Vary", "Accept-Encoding")
+	if len(body) < gzipFrom || !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		_, _ = w.Write(body)
+		return
+	}
+	w.Header().Set("Content-Encoding", "gzip")
+	z, _ := gzip.NewWriterLevel(w, gzip.BestSpeed) // the level is a valid one
+	_, _ = z.Write(body)
+	_ = z.Close()
 }
 
 func (h *handler) serve(r *http.Request) (any, failure) {

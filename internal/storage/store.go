@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"sync"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -27,6 +28,9 @@ func Open(ctx context.Context, databaseURL string) (*Store, error) {
 		// The parse error can echo the URL, which contains the password.
 		return nil, errors.New("storage: DB_POSTGRES_URL is not a valid PostgreSQL connection string")
 	}
+	if onCloudRun() {
+		cfg.MaxConns = min(cfg.MaxConns, cloudRunMaxConns)
+	}
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, fmt.Errorf("storage: create pool: %w", err)
@@ -41,6 +45,13 @@ func Open(ctx context.Context, databaseURL string) (*Store, error) {
 	openStores.Unlock()
 	return store, nil
 }
+
+// cloudRunMaxConns is the most connections a Cloud Run instance opens.
+const cloudRunMaxConns = 8
+
+// onCloudRun reports whether this process is a Cloud Run service, which
+// sets K_SERVICE.
+func onCloudRun() bool { return os.Getenv("K_SERVICE") != "" }
 
 // openStores are the stores of this process not closed yet, for
 // ReleaseConnections.
@@ -63,7 +74,15 @@ func (s *Store) Close() {
 // when its last request is done, before it is frozen: a frozen instance
 // cannot close the connections it holds, and a database that allows few,
 // as Aiven's free plan does, then refuses everyone else.
+//
+// On Cloud Run it keeps them: opening them again cost every request a new
+// TLS and password exchange. There the pool is capped at cloudRunMaxConns
+// instead, so that the two instances a deploy runs stay within what the
+// database allows.
 func ReleaseConnections() {
+	if onCloudRun() {
+		return
+	}
 	openStores.Lock()
 	defer openStores.Unlock()
 	for s := range openStores.all {
