@@ -1443,6 +1443,7 @@ h1 { margin: 0; font: 700 22px/1.1 var(--fd); letter-spacing: 0.02em; }
 .event[data-key="dragon-ball"], .event-banner[data-key="dragon-ball"] { --sakura: #ff9f1a; }
 .event[data-key="bleach"], .event-banner[data-key="bleach"] { --sakura: #4db8ff; }
 .event[data-key="naruto"], .event-banner[data-key="naruto"] { --sakura: #ff8a00; }
+.event[data-key="high-school-dxd"], .event-banner[data-key="high-school-dxd"] { --sakura: #ff5a5f; }
 .event-banner {
   --sakura: #ff9ec7;
   display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 0 16px 12px;
@@ -1462,7 +1463,7 @@ h1 { margin: 0; font: 700 22px/1.1 var(--fd); letter-spacing: 0.02em; }
 .eb-go { padding: 8px 12px; border-radius: 999px; background: var(--sakura); color: #2a0f1d; font: 800 13px var(--fb); white-space: nowrap; }
 .event-art .card { width: 100%; }
 .event-info { display: grid; gap: 4px; min-width: 0; }
-.event-tag { justify-self: start; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--sakura) 22%, transparent); color: var(--sakura); font: 700 11px var(--fd); letter-spacing: 0.08em; }
+.event-tag { justify-self: start; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--sakura) 22%, transparent); color: color-mix(in srgb, var(--sakura) 68%, #fff); font: 700 11px var(--fd); letter-spacing: 0.08em; }
 .event-title { margin: 0; font: 700 17px var(--fd); color: var(--text); }
 .event-ends { margin: 0; color: var(--gold); font: 700 13px var(--fb); }
 .event-odds { margin: 0; color: var(--muted); font-size: 12px; }
