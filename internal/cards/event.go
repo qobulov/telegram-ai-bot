@@ -118,7 +118,7 @@ type EventGift struct {
 // (migration 202).
 //
 // The High School DxD event, as the owners asked on 2026-12-22, of girls only,
-// with pictures from the anime's official site: from 2026-12-25 18:00 in Tashkent, as
+// with pictures cut from the anime's Blu-ray covers, prints and game art: from 2026-12-25 18:00 in Tashkent, as
 // Chained Soldier's ends, for a week, shown as coming from 2026-12-23; its
 // six Mythics, Rias Gremory, Akeno Himejima, Rossweisse, Xenovia Quarta,
 // Asia Argento and Irina Shidou, which nothing else gives (storage.HighSchoolDxDCards),

@@ -3,9 +3,10 @@
 -- Xenovia Quarta, Asia Argento and Irina Shidou, event cards of their own
 -- (9 000 000 and the character's ID). Only the event gives them
 -- (storage.HighSchoolDxDCards); attack and life are cards.CardOf's Mythic
--- numbers, with 4000 points. Pictures are 600x900, from the official site's
--- standing pictures, with cut-outs, plates and baked glows under art/cut and
--- art/plate.
+-- numbers, with 4000 points. Pictures are 600x900, cut from the
+-- anime's Blu-ray covers, prints and game art, with cut-outs, plates and baked
+-- glows under art/cut and art/plate; the large view has its own at 900x1350
+-- (LARGE_ART in the page).
 INSERT INTO card_catalog (id, name, anime, image_url, favourites, rarity, attack, health, value) VALUES
     (9050389, 'Rias Gremory', 'High School DxD', '/kartalar/art/9050389m.jpg', 0, 4, 7250, 24650, 4000),
     (9051347, 'Akeno Himejima', 'High School DxD', '/kartalar/art/9051347m.jpg', 0, 4, 6670, 18670, 4000),

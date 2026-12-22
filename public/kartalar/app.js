@@ -338,7 +338,8 @@
   // cut-out with it.
   // LARGE_ART is a picture the owners chose for a card's large view alone,
   // the small tile keeping its own; its cut-out is art/cut/<id>L.webp.
-  const LARGE_ART = {};
+  // High School DxD's are the same pictures at 900x1350, for sharp screens.
+  const LARGE_ART = Object.fromEntries([9050389, 9051347, 9051341, 9051337, 9051335, 9051339].map((id) => [id, `/kartalar/art/${id}L.jpg`]));
 
   // largeImage is the picture of a card's large view.
   function largeImage(card) {
@@ -359,7 +360,8 @@
   // has one for that picture, else the picture itself.
   function underImage(card, large) {
     const own = large ? largeImage(card) : card.image;
-    if (card.rarity !== 4 || !PLATED.has(card.id) || own !== card.image) return own;
+    // a large view named <id>L.jpg is the tile's own picture, larger: its plate fits both
+    if (card.rarity !== 4 || !PLATED.has(card.id) || (own !== card.image && !own.endsWith(`/${card.id}L.jpg`))) return own;
     const name = String(card.image || "").split("/").pop();
     return `/kartalar/art/plate/${card.id}.jpg${name ? `?p=${encodeURIComponent(name)}` : ""}`;
   }
