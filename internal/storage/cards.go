@@ -283,8 +283,12 @@ func sinceAfter(since int, rare bool) int {
 
 // countDrawn counts the drawn cards ids in the catalog and gives each draw
 // its serial, the copies of its card drawn in all with it.
+//
+// The rows are locked FOR NO KEY UPDATE: a card_owned row just inserted
+// holds its card's row by the foreign key, which FOR UPDATE would wait on,
+// so two players drawing the same new card deadlocked.
 func countDrawn(ctx context.Context, tx pgx.Tx, ids []int64, draws []CardDraw) error {
-	if _, err := tx.Exec(ctx, `SELECT id FROM card_catalog WHERE id = ANY($1) ORDER BY id FOR UPDATE`, ids); err != nil {
+	if _, err := tx.Exec(ctx, `SELECT id FROM card_catalog WHERE id = ANY($1) ORDER BY id FOR NO KEY UPDATE`, ids); err != nil {
 		return err
 	}
 	drawn, err := idCounts(ctx, tx, `
