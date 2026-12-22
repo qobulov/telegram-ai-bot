@@ -51,16 +51,17 @@ func (s *Store) OpenReports(ctx context.Context, chatID int64, since time.Time, 
 	return reports, nil
 }
 
-// SettleReport marks an open report seen, banned or rejected by an admin; ok
+// SettleReport marks an open report of the chat seen, banned or rejected by
+// an admin: of the chat alone, since a button's data can be forged. ok
 // is false when it was settled already, and the report is given either way.
 // A ban is also recorded as the bot's, for /banlist.
-func (s *Store) SettleReport(ctx context.Context, id int64, status string, by int64) (Report, bool, error) {
+func (s *Store) SettleReport(ctx context.Context, chatID, id int64, status string, by int64) (Report, bool, error) {
 	var r Report
 	settled := false
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		row := tx.QueryRow(ctx, `
 			SELECT id, chat_id, reporter_id, target_id, reporter_name, target_name, message_id, quote, status, coalesce(handled_by, 0), created_at
-			FROM reports WHERE id = $1 FOR UPDATE`, id)
+			FROM reports WHERE id = $1 AND chat_id = $2 FOR UPDATE`, id, chatID)
 		var err error
 		if r, err = scanReport(row); err != nil {
 			return err

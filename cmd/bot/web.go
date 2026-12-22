@@ -27,9 +27,14 @@ func runWeb(ctx context.Context) error {
 		Handler:           webMux("public"),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
+	// ListenAndServe returns as soon as Shutdown is called, so the requests
+	// under way are waited for here. Cloud Run kills the process 10 s after
+	// asking it to stop.
+	stopped := make(chan struct{})
 	go func() {
+		defer close(stopped)
 		<-ctx.Done()
-		shutdown, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		shutdown, cancel := context.WithTimeout(context.Background(), 9*time.Second)
 		defer cancel()
 		_ = server.Shutdown(shutdown)
 	}()
@@ -37,6 +42,7 @@ func runWeb(ctx context.Context) error {
 	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
+	<-stopped
 	return nil
 }
 

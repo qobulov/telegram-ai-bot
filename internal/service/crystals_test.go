@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -17,11 +18,15 @@ type fakeCrystals struct {
 	charges  map[string]int
 	refunded []string
 	payments []storage.CrystalPayment
+	down     error // what a write fails with
 }
 
 func (f *fakeCrystals) RecordCrystalPurchase(_ context.Context, p storage.CrystalPurchase) (int, bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.down != nil {
+		return 0, false, f.down
+	}
 	if _, seen := f.charges[p.ChargeID]; seen {
 		return f.shards, false, nil
 	}
@@ -113,5 +118,28 @@ func TestDiamondBoxPayment(t *testing.T) {
 	sent := f.run(paymentUpdate(userID, "ch_box", payload, 129))
 	if crystals.shards != 5000 || len(sent) != 1 || !strings.Contains(sent[0].text, "Almaz box") || !strings.Contains(sent[0].text, "+5000") {
 		t.Fatalf("shards = %d, sent %+v", crystals.shards, sent)
+	}
+}
+
+// A payment the database did not take is asked for again, and counted once
+// when it is delivered again.
+func TestAFailedCrystalPaymentIsAskedForAgain(t *testing.T) {
+	f := newFixture()
+	withPayments(f)
+	crystals := &fakeCrystals{charges: map[string]int{}, down: errors.New("database down")}
+	f.opts.Crystals = crystals
+	s := New(f.opts)
+	paid := paymentUpdate(userID, "ch_down", fmt.Sprintf("cr:%d:c300", userID), 25)
+	if err := s.HandleNow(paid); err == nil {
+		t.Fatal("a payment not written down was accepted")
+	}
+	crystals.down = nil
+	for range 2 {
+		if err := s.HandleNow(paid); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(crystals.charges) != 1 {
+		t.Errorf("charges = %v, want one", crystals.charges)
 	}
 }

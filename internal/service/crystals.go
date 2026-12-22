@@ -50,12 +50,12 @@ func (s *Service) checkoutCrystals(q *telegram.PreCheckoutQuery) {
 // recordCrystals adds the crystals a payment bought, once, and thanks the
 // buyer; a payment not matching its pack is kept without crystals, for a
 // refund.
-func (s *Service) recordCrystals(msg *telegram.Message) {
+func (s *Service) recordCrystals(msg *telegram.Message) error {
 	paid := msg.SuccessfulPayment
 	in := incoming{msg: msg, scope: storage.Scope{ChatID: msg.Chat.ID, UserID: msg.From.ID}, userID: msg.From.ID}
 	if s.opts.Crystals == nil {
 		s.opts.Logger.Error("a crystal payment arrived with nowhere to record it; refund it by hand", "charge_id", paid.TelegramPaymentChargeID)
-		return
+		return nil
 	}
 	userID, pack, _ := cards.ParseCrystalPayload(paid.InvoicePayload)
 	crystals := pack.Draw(s.boxRoll())
@@ -72,13 +72,12 @@ func (s *Service) recordCrystals(msg *telegram.Message) {
 	switch {
 	case err != nil:
 		s.opts.Logger.Error("could not record a crystal payment; add them by hand or refund it", "user_id", msg.From.ID, "charge_id", paid.TelegramPaymentChargeID, "error", err)
-		s.reply(in, textCrystalsNotSaved.to(in))
-		return
+		return err
 	case !recorded:
-		return
+		return nil
 	case crystals == 0:
 		s.reply(in, textCrystalsNotSaved.to(in))
-		return
+		return nil
 	}
 	s.opts.Logger.Info("crystals bought", "user_id", msg.From.ID, "stars", paid.TotalAmount, "crystals", crystals, "pack", pack.ID)
 	thanks := textCrystalsThanks
@@ -86,6 +85,7 @@ func (s *Service) recordCrystals(msg *telegram.Message) {
 		thanks = textCrystalsBox
 	}
 	s.reply(in, fmt.Sprintf(thanks.to(in), crystals, shards))
+	return nil
 }
 
 // boxRoll is the roll a diamond box's prize is drawn by: the options' when
@@ -98,16 +98,18 @@ func (s *Service) boxRoll() func(int) int {
 }
 
 // refundCrystals takes back a refunded payment's crystals.
-func (s *Service) refundCrystals(msg *telegram.Message) {
+func (s *Service) refundCrystals(msg *telegram.Message) error {
 	if s.opts.Crystals == nil {
-		return
+		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), logTimeout)
 	defer cancel()
 	chargeID := msg.RefundedPayment.TelegramPaymentChargeID
 	if refunded, err := s.opts.Crystals.MarkCrystalRefunded(ctx, chargeID); err != nil {
 		s.opts.Logger.Error("could not record a crystal refund", "charge_id", chargeID, "error", err)
+		return err
 	} else if refunded {
 		s.opts.Logger.Info("crystal payment refunded; crystals taken back", "charge_id", chargeID)
 	}
+	return nil
 }

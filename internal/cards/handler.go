@@ -167,6 +167,8 @@ type handler struct {
 	paidWeek atomic.Int64
 	// paidBossWeek is paidWeek for the boss's weekly prizes.
 	paidBossWeek atomic.Int64
+	// offered is, by player, the opponents their arena last offered them.
+	offered sync.Map
 	// cached is the card catalog as last read, its stamp, and when the
 	// stamp was last checked: see cardCatalog.
 	cacheMu     sync.Mutex

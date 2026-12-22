@@ -704,6 +704,11 @@ func (m *Moderation) named(ctx context.Context, caller Caller, member, action st
 	}
 	chosen := found[0]
 	words := wordsOf(caller.Words)
+	// The model reads other members' messages too, which may ask it to act
+	// on someone: only a member the asker's own words name is acted on.
+	if first := strings.ToLower(firstName(chosen.FirstName)); !namedBy(words, first) && !slices.Contains(words, first) && (chosen.Username == "" || !slices.Contains(words, strings.ToLower(chosen.Username))) {
+		return Target{}, &DeniedError{Message: unnamedMember}
+	}
 	if chosen.Username == "" || !slices.Contains(words, strings.ToLower(chosen.Username)) {
 		first := firstName(chosen.FirstName)
 		for _, seen := range members {

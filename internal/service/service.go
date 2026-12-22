@@ -700,7 +700,8 @@ func (s *Service) Handle(update telegram.Update) {
 		s.handleInline(update.InlineQuery)
 		return
 	}
-	if s.paymentUpdate(update) {
+	// Polling delivers once: a write that failed is left in the log.
+	if paid, _ := s.paymentUpdate(update); paid {
 		return
 	}
 	in, ok := s.accept(update)
@@ -721,24 +722,26 @@ func (s *Service) Handle(update telegram.Update) {
 // the reply, if any, has been sent and recorded. It is for callers that
 // cannot leave work running after they return, such as a webhook on
 // serverless hosting. Unlike Handle it does not use the workers, so it gives
-// no ordering between updates that arrive at the same time.
-func (s *Service) HandleNow(update telegram.Update) {
+// no ordering between updates that arrive at the same time. The error asks
+// for the update to be sent again: a payment or a refund not written down.
+func (s *Service) HandleNow(update telegram.Update) error {
 	// Nothing runs between updates here, so they are what notice that a
 	// join request's time is up.
 	defer s.sweepJoins()
 	if s.handledApart(update) {
-		return
+		return nil
 	}
 	if update.InlineQuery != nil {
 		s.answerInline(update.InlineQuery)
-		return
+		return nil
 	}
-	if s.paymentUpdate(update) {
-		return
+	if paid, err := s.paymentUpdate(update); paid {
+		return err
 	}
 	if in, ok := s.accept(update); ok {
 		s.process(in)
 	}
+	return nil
 }
 
 // handledApart handles, at once and off the workers, an update that is no

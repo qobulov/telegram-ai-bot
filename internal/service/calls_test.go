@@ -37,7 +37,7 @@ func (f *fakeReports) OpenReports(_ context.Context, chatID int64, _ time.Time, 
 	return open, nil
 }
 
-func (f *fakeReports) SettleReport(_ context.Context, id int64, status string, by int64) (storage.Report, bool, error) {
+func (f *fakeReports) SettleReport(_ context.Context, _, id int64, status string, by int64) (storage.Report, bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	r := &f.reports[id-1]

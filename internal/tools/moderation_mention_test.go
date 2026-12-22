@@ -205,6 +205,9 @@ func TestNamesThatFitNobodyOrManyActOnNobody(t *testing.T) {
 		want          string
 	}{
 		"nobody seen by the name": {words: "Jasurni mute qil", member: "Jasur", want: unnamedMember},
+		// A name the model took from another member's message, not from the
+		// asker, acts on nobody.
+		"a name the asker never said": {words: "guruhda nima gap", member: "Azamat", want: unnamedMember},
 		"two Azamats": {words: "Azamatni mute qil", member: "Azamat", want: manyNamed,
 			seen: []storage.GroupMember{{ChatID: groupA, UserID: 8008, FirstName: "Azamat"}}},
 		"two first names Azamat": {words: "Azamatni mute qil", member: "@mkmillioner8", want: manyNamed,

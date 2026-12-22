@@ -90,12 +90,12 @@ func (s *Service) checkoutFarosat(q *telegram.PreCheckoutQuery) {
 // recordFarosat adds the grams a payment bought to the buyer's farosat in
 // its group, once, and says so; a payment not matching its pack is kept
 // without grams, for a refund.
-func (s *Service) recordFarosat(msg *telegram.Message) {
+func (s *Service) recordFarosat(msg *telegram.Message) error {
 	paid := msg.SuccessfulPayment
 	in := incoming{msg: msg, scope: storage.Scope{ChatID: msg.Chat.ID, UserID: msg.From.ID}, userID: msg.From.ID}
 	if s.opts.Farosat == nil {
 		s.opts.Logger.Error("a farosat payment arrived with nowhere to record it; refund it by hand", "charge_id", paid.TelegramPaymentChargeID)
-		return
+		return nil
 	}
 	userID, chatID, pack, _ := farosat.ParsePayload(paid.InvoicePayload)
 	grams := pack.Grams()
@@ -113,17 +113,17 @@ func (s *Service) recordFarosat(msg *telegram.Message) {
 	switch {
 	case err != nil:
 		s.opts.Logger.Error("could not record a farosat payment; add the grams by hand or refund it", "user_id", msg.From.ID, "charge_id", paid.TelegramPaymentChargeID, "error", err)
-		s.reply(in, textFarosatNotSaved)
-		return
+		return err
 	case !recorded:
-		return
+		return nil
 	case grams == 0:
 		s.reply(in, textFarosatNotSaved)
-		return
+		return nil
 	}
 	s.opts.Logger.Info("farosat bought", "user_id", msg.From.ID, "chat_id", chatID, "stars", paid.TotalAmount, "grams", grams)
 	s.reply(in, fmt.Sprintf(textFarosatBought, grams, total))
 	s.awardFarosat(ctx, chatID, msg.From, total)
+	return nil
 }
 
 // awardFarosat sends the award a buyer's farosat, grams after buying,
@@ -141,9 +141,9 @@ func (s *Service) awardFarosat(ctx context.Context, chatID int64, from *telegram
 }
 
 // refundFarosat takes a refunded payment's grams back.
-func (s *Service) refundFarosat(msg *telegram.Message) {
+func (s *Service) refundFarosat(msg *telegram.Message) error {
 	if s.opts.Farosat == nil {
-		return
+		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), logTimeout)
 	defer cancel()
@@ -151,11 +151,12 @@ func (s *Service) refundFarosat(msg *telegram.Message) {
 	found, err := s.opts.Farosat.RefundFarosatPurchase(ctx, chargeID)
 	if err != nil {
 		s.opts.Logger.Error("could not take back a refunded farosat payment's grams", "charge_id", chargeID, "error", err)
-		return
+		return err
 	}
 	if found {
 		s.opts.Logger.Info("farosat payment refunded; grams taken back", "charge_id", chargeID)
 	}
+	return nil
 }
 
 // checkoutGalaxy answers Telegram's check before a galaxy's payment: yes
@@ -181,14 +182,14 @@ func (s *Service) checkoutGalaxy(q *telegram.PreCheckoutQuery) {
 // recordGalaxy opens a bought galaxy for the buyer in its group, once, and
 // says so; a payment not matching the galaxy's price is not kept, for a
 // refund.
-func (s *Service) recordGalaxy(msg *telegram.Message) {
+func (s *Service) recordGalaxy(msg *telegram.Message) error {
 	paid := msg.SuccessfulPayment
 	in := incoming{msg: msg, scope: storage.Scope{ChatID: msg.Chat.ID, UserID: msg.From.ID}, userID: msg.From.ID}
 	userID, chatID, galaxy, _ := farosat.ParseGalaxyPayload(paid.InvoicePayload)
 	if s.opts.Farosat == nil || userID != msg.From.ID || paid.Currency != telegram.Stars || paid.TotalAmount != galaxy.Stars() {
 		s.opts.Logger.Error("a galaxy payment could not be kept; refund it", "user_id", msg.From.ID, "charge_id", paid.TelegramPaymentChargeID, "payload", paid.InvoicePayload, "stars", paid.TotalAmount)
 		s.reply(in, textGalaxyNotSaved)
-		return
+		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), logTimeout)
 	defer cancel()
@@ -198,26 +199,28 @@ func (s *Service) recordGalaxy(msg *telegram.Message) {
 	switch {
 	case err != nil:
 		s.opts.Logger.Error("could not record a galaxy payment; open it by hand or refund it", "user_id", msg.From.ID, "charge_id", paid.TelegramPaymentChargeID, "error", err)
-		s.reply(in, textGalaxyNotSaved)
-		return
+		return err
 	case !recorded:
-		return
+		return nil
 	}
 	s.opts.Logger.Info("galaxy bought", "user_id", msg.From.ID, "chat_id", chatID, "galaxy", galaxy.ID, "stars", paid.TotalAmount)
 	s.reply(in, fmt.Sprintf(textGalaxyBought, galaxy.Name))
+	return nil
 }
 
 // refundGalaxy closes a refunded galaxy again.
-func (s *Service) refundGalaxy(msg *telegram.Message) {
+func (s *Service) refundGalaxy(msg *telegram.Message) error {
 	if s.opts.Farosat == nil {
-		return
+		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), logTimeout)
 	defer cancel()
 	chargeID := msg.RefundedPayment.TelegramPaymentChargeID
 	if found, err := s.opts.Farosat.RefundFarosatGalaxy(ctx, chargeID); err != nil {
 		s.opts.Logger.Error("could not close a refunded galaxy", "charge_id", chargeID, "error", err)
+		return err
 	} else if found {
 		s.opts.Logger.Info("galaxy payment refunded; galaxy closed", "charge_id", chargeID)
 	}
+	return nil
 }

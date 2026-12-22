@@ -361,6 +361,10 @@ func TestArenaAttack(t *testing.T) {
 	for range ArenaTickets - 1 {
 		call(7, map[string]any{"action": "arena_attack", "opponent": 8})
 	}
+	// 4040 is on no page of the arena: an ID typed by hand.
+	if _, out := call(7, map[string]any{"action": "arena_attack", "opponent": 4040}); out["refused"] != "opponent_gone" {
+		t.Errorf("an attack on a player never offered = %v", out)
+	}
 	if _, out := call(7, map[string]any{"action": "arena_attack", "opponent": 8}); out["refused"] != "no_tickets" || out["events"] != nil {
 		t.Errorf("an attack with no ticket = %v", out)
 	}

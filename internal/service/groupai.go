@@ -162,7 +162,7 @@ func (s *Service) checkoutGroupAI(q *telegram.PreCheckoutQuery) {
 // recordGroupAI keeps a payment for a group's AI, once, turns the AI on and
 // thanks the payer in the chat they paid in. One not matching its plan,
 // which the check should never let through, is left to the owners.
-func (s *Service) recordGroupAI(msg *telegram.Message) {
+func (s *Service) recordGroupAI(msg *telegram.Message) error {
 	paid := msg.SuccessfulPayment
 	plan, _ := parseGroupAIPlan(paid.InvoicePayload)
 	in := incoming{msg: msg, scope: storage.Scope{ChatID: msg.Chat.ID, UserID: msg.From.ID}, userID: msg.From.ID}
@@ -170,7 +170,7 @@ func (s *Service) recordGroupAI(msg *telegram.Message) {
 		s.opts.Logger.Error("a group AI payment cannot be kept; refund it by hand",
 			"chat_id", plan.chatID, "user_id", msg.From.ID, "charge_id", paid.TelegramPaymentChargeID, "stars", paid.TotalAmount)
 		s.reply(in, textPaymentNotSaved.to(in))
-		return
+		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), logTimeout)
 	defer cancel()
@@ -182,21 +182,21 @@ func (s *Service) recordGroupAI(msg *telegram.Message) {
 	case err != nil:
 		s.opts.Logger.Error("could not record a group AI payment; turn it on by hand or refund it",
 			"chat_id", plan.chatID, "user_id", msg.From.ID, "charge_id", paid.TelegramPaymentChargeID, "error", err)
-		s.reply(in, textPaymentNotSaved.to(in))
-		return
+		return err
 	case !recorded:
-		return
+		return nil
 	}
 	s.aiChats.forget(plan.chatID)
 	s.opts.Logger.Info("group AI bought", "chat_id", plan.chatID, "user_id", msg.From.ID, "stars", paid.TotalAmount, "until", until)
 	s.reply(in, fmt.Sprintf(textBuyAIThanks.to(in), plainLabel(msg.From), until.In(s.opts.Location).Format(groupAIDate)))
+	return nil
 }
 
 // refundGroupAI records a group AI payment Telegram gave back: its days no
 // longer count.
-func (s *Service) refundGroupAI(msg *telegram.Message) {
+func (s *Service) refundGroupAI(msg *telegram.Message) error {
 	if s.opts.GroupAI == nil {
-		return
+		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), logTimeout)
 	defer cancel()
@@ -204,12 +204,13 @@ func (s *Service) refundGroupAI(msg *telegram.Message) {
 	refunded, err := s.opts.GroupAI.MarkGroupAIRefunded(ctx, chargeID)
 	if err != nil {
 		s.opts.Logger.Error("could not record a group AI refund", "charge_id", chargeID, "error", err)
-		return
+		return err
 	}
 	if plan, ok := parseGroupAIPlan(msg.RefundedPayment.InvoicePayload); ok && refunded {
 		s.aiChats.forget(plan.chatID)
 		s.opts.Logger.Info("group AI payment refunded", "chat_id", plan.chatID, "charge_id", chargeID)
 	}
+	return nil
 }
 
 var (

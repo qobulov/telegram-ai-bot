@@ -1,6 +1,7 @@
 package webhook
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -18,8 +19,9 @@ type recorder struct {
 	updates []telegram.Update
 }
 
-func (r *recorder) handle(update telegram.Update) {
+func (r *recorder) handle(update telegram.Update) error {
 	r.updates = append(r.updates, update)
+	return nil
 }
 
 func newHandler(t *testing.T) (http.Handler, *recorder) {
@@ -132,7 +134,7 @@ func TestOtherMethodsAreRefused(t *testing.T) {
 }
 
 func TestHandlerNeedsASecretAndAHandler(t *testing.T) {
-	if _, err := NewHandler(Options{Handle: func(telegram.Update) {}}); err == nil {
+	if _, err := NewHandler(Options{Handle: func(telegram.Update) error { return nil }}); err == nil {
 		t.Error("a handler without a secret was created; it would accept forged updates")
 	}
 	if _, err := NewHandler(Options{Secret: secret}); err == nil {
@@ -141,7 +143,7 @@ func TestHandlerNeedsASecretAndAHandler(t *testing.T) {
 }
 
 func TestPanicInTheBotBecomesA200(t *testing.T) {
-	handler, err := NewHandler(Options{Secret: secret, Handle: func(telegram.Update) { panic("boom") }})
+	handler, err := NewHandler(Options{Secret: secret, Handle: func(telegram.Update) error { panic("boom") }})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,5 +153,16 @@ func TestPanicInTheBotBecomesA200(t *testing.T) {
 	// Anything but 2xx makes Telegram send the same update again and again.
 	if resp.Code != http.StatusOK {
 		t.Errorf("status = %d, want 200", resp.Code)
+	}
+}
+
+// A payment that could not be written down is asked for again.
+func TestAFailedUpdateIsAskedForAgain(t *testing.T) {
+	handler, err := NewHandler(Options{Secret: secret, Handle: func(telegram.Update) error { return errors.New("database down") }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp := post(handler, updateJSON, secret); resp.Code != http.StatusInternalServerError {
+		t.Errorf("status = %d, want 500", resp.Code)
 	}
 }

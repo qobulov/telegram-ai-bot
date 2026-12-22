@@ -28,7 +28,7 @@ type Options struct {
 	// Handle processes one update and returns when it is done. On serverless
 	// hosting nothing runs after the response is sent, so the reply must be
 	// delivered before Handle returns.
-	Handle func(telegram.Update)
+	Handle func(telegram.Update) error
 	Logger *slog.Logger
 }
 
@@ -73,10 +73,14 @@ func (h *handler) receive(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
-	h.handle(update)
-	// Always 200 once the update was accepted: any other status makes
-	// Telegram deliver the same update again. Failures are reported to the
-	// user in the chat, not to Telegram.
+	// 200 once the update was accepted: any other status makes Telegram
+	// deliver the same update again. Failures are reported to the user in
+	// the chat, not to Telegram, but for an error Handle returns, which asks
+	// for the update again: a payment not written down.
+	if err := h.handle(update); err != nil {
+		http.Error(w, "try again", http.StatusInternalServerError)
+		return
+	}
 	w.WriteHeader(http.StatusOK)
 }
 
@@ -102,11 +106,11 @@ func decode(body io.Reader) (telegram.Update, error) {
 	return update, nil
 }
 
-func (h *handler) handle(update telegram.Update) {
+func (h *handler) handle(update telegram.Update) (err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			h.opts.Logger.Error("handling an update panicked", "update_id", update.UpdateID, "panic", recovered)
 		}
 	}()
-	h.opts.Handle(update)
+	return h.opts.Handle(update)
 }

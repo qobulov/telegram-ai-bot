@@ -38,19 +38,20 @@ const (
 // paymentUpdate handles what Telegram says about payments: its check
 // before one, and the service messages that one was made or given back.
 // They belong to no conversation, and are handled even where private chats
-// are closed: the money moved either way.
-func (s *Service) paymentUpdate(update telegram.Update) bool {
+// are closed: the money moved either way. The error is that of a payment or
+// refund that could not be written down.
+func (s *Service) paymentUpdate(update telegram.Update) (bool, error) {
 	switch msg := update.Message; {
 	case update.PreCheckoutQuery != nil:
 		s.checkout(update.PreCheckoutQuery)
+		return true, nil
 	case msg != nil && msg.SuccessfulPayment != nil:
-		s.recordPayment(msg)
+		return true, s.recordPayment(msg)
 	case msg != nil && msg.RefundedPayment != nil:
-		s.noteRefund(msg)
+		return true, s.noteRefund(msg)
 	default:
-		return false
+		return false, nil
 	}
-	return true
 }
 
 // checkout answers Telegram's check before it takes a payment: each kind of
@@ -89,23 +90,19 @@ func (s *Service) checkout(q *telegram.PreCheckoutQuery) {
 // recordPayment hands a payment Telegram took to the file of its kind. One
 // of no kind, which checkout should never let through, is logged for the
 // owners to refund by hand, and its payer told so.
-func (s *Service) recordPayment(msg *telegram.Message) {
+func (s *Service) recordPayment(msg *telegram.Message) error {
 	paid := msg.SuccessfulPayment
 	if _, _, isCrystal := cards.ParseCrystalPayload(paid.InvoicePayload); isCrystal {
-		s.recordCrystals(msg)
-		return
+		return s.recordCrystals(msg)
 	}
 	if _, _, _, isFarosat := farosat.ParsePayload(paid.InvoicePayload); isFarosat {
-		s.recordFarosat(msg)
-		return
+		return s.recordFarosat(msg)
 	}
 	if _, _, _, isGalaxy := farosat.ParseGalaxyPayload(paid.InvoicePayload); isGalaxy {
-		s.recordGalaxy(msg)
-		return
+		return s.recordGalaxy(msg)
 	}
 	if _, isGroupAI := parseGroupAIPlan(paid.InvoicePayload); isGroupAI && msg.From != nil {
-		s.recordGroupAI(msg)
-		return
+		return s.recordGroupAI(msg)
 	}
 	s.opts.Logger.Error("a payment of no known kind; refund it by hand",
 		"charge_id", paid.TelegramPaymentChargeID, "payload", paid.InvoicePayload, "stars", paid.TotalAmount)
@@ -113,28 +110,26 @@ func (s *Service) recordPayment(msg *telegram.Message) {
 		in := incoming{msg: msg, scope: storage.Scope{ChatID: msg.Chat.ID, UserID: msg.From.ID}, userID: msg.From.ID}
 		s.reply(in, textPaymentNotSaved.to(in))
 	}
+	return nil
 }
 
 // noteRefund records a payment Telegram gave back, by its kind; the user is
 // told by Telegram.
-func (s *Service) noteRefund(msg *telegram.Message) {
+func (s *Service) noteRefund(msg *telegram.Message) error {
 	if _, _, isCrystal := cards.ParseCrystalPayload(msg.RefundedPayment.InvoicePayload); isCrystal {
-		s.refundCrystals(msg)
-		return
+		return s.refundCrystals(msg)
 	}
 	if _, _, _, isFarosat := farosat.ParsePayload(msg.RefundedPayment.InvoicePayload); isFarosat {
-		s.refundFarosat(msg)
-		return
+		return s.refundFarosat(msg)
 	}
 	if _, _, _, isGalaxy := farosat.ParseGalaxyPayload(msg.RefundedPayment.InvoicePayload); isGalaxy {
-		s.refundGalaxy(msg)
-		return
+		return s.refundGalaxy(msg)
 	}
 	if _, isGroupAI := parseGroupAIPlan(msg.RefundedPayment.InvoicePayload); isGroupAI {
-		s.refundGroupAI(msg)
-		return
+		return s.refundGroupAI(msg)
 	}
 	s.opts.Logger.Info("a payment of no known kind was refunded", "charge_id", msg.RefundedPayment.TelegramPaymentChargeID)
+	return nil
 }
 
 // refusePaymentsCommand is the answer to /payments from someone who may not

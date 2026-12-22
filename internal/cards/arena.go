@@ -292,6 +292,34 @@ func (h *handler) modeSaved(ctx context.Context, userID int64, mode, theme strin
 	return team, ok, own, nil
 }
 
+// mayAttack reports whether the arena offers userID this opponent: one it
+// last showed them, one it may draw for them now, the table's leader, or
+// one who attacked them, whom they may answer. Any other ID came from no
+// page of the arena.
+func (h *handler) mayAttack(ctx context.Context, userID, opponent int64) (bool, error) {
+	if ids, ok := h.offered.Load(userID); ok && slices.Contains(ids.([]int64), opponent) {
+		return true, nil
+	}
+	is := func(p storage.ArenaPlayer) bool { return p.UserID == opponent }
+	top, err := h.Store.ArenaTop(ctx, arenaTopSize)
+	if err != nil {
+		return false, err
+	}
+	pool, err := h.arenaPool(ctx, userID, top)
+	if err != nil || slices.ContainsFunc(pool, is) {
+		return err == nil, err
+	}
+	leader, ok, err := h.arenaLeader(ctx, userID, top)
+	if err != nil || ok && is(leader) {
+		return err == nil, err
+	}
+	battles, err := h.Store.ArenaBattles(ctx, userID, ArenaHistory)
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(battles, func(b storage.ArenaBattle) bool { return !b.Attacked && b.OpponentID == opponent }), nil
+}
+
 // foeTeam is an opponent's saved team as an attack would meet it, so that
 // the player can look at it first; nil when it cannot be read.
 func (h *handler) foeTeam(ctx context.Context, userID int64) []fighterView {
@@ -369,6 +397,11 @@ func (h *handler) arenaView(ctx context.Context, user miniapp.User, shown []int6
 		h.Logger.Error("could not read the arena", "user_id", user.ID, "error", err)
 		return nil, errUnavailable
 	}
+	ids := make([]int64, len(opponents))
+	for i, p := range opponents {
+		ids[i] = p.UserID
+	}
+	h.offered.Store(user.ID, ids)
 	// Each opponent's team is read beside the others'.
 	teams := make([][]fighterView, len(opponents))
 	var reading errgroup.Group
@@ -496,6 +529,12 @@ func (h *handler) arenaAttack(ctx context.Context, user miniapp.User, opponent i
 	}
 	if !ok {
 		return map[string]any{"refused": "no_team"}, failure{}
+	}
+	if may, err := h.mayAttack(ctx, user.ID, opponent); err != nil {
+		h.Logger.Error("could not check an arena opponent", "user_id", user.ID, "opponent", opponent, "error", err)
+		return nil, errUnavailable
+	} else if !may {
+		return map[string]any{"refused": "opponent_gone"}, failure{}
 	}
 	if !theirsSet {
 		return map[string]any{"refused": "opponent_gone"}, failure{}

@@ -36,7 +36,7 @@ const (
 type ReportBook interface {
 	AddReport(ctx context.Context, r storage.Report) (int64, error)
 	OpenReports(ctx context.Context, chatID int64, since time.Time, limit int) ([]storage.Report, error)
-	SettleReport(ctx context.Context, id int64, status string, by int64) (storage.Report, bool, error)
+	SettleReport(ctx context.Context, chatID, id int64, status string, by int64) (storage.Report, bool, error)
 }
 
 // WarnList lists the members' warnings, for /warns.
@@ -231,7 +231,7 @@ func (s *Service) pressedReport(q *telegram.CallbackQuery) {
 		answer("Shikoyatni adminlar va moderatorlar ko'rib chiqadi.", true)
 		return
 	}
-	r, settled, err := s.opts.Reports.SettleReport(ctx, id, status, q.From.ID)
+	r, settled, err := s.opts.Reports.SettleReport(ctx, q.Message.Chat.ID, id, status, q.From.ID)
 	switch {
 	case err != nil:
 		answer("Hozir bo'lmadi, birozdan keyin bosing.", true)

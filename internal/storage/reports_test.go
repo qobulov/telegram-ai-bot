@@ -19,11 +19,14 @@ func TestReportsSettleOnce(t *testing.T) {
 	if err != nil || len(open) != 1 || open[0].Quote != "reklama" {
 		t.Fatalf("open = %+v, %v", open, err)
 	}
-	r, settled, err := store.SettleReport(ctx, id, "banned", 9)
+	if _, settled, _ := store.SettleReport(ctx, -100-1, id, "banned", 9); settled {
+		t.Fatal("a report was settled from another group")
+	}
+	r, settled, err := store.SettleReport(ctx, -100, id, "banned", 9)
 	if err != nil || !settled || r.TargetID != 7 {
 		t.Fatalf("settle = %+v %v %v", r, settled, err)
 	}
-	if _, settled, _ := store.SettleReport(ctx, id, "rejected", 9); settled {
+	if _, settled, _ := store.SettleReport(ctx, -100, id, "rejected", 9); settled {
 		t.Error("settled twice")
 	}
 	if open, _ := store.OpenReports(ctx, -100, time.Now().Add(-time.Hour), 10); len(open) != 0 {
