@@ -61,6 +61,7 @@ func TestWeatherWithoutACityTakesTheAskersTown(t *testing.T) {
 		{name: "a city named in another spelling wins too", userID: 7, words: "Ташкентда ҳаво қандай", args: `{"city":"Toshkent"}`, place: "Toshkent", lat: "41.2647", timezone: "Asia/Tashkent"},
 		{name: "a city the model guessed gives way to the shared town", userID: 7, words: "Mari ob havo qanaqa", args: `{"city":"Toshkent"}`, place: "Andijon", lat: "40.7821", timezone: "Asia/Tashkent", note: "town the asker shared"},
 		{name: "a city guessed for one who shared none gives way to Tashkent", userID: 9, words: "Ob havo qanday maria", args: `{"city":"Samarqand"}`, place: "Toshkent", lat: "41.2647", timezone: "Asia/Tashkent", note: "shared none"},
+		{name: "a city abroad stays when only its country was named", userID: 7, words: "Italiada havo qanaqa", args: `{"city":"Rome"}`, place: "Rim", lat: "41.8919", timezone: "Europe/Rome"},
 		{name: "a follow-up keeps the city of the talk", userID: 7, words: "ertaga-chi?", args: `{"city":"Toshkent"}`, place: "Toshkent", lat: "41.2647", timezone: "Asia/Tashkent"},
 	}
 	for _, test := range tests {

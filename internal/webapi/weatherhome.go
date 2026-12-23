@@ -22,10 +22,16 @@ const minPlacePrefix = 4
 
 // guessedCity reports a city the asker did not name in words that ask
 // about the weather. Outside a turn, or when the words do not ask about
-// the weather (a follow-up such as "ertaga-chi?"), the city is taken.
+// the weather (a follow-up such as "ertaga-chi?"), the city is taken. So is
+// a place outside Uzbekistan: the model guesses only towns near its
+// members, and "погода в ивантеевке" and "Italiada havo" (Rome) got
+// Tashkent's weather, as no word spelled the city (2026-12-16, 12-22).
 func guessedCity(ctx context.Context, city string) bool {
 	caller, ok := tools.CallerFrom(ctx)
 	if !ok || !askerWeatherWords.MatchString(caller.Words) {
+		return false
+	}
+	if known, found := lookupPlace(city); !found || known.timezone != "" {
 		return false
 	}
 	return !namesPlace(caller.Words, city)
