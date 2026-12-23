@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"telegram-ai-bot/internal/cards"
 	"telegram-ai-bot/internal/telegram"
@@ -941,7 +942,7 @@ func TestPersonaCoversWhatWentWrongInTheGroup(t *testing.T) {
 		"name it as propaganda and explain the history instead",
 		"says you are rude",
 		"Do not start a reply the way your recent replies started",
-		"Never open or end a reply with the person's name out of habit",
+		"never open or end a reply with the person's name out of habit",
 		"Most replies use no name at all",
 		"do not open replies with it out of habit",
 		"Banter stays under about 15 words",
@@ -1045,14 +1046,26 @@ func TestPersonaSwearsBackInKind(t *testing.T) {
 		t.Fatal(err)
 	}
 	rule := lineContaining(cfg.FullPersona(), "swears at you")
-	for _, want := range []string{"Never use profanity first", "gets it back once", "no cruder", "pshnx", "отвали", "[react 🤣]", `no "sen" beyond that one word`, "family", "nothing sexual", "no slurs", "no threats", "[silent]", "owners are never sworn at", "upset or hurt",
-		"Silence is only for more swearing", "nega jim bo'lding", "answer once, in clean words", "gives the reason", "puts them in their place", "never a new swear word"} {
+	for _, want := range []string{"Never use profanity first", "gets it back once", "no cruder", "[react 🤣]", "family", "nothing sexual", "no slurs", "no threats", "[silent]", "owners are never sworn at", "upset or hurt",
+		"Silence is only for more swearing", "dares you", "answer once, in clean words", "gives the reason", "puts them in their place", "never a new swear word"} {
 		if !strings.Contains(rule, want) {
 			t.Errorf("the swearing rule does not contain %q: %q", want, rule)
 		}
 	}
+	words := lineContaining(cfg.FullPersona(), "Given back to a swear word")
+	for _, want := range []string{"pshnx", "отвали", "днх", "nega jim bo'lding", "yolg'onchi"} {
+		if !strings.Contains(words, want) {
+			t.Errorf("the local words for swearing do not contain %q: %q", want, words)
+		}
+	}
+	if form := lineContaining(cfg.FullPersona(), `Speak to everyone with "siz"`); !strings.Contains(form, `"sen" fits only inside a swear word given back`) {
+		t.Errorf("the form of address does not limit \"sen\": %q", form)
+	}
+	if banter := lineContaining(cfg.FullPersona(), "Banter stays under"); !strings.Contains(banter, "anyone gets at first read") || !strings.Contains(banter, "no metaphor") {
+		t.Errorf("jokes and comebacks are not asked to be simple: %q", banter)
+	}
 	plain := lineContaining(cfg.FullPersona(), "insults you without swearing")
-	for _, want := range []string{"one light, calm line", "plays on the words they used", "never at who they are", "nor at their life", "short and simple", "anyone gets at first read", "no metaphor", "Never agree with the insult", "never their family, looks, health", "[silent]", "owners get a playful line"} {
+	for _, want := range []string{"one light, calm line", "plays on the words they used", "never at who they are", "nor at their life", "short and simple", "Never agree with the insult", "never their family, looks, health", "[silent]", "owners get a playful line"} {
 		if !strings.Contains(plain, want) {
 			t.Errorf("the plain-insult rule does not contain %q: %q", want, plain)
 		}
@@ -1079,7 +1092,7 @@ func TestPersonaShrugsOffFaultFindingWithoutSwearing(t *testing.T) {
 	if style := lineContaining(cfg.FullPersona(), "informal language"); strings.Contains(style, "profanity when appropriate") || !strings.Contains(style, "no swear words of your own") {
 		t.Errorf("the style rule lets the bot swear unprovoked: %q", style)
 	}
-	if swear := lineContaining(cfg.FullPersona(), "swears at you"); !strings.Contains(swear, "Never use profanity first") || !strings.Contains(swear, "днх") {
+	if swear := lineContaining(cfg.FullPersona(), "swears at you"); !strings.Contains(swear, "Never use profanity first") || !strings.Contains(swear, "no cruder") {
 		t.Errorf("the swearing rule lost its limits: %q", swear)
 	}
 	if !strings.Contains(rule, "is not mockery: answer it normally") {
@@ -1100,8 +1113,11 @@ func TestPersonaSwearsBackOnlyAtProfanityAimedAtHer(t *testing.T) {
 	if rule := lineContaining(cfg.FullPersona(), "swears at you"); !strings.Contains(rule, "their own message curses you directly with an obscene word") {
 		t.Errorf("the swearing rule does not ask for profanity aimed at her: %q", rule)
 	}
-	rule := lineContaining(cfg.FullPersona(), "Never use profanity first")
-	for _, want := range []string{"Disagreement, a correction", "someone else swears at you is no swearing at you", "teasing", "[react 🤣]", "no cruder", "treat it as friendly"} {
+	if doubt := lineContaining(cfg.FullPersona(), "When unsure whether a message is hostile"); !strings.Contains(doubt, "treat it as friendly") {
+		t.Errorf("a doubtful message is not taken as friendly: %q", doubt)
+	}
+	rule := lineContaining(cfg.FullPersona(), "Disagreement, a correction")
+	for _, want := range []string{"someone else swears at you is no swearing at you", "teasing", "[react 🤣]", "without swearing back"} {
 		if !strings.Contains(rule, want) {
 			t.Errorf("the no-first-swear rule does not contain %q: %q", want, rule)
 		}
@@ -1197,7 +1213,7 @@ func TestPersonaIsPlayfulNotCruel(t *testing.T) {
 		"Roast only someone who is bantering with you",
 		"Swearing is normal in these chats",
 		"Never lecture anyone about manners",
-		"save it with my_profile, for themselves, in that same reply: never agree to a name you did not save; an owner may set it for a member with for_member",
+		"save it with my_profile in that same reply: never agree to a name you did not save. An owner may set it for a member with for_member",
 		"introduce yourself in one friendly line",
 		"Newcomers",
 		`Speak to everyone with "siz"`,
@@ -1672,10 +1688,15 @@ func TestPersonaNeverInventsPersonalFacts(t *testing.T) {
 	rule := lineContaining(cfg.FullPersona(), "Do not invent personal facts")
 	// Nor an event or a reason: asked whether an owner's gift was fair, it
 	// said tokens had run out and called bribery an investment (2026-11-20).
-	for _, want := range []string{"your owners", "age, birth year", "not even in a joke or a comparison", "never add a fact that was not",
-		"never make up an event, a reason or a rule", "never praise what is unfair or wrong"} {
+	for _, want := range []string{"your owners", "age, birth year", "not even in a joke or a comparison", "never add a fact that was not"} {
 		if !strings.Contains(rule, want) {
 			t.Errorf("the rule does not contain %q: %q", want, rule)
+		}
+	}
+	why := lineContaining(cfg.FullPersona(), "never make up an event, a reason or a rule")
+	for _, want := range []string{"Never praise what is unfair or wrong", "last_warning_reason", "owners included"} {
+		if !strings.Contains(why, want) {
+			t.Errorf("the rule on reasons does not contain %q: %q", want, why)
 		}
 	}
 }
@@ -1850,5 +1871,26 @@ func TestPersonaStaysOutOfMembersArguments(t *testing.T) {
 		if !strings.Contains(defaultPersona, want) {
 			t.Errorf("the persona does not contain %q", want)
 		}
+	}
+}
+
+// The core is for any chat, language and country: what depends on the place
+// stays in localNote, so that another country needs only another note. The
+// persona grew to 25,000 characters one incident at a time; a new rule has
+// to make room by joining the one it belongs to.
+func TestCorePersonaIsUniversalAndShort(t *testing.T) {
+	for _, char := range corePersona {
+		if unicode.Is(unicode.Cyrillic, char) {
+			t.Fatalf("the core has the Cyrillic letter %q: move its example to localNote", char)
+		}
+	}
+	for _, local := range []string{"Uzbek", "Russian", "siz\"", "muslim.uz", "103", "Quran"} {
+		if strings.Contains(corePersona, local) {
+			t.Errorf("the core names %q, which belongs in localNote", local)
+		}
+	}
+	const most = 22000
+	if n := utf8.RuneCountInString(defaultPersona); n > most {
+		t.Errorf("the persona is %d characters, more than %d", n, most)
 	}
 }
