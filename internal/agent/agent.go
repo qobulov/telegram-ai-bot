@@ -611,6 +611,7 @@ func finishText(t *turn, answer string) (Answer, error) {
 	answer = withoutTicks(answer)
 	answer = uzscript.OneScript(answer)
 	answer = withoutTrailingLaugh(answer)
+	answer = withoutRepeatedAddress(t.history, answer)
 	if t.req.LatinScript && uzscript.IsUzbekCyrillic(answer) {
 		answer = uzscript.Latin(answer)
 	}
