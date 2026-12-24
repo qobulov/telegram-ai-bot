@@ -558,7 +558,13 @@ func emptyAnswer(t *turn) error {
 	return fmt.Errorf("%w (finish reason %s)", ai.ErrEmptyResponse, t.emptyReason)
 }
 
+// photoMarker finds the "<photo>" that opens a picture's caption in the
+// history and which models copy: 10 captions of 2026-12-23 were sent with
+// it, once as "<пҳото>", its letters turned Cyrillic with the answer's.
+var photoMarker = regexp.MustCompile(`(?i)^(?:\s*<\s*(?:photo|фото|п[ҳх]ото)\s*>)+\s*`)
+
 func finishText(t *turn, answer string) (Answer, error) {
+	answer = photoMarker.ReplaceAllString(answer, "")
 	if answer == "" {
 		return Answer{}, emptyAnswer(t)
 	}

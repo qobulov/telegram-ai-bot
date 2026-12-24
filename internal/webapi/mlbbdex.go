@@ -40,7 +40,10 @@ const (
 	artworkTypos = 2
 	// skinPictureLimit is well above a skin artwork's 110 KB.
 	skinPictureLimit = 2 << 20
-	skinJPEGQuality  = 90
+	// minTypoName is the shortest skin name matched despite a typo: shorter
+	// ones differ by a letter or two from other skins' names.
+	minTypoName     = 8
+	skinJPEGQuality = 90
 	// shownPoint caps each strength or weakness in a hero's analysis.
 	shownPoint = 120
 	maxPoints  = 4
@@ -76,7 +79,10 @@ type mlbbSkin struct {
 }
 
 type mlbbSkinsOutput struct {
-	Hero          string     `json:"hero"`
+	Hero string `json:"hero"`
+	// Total is how many skins the hero has: left to count them, the model
+	// said 10 of 11.
+	Total         int        `json:"total"`
 	Skins         []mlbbSkin `json:"skins"`
 	AlsoInArtwork []string   `json:"also_in_artwork,omitempty"`
 	Source        string     `json:"source"`
@@ -221,7 +227,7 @@ func (a *apis) mlbbSkins(ctx context.Context, name, skin string) (mlbbSkinsOutpu
 	// Newest first, so a long list loses the oldest: "2016" sorts before
 	// "2022-01-22" as text.
 	slices.SortStableFunc(skins, func(x, y dexSkin) int { return strings.Compare(y.Release, x.Release) })
-	out := mlbbSkinsOutput{Hero: hero.Data.Name, Skins: []mlbbSkin{}, Source: dexSource, Note: note}
+	out := mlbbSkinsOutput{Hero: hero.Data.Name, Total: len(skins), Skins: []mlbbSkin{}, Source: dexSource, Note: note}
 	for _, s := range skins[:min(len(skins), maxSkins)] {
 		out.Skins = append(out.Skins, mlbbSkin{
 			Name:         cleanText(s.Name, maxHeroName),
@@ -257,9 +263,43 @@ func (a *apis) sendSkinPicture(ctx context.Context, hero dexHero, skin string) s
 }
 
 // skinPicturePath finds a skin's picture by its name however it is
-// written: the artwork, or else the in-game picture of a listed skin.
+// written: the artwork, or else the in-game picture of a listed skin. A name
+// a typo away is taken when none is the same, as the wiki itself has
+// "Infernal Wrymlord", which the model asks for as "Wyrmlord".
 func skinPicturePath(hero dexHero, skin string) string {
 	wanted := normalizeName(skin)
+	if path := namedPicturePath(hero, wanted); path != "" || len([]rune(wanted)) < minTypoName {
+		return path
+	}
+	closest, distance := "", artworkTypos+1
+	for _, name := range pictureNames(hero) {
+		if d := editDistance(name, wanted); d < distance {
+			closest, distance = name, d
+		}
+	}
+	if closest == "" {
+		return ""
+	}
+	return namedPicturePath(hero, closest)
+}
+
+// pictureNames is the normalized names of the hero's artworks and listed
+// skins, sorted so that the closest one is always the same.
+func pictureNames(hero dexHero) []string {
+	var names []string
+	for name := range hero.Data.Illustrations {
+		names = append(names, normalizeName(name))
+	}
+	for _, s := range hero.Data.Skins {
+		names = append(names, normalizeName(s.Name))
+	}
+	slices.Sort(names)
+	return names
+}
+
+// namedPicturePath is the picture of the skin whose normalized name is
+// exactly wanted.
+func namedPicturePath(hero dexHero, wanted string) string {
 	for name, path := range hero.Data.Illustrations {
 		if normalizeName(name) == wanted && strings.HasPrefix(path, "/") {
 			return path

@@ -160,7 +160,7 @@ func TestMLBBSkins(t *testing.T) {
 		{Name: "Psion of Tomorrow", Tier: "Legend (Supreme)", Released: "2022-04-25", Availability: "Limited", Series: "Legend", Price: "Obtained via the Galactic Starhawk event"},
 		{Name: "Ms. Violet", Released: "2019", Availability: "Available", Price: "599 diamonds or 32000 battle points"},
 	}
-	if !slices.Equal(out.Skins, want) || out.Hero != "Guinevere" {
+	if !slices.Equal(out.Skins, want) || out.Hero != "Guinevere" || out.Total != 3 {
 		t.Errorf("skins = %+v, want newest first, Supreme named Legend", out.Skins)
 	}
 	if !slices.Equal(out.AlsoInArtwork, []string{"Daybreak Halo"}) {
@@ -346,7 +346,7 @@ func TestMLBBSkinPicture(t *testing.T) {
 	// The smallest lossless WebP: one white pixel.
 	webpPicture.Write([]byte{0x52, 0x49, 0x46, 0x46, 0x1a, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4c,
 		0x0d, 0x00, 0x00, 0x00, 0x2f, 0x00, 0x00, 0x00, 0x10, 0x07, 0x10, 0x11, 0x11, 0x88, 0x88, 0xfe, 0x07, 0x00})
-	for skin, sent := range map[string]bool{"daybreak halo": true, "Lady Crane": false} {
+	for skin, sent := range map[string]bool{"daybreak halo": true, "Daybraek Halo": true, "Lady Crane": false} {
 		u := newUpstream(t, map[string]stub{
 			"/dex/api/v1/heroes":           ok(dexHeroList),
 			"/dex/api/v1/heroes/guinevere": ok(dexGuinevere),

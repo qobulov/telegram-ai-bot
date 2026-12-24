@@ -15,7 +15,7 @@ const addressWords = `oka|okam|bro|master|ока|оқа|окам|оқам|бро
 // vocative is a form of address set off by a comma, with what follows it:
 // "Bo'ldi, oka." or "Bo'ldi, oka, kutamiz". One without a comma is left, as
 // it may be a member's name ("Shavkat oka").
-var vocative = regexp.MustCompile(`(?i),\s*(?:` + addressWords + `)([,.!?…]|\s*$)`)
+var vocative = regexp.MustCompile(`(?i),\s*(?:` + addressWords + `)([,.:!?…]|\s*$)`)
 
 var addressWord = regexp.MustCompile(`(?i)^(?:` + addressWords + `)$`)
 
