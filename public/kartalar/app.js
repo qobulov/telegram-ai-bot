@@ -1898,15 +1898,17 @@
   // animeGoal is an anime's collection: the cards it needs (those only an
   // event gives, limited or not, aside, as the server counts them), how many
   // are held, and its reward's state: none (too small), open, ready (all
-  // held) or claimed.
+  // held) or claimed. An event's anime needs none, so all its cards are
+  // counted, for no reward: it read 0 / 0 before.
   function animeGoal(name, list) {
     const need = list.filter((c) => !c.limited && !c.event_only);
-    const held = need.filter((c) => heldCount(c.id)).length;
+    const counted = need.length ? need : list;
+    const held = counted.filter((c) => heldCount(c.id)).length;
     let state = "none";
     if (animeReward && need.length >= animeReward.least) {
       state = animeClaimed.has(name) ? "claimed" : held === need.length ? "ready" : "open";
     }
-    return { need: need.length, held, state };
+    return { need: counted.length, held, state };
   }
   function heldCount(id) {
     const own = cards.find((c) => c.id === id);
