@@ -190,6 +190,44 @@ func (s *Store) OpenCardBox(ctx context.Context, userID int64, name, box string,
 	return shards, left, nil
 }
 
+// OpenAllCardBoxes opens every box of the kind the player holds at once,
+// each giving the crystals draw answers for it; ErrNoCardBox when they hold
+// none. It returns what each gave and the player's crystals after.
+func (s *Store) OpenAllCardBoxes(ctx context.Context, userID int64, name, box string, draw func() int) (won []int, shards int, err error) {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := lockCardPlayer(ctx, tx, userID, name); err != nil {
+			return err
+		}
+		var held int
+		err := tx.QueryRow(ctx, `
+			SELECT count FROM card_boxes WHERE user_id = $1 AND box = $2 AND count > 0 FOR UPDATE`, userID, box).Scan(&held)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNoCardBox
+		}
+		if err != nil {
+			return err
+		}
+		total := 0
+		for range held {
+			crystals := draw()
+			won = append(won, crystals)
+			total += crystals
+		}
+		if _, err := tx.Exec(ctx, `UPDATE card_boxes SET count = 0 WHERE user_id = $1 AND box = $2`, userID, box); err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, `UPDATE card_players SET shards = shards + $2 WHERE user_id = $1 RETURNING shards`,
+			userID, total).Scan(&shards)
+	})
+	if errors.Is(err, ErrNoCardBox) {
+		return nil, 0, err
+	}
+	if err != nil {
+		return nil, 0, fmt.Errorf("storage: open all card boxes: %w", err)
+	}
+	return won, shards, nil
+}
+
 // MemberByUsername is the user the bot last saw under @username in any
 // group, for an owner's command; ErrUnknownAuthor when there is none.
 func (s *Store) MemberByUsername(ctx context.Context, username string) (int64, error) {

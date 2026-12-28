@@ -174,6 +174,19 @@ func (f *fakeStore) OpenCardBox(_ context.Context, _ int64, _, box string, cryst
 	f.shards += crystals
 	return f.shards, f.boxes[box], nil
 }
+func (f *fakeStore) OpenAllCardBoxes(ctx context.Context, userID int64, name, box string, draw func() int) (won []int, shards int, err error) {
+	if f.boxes[box] <= 0 {
+		return nil, 0, storage.ErrNoCardBox
+	}
+	for f.boxes[box] > 0 {
+		crystals := draw()
+		won = append(won, crystals)
+		if shards, _, err = f.OpenCardBox(ctx, userID, name, box, crystals); err != nil {
+			return nil, 0, err
+		}
+	}
+	return won, shards, nil
+}
 func (f *fakeStore) AnimeRewardsClaimed(context.Context, int64) ([]string, error) {
 	var claimed []string
 	for anime := range f.animes {

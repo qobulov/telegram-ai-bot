@@ -93,6 +93,7 @@ type Store interface {
 	ClaimCardMail(ctx context.Context, userID int64, name string, id int64) (storage.CardMail, storage.CardOpening, bool, error)
 	ClaimAllCardMail(ctx context.Context, userID int64, name string) (storage.CardMail, storage.CardOpening, int, error)
 	OpenCardBox(ctx context.Context, userID int64, name, box string, crystals int) (shards, left int, err error)
+	OpenAllCardBoxes(ctx context.Context, userID int64, name, box string, draw func() int) (won []int, shards int, err error)
 	ClaimAnimeReward(ctx context.Context, userID int64, name, anime string, tokens int) (after int, claimed bool, err error)
 }
 
@@ -501,6 +502,8 @@ func (h *handler) serve(r *http.Request) (any, failure) {
 		return h.mailClaimAll(ctx, opened.User)
 	case "box_open":
 		return h.boxOpen(ctx, opened.User, req.Item)
+	case "box_open_all":
+		return h.boxOpenAll(ctx, opened.User, req.Item)
 	case "offer":
 		return h.offer(ctx, opened.User, req.Card, req.Want)
 	case "take":

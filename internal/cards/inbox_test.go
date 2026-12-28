@@ -76,6 +76,33 @@ func TestMailClaimAll(t *testing.T) {
 	}
 }
 
+// All boxes held open with one request, each prize drawn by itself; with
+// none left it is refused.
+func TestBoxOpenAll(t *testing.T) {
+	now := time.Now()
+	store := &fakeStore{boxes: map[string]int{"box": 3}}
+	rolls := 0
+	h := NewHandler(Options{BotToken: testToken, Store: store, Now: func() time.Time { return now }, BoxRoll: func(n int) int {
+		rolls++
+		if rolls == 2 {
+			return n - 1
+		}
+		return 0
+	}})
+	body := map[string]any{"init_data": signedInit(7, now), "action": "box_open_all", "item": "box"}
+	got := postBody(t, h, body)
+	if won, _ := got["won"].([]any); len(won) != 3 || won[0] != 1800.0 || won[1] != 5000.0 || won[2] != 1800.0 || got["shards"] != 8600.0 {
+		t.Fatalf("open all = %v", got)
+	}
+	if again := postBody(t, h, body); again["refused"] != "none" {
+		t.Fatalf("a second open of all = %v", again)
+	}
+	body["item"] = "c300"
+	if bad := postBody(t, h, body); bad["error"] == nil {
+		t.Fatalf("a plain pack opened as a box: %v", bad)
+	}
+}
+
 // Opening the app while an event runs mails its gift, so a player who
 // begins during the event gets it too; an event over or with no gift
 // mails none.

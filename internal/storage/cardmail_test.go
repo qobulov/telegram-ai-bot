@@ -135,6 +135,51 @@ func TestClaimAllCardMail(t *testing.T) {
 	}
 }
 
+// All boxes held are opened at once, each drawn by itself, and once even by
+// opens made at the same time; another player's stay.
+func TestOpenAllCardBoxes(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	seedArena(t, store)
+	setWallet(t, store, 1, 0, 5)
+	if _, err := store.pool.Exec(ctx, `INSERT INTO card_boxes (user_id, box, count) VALUES (1, 'box', 5), (2, 'box', 2)`); err != nil {
+		t.Fatal(err)
+	}
+
+	var wg sync.WaitGroup
+	results := make(chan int, 4)
+	for range 4 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			next := 0
+			won, shards, err := store.OpenAllCardBoxes(ctx, 1, "Ali", "box", func() int { next += 100; return next })
+			if err != nil && !errors.Is(err, ErrNoCardBox) {
+				t.Error(err)
+			}
+			if err == nil && shards != 5+100+200+300+400+500 {
+				t.Errorf("won %v, %d crystals after", won, shards)
+			}
+			results <- len(won)
+		}()
+	}
+	wg.Wait()
+	close(results)
+	total := 0
+	for n := range results {
+		total += n
+	}
+	if total != 5 {
+		t.Fatalf("%d boxes opened, want 5", total)
+	}
+	if boxes, _ := store.CardBoxes(ctx, 1); boxes["box"] != 0 {
+		t.Fatalf("boxes left = %v", boxes)
+	}
+	if boxes, _ := store.CardBoxes(ctx, 2); boxes["box"] != 2 {
+		t.Fatalf("another player's boxes = %v", boxes)
+	}
+}
+
 // An event's gift is mailed to a player once, however often it is given.
 func TestGiveEventGiftOnce(t *testing.T) {
 	store := newTestStore(t)

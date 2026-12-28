@@ -112,6 +112,24 @@ func (h *handler) boxOpen(ctx context.Context, user miniapp.User, id string) (an
 	return map[string]any{"won": won, "least": pack.Box[0].Crystals, "shards": shards, "left": left}, failure{}
 }
 
+// boxOpenAll opens every box of the kind the player holds, as the owners
+// asked on 2026-12-28, each prize drawn by itself as boxOpen's is.
+func (h *handler) boxOpenAll(ctx context.Context, user miniapp.User, id string) (any, failure) {
+	pack, ok := BoxByID(id)
+	if !ok {
+		return nil, errBadRequest
+	}
+	won, shards, err := h.Store.OpenAllCardBoxes(ctx, user.ID, name(user), id, func() int { return pack.Draw(h.boxRoll()) })
+	switch {
+	case errors.Is(err, storage.ErrNoCardBox):
+		return map[string]any{"refused": "none"}, failure{}
+	case err != nil:
+		h.Logger.Error("could not open all card boxes", "user_id", user.ID, "box", id, "error", err)
+		return nil, errUnavailable
+	}
+	return map[string]any{"won": won, "least": pack.Box[0].Crystals, "shards": shards}, failure{}
+}
+
 func (h *handler) boxRoll() func(int) int {
 	if h.BoxRoll != nil {
 		return h.BoxRoll
