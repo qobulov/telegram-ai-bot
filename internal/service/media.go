@@ -369,6 +369,10 @@ func (s *Service) download(ctx context.Context, in incoming, m media) (ai.Conten
 	if m.document != "" {
 		return s.documentPart(in, m, data)
 	}
+	data, blank := onBackdrop(data)
+	if blank {
+		return ai.ContentPart{}, false // the label alone tells of it
+	}
 	// Telegram serves photos as JPEG and stickers as WebP; the bytes say
 	// which, so the declared type does not have to be trusted.
 	mimeType := http.DetectContentType(data)

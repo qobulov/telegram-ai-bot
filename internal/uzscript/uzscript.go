@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 var cyrillicToLatin = map[rune]string{
@@ -55,9 +56,36 @@ var nameWithEnding = regexp.MustCompile("^\\p{Lu}\\p{Latin}*['ʻʼ’‘`]\\p{Cy
 func OneScript(text string) string {
 	text = mendMixedWords(text)
 	if IsUzbekCyrillic(text) {
-		text = cyrillicSmallWords(text)
+		return cyrillicSmallWords(text)
 	}
-	return text
+	return latinUzbekWords(text)
+}
+
+// strayShare is how many times more Latin letters than Cyrillic a text has
+// for its Cyrillic words to be strays, not a text with a long link in it.
+const strayShare = 3
+
+// latinUzbekWords writes in Latin the words of a mostly Latin text that are
+// in Uzbek Cyrillic, told by letters Russian does not have ("gaplashib
+// кўрсин", 2026-12-26); a quoted one stays, as does a Russian word.
+func latinUzbekWords(text string) string {
+	if c, l := letters(text); c == 0 || c*strayShare > l {
+		return text
+	}
+	var b strings.Builder
+	last := 0
+	for _, at := range letterRun.FindAllStringIndex(text, -1) {
+		word := text[at[0]:at[1]]
+		before, _ := utf8.DecodeLastRuneInString(text[:at[0]])
+		if _, l := letters(word); l > 0 || !strings.ContainsAny(strings.ToLower(word), "ўқғҳ") || strings.ContainsRune(`"«“„@/`, before) {
+			continue
+		}
+		b.WriteString(text[last:at[0]])
+		b.WriteString(strings.ReplaceAll(Latin(word), "ʻ", "'"))
+		last = at[1]
+	}
+	b.WriteString(text[last:])
+	return b.String()
 }
 
 // cyrillicSmallWords writes in Cyrillic the Latin words of an Uzbek

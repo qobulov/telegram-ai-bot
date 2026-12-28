@@ -79,6 +79,9 @@ func (fakeMemberInfo) CardPlayerOf(context.Context, int64) (storage.CardPlayer, 
 func (fakeMemberInfo) FarosatOf(context.Context, int64, int64) (int, int, error) {
 	return 970, 1, nil
 }
+func (fakeMemberInfo) InFarosatElite(context.Context, int64, int64) (bool, error) {
+	return true, nil
+}
 func (fakeMemberInfo) CardWallet(context.Context, int64) (int, error) {
 	return 30, nil
 }
@@ -98,7 +101,7 @@ func TestMemberInfo(t *testing.T) {
 	}
 	b, _ := json.Marshal(got)
 	for _, want := range []string{`"about":"the asker"`, `"rank":2`, `"warnings":1`, `"last_warning_reason":"spam"`, `"messages_today":12`,
-		`"brought_in_by":"Aziz"`, `"people_brought":5`, `"admin_title":"Moderator"`, `"points":7000`, `"place":2`, `"tokens":4`, `"crystals":30`, `"farosat":{"grams":970,"place":1}`} {
+		`"brought_in_by":"Aziz"`, `"people_brought":5`, `"admin_title":"Moderator"`, `"points":7000`, `"place":2`, `"tokens":4`, `"crystals":30`, `"farosat":{"grams":970,"in_elite":true,"place":1}`} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("member_info = %s, want %s", b, want)
 		}

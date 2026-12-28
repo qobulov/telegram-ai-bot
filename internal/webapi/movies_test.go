@@ -1,8 +1,11 @@
 package webapi
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func moviesOptions(u *upstream) Options {
@@ -35,6 +38,27 @@ func TestMoviesSearchKeepsTitlesOnly(t *testing.T) {
 	}
 	if req.Header.Get("Authorization") != "Bearer tmdb-test" || strings.Contains(req.URL.String(), "tmdb-test") {
 		t.Error("the token must go in the header only")
+	}
+}
+
+// A search says which titles are still to come, and names those past the
+// first five, unrated ones aside.
+func TestMoviesSearchTellsWhatIsOut(t *testing.T) {
+	past, future := testNow.AddDate(0, 0, -1).Format(time.DateOnly), testNow.AddDate(0, 1, 0).Format(time.DateOnly)
+	title := `{"media_type":"movie","id":%d,"title":"Predator %d","release_date":"%s","vote_count":%d}`
+	titles := []string{fmt.Sprintf(title, 1, 1, past, 9), fmt.Sprintf(title, 2, 2, future, 0)}
+	for id := 3; id <= 7; id++ {
+		titles = append(titles, fmt.Sprintf(title, id, id, "1990-01-01", 7-id))
+	}
+	u := newUpstream(t, map[string]stub{"/tmdb/3/search/multi": ok(`{"results":[` + strings.Join(titles, ",") + `]}`)})
+
+	out := result[moviesOutput](t, run(t, moviesOptions(u), "movies", `{"action":"search","query":"Predator"}`))
+
+	if len(out.Titles) != 5 || out.Titles[0].NotOut || !out.Titles[1].NotOut || out.Titles[2].NotOut {
+		t.Errorf("titles = %+v", out.Titles)
+	}
+	if want := []string{"Predator 6 (movie, 1990)"}; !slices.Equal(out.AlsoFound, want) {
+		t.Errorf("also found %v, want %v", out.AlsoFound, want)
 	}
 }
 

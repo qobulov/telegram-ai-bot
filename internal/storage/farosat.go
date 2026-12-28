@@ -118,6 +118,16 @@ func (s *Store) FarosatOf(ctx context.Context, chatID, userID int64) (grams, pla
 	return grams, place, nil
 }
 
+// InFarosatElite reports whether a member is of a group's elite.
+func (s *Store) InFarosatElite(ctx context.Context, chatID, userID int64) (elite bool, err error) {
+	err = s.pool.QueryRow(ctx, `
+		SELECT coalesce((SELECT elite FROM farosat WHERE chat_id = $1 AND user_id = $2), false)`, chatID, userID).Scan(&elite)
+	if err != nil {
+		return false, fmt.Errorf("storage: a member's farosat elite: %w", err)
+	}
+	return elite, nil
+}
+
 // ClaimFarosatAward marks the award of grams given to a member in a group,
 // once: claimed is false when it, or a higher one, was given before, or
 // the member has no farosat there.

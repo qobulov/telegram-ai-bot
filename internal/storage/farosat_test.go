@@ -87,6 +87,11 @@ func TestFarosatElite(t *testing.T) {
 	if _, elite, became, _ := store.JoinFarosatElite(ctx, -100, 1, 300); became || !elite {
 		t.Errorf("joined twice: %v %v", became, elite)
 	}
+	for id, want := range map[int64]bool{1: true, 9: false} {
+		if elite, err := store.InFarosatElite(ctx, -100, id); err != nil || elite != want {
+			t.Errorf("member %d in the elite = %v %v, want %v", id, elite, err, want)
+		}
+	}
 	take, err := store.TakeFarosat(ctx, -100, 1, "Ali", day.AddDate(0, 0, 1), FarosatGains{Plain: 7, Elite: 25})
 	if err != nil || take.Gain != 25 || take.Grams != 32 || !take.Elite {
 		t.Fatalf("an elite take = %+v %v", take, err)

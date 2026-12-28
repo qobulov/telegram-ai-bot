@@ -67,6 +67,8 @@ func TestOneScript(t *testing.T) {
 		"": "",
 		"Устозим, бу buyruq озгина дам олишни талаб қилса ҳам.":         "Устозим, бу буйруқ озгина дам олишни талаб қилса ҳам.",
 		"Telegram'да қидиринг: https://t.me/x ёки @bot, /card ҳам бор.": "Telegram'да қидиринг: https://t.me/x ёки @bot, /card ҳам бор.",
+		"Bolalar bilan gaplashib кўрсин.":                               "Bolalar bilan gaplashib ko'rsin.",
+		"Ruscha \"кот\" degan bo'lsangiz boshqa gap, «қизил» esa rang.": "Ruscha \"кот\" degan bo'lsangiz boshqa gap, «қизил» esa rang.",
 		"Это просто ok, без узбекских букв.":                            "Это просто ok, без узбекских букв.",
 	} {
 		if got := OneScript(text); got != want {

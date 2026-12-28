@@ -18,7 +18,7 @@ const (
 	// memberInfoTimeout leaves room to fetch and look at a photo.
 	memberInfoTimeout = 30 * time.Second
 	memberInfoNote    = "Tell the asker what they asked for from these facts alone, briefly, in their language; never add a number or a rank that is not here. " +
-		"Messages are those the bot saw; rank 0 means no moderator rank; warnings lapse after 30 days, the third mutes for a day."
+		"Messages are those the bot saw; rank 0 means no moderator rank; warnings lapse after 30 days, the third mutes for a day; farosat.in_elite alone says whether they are in the elite, never their grams, as joining spent 300."
 	// memberPhotoPrompt asks the model what a member's photo shows, in
 	// enough detail to comment on it.
 	memberPhotoPrompt = "This is a group member's Telegram profile picture. In English, in two to four sentences, say plainly what it shows, for a playful comment on it: " +
@@ -166,6 +166,7 @@ type MemberInfoStore interface {
 	CardWallet(ctx context.Context, userID int64) (shards int, err error)
 	CardTop(ctx context.Context, limit int) ([]storage.CardPlayer, error)
 	FarosatOf(ctx context.Context, chatID, userID int64) (grams, place int, err error)
+	InFarosatElite(ctx context.Context, chatID, userID int64) (bool, error)
 }
 
 // MemberInfoOptions configures member_info. Store and Telegram are required.
@@ -196,7 +197,7 @@ func MemberInfoTool(opts MemberInfoOptions) Tool {
 	avatars := &avatarDescriptions{eyes: opts.Eyes, prompt: memberPhotoPrompt}
 	return Tool{
 		Name:        "member_info",
-		Description: "What is known about the asker in this group (whose me, the default), the member they replied to (replied) or tagged (tagged): status and admin title or tag, moderator rank (1–5), warnings and the last reason, mutes and bans, messages today and this week, last seen, who brought them in and how many they brought, and their card points, place, cards, tokens, next token and crystals, and their farosat grams and place. Call it whenever someone asks about themselves or a member (\"men haqimda\", \"darajam qaysi\", \"nechta ogohlantirishim bor\", \"мой ранг\"), and before you state anyone's cards, points, tokens, crystals, farosat, rank, warnings or messages, even when the chat or your earlier answers seem to say them: they change. Answer only from what it gives. photo: also what their profile picture shows, when asked to look at, rate or comment on it (\"avatarimga baho ber\", \"profil rasmiga komment\", \"оцени аву\").",
+		Description: "What is known about the asker in this group (whose me, the default), the member they replied to (replied) or tagged (tagged): status and admin title or tag, moderator rank (1–5), warnings and the last reason, mutes and bans, messages today and this week, last seen, who brought them in and how many they brought, and their card points, place, cards, tokens, next token and crystals, and their farosat grams, place and whether they are in the elite. Call it whenever someone asks about themselves or a member (\"men haqimda\", \"darajam qaysi\", \"nechta ogohlantirishim bor\", \"мой ранг\"), and before you state anyone's cards, points, tokens, crystals, farosat, rank, warnings or messages, even when the chat or your earlier answers seem to say them: they change. Answer only from what it gives. photo: also what their profile picture shows, when asked to look at, rate or comment on it (\"avatarimga baho ber\", \"profil rasmiga komment\", \"оцени аву\").",
 		Schema: json.RawMessage(`{"type": "object", "properties": {
 			"whose": {"type": "string", "enum": ["me", "replied", "tagged"], "description": "me, the default; replied for the member their message replies to; tagged for the one member they tagged."},
 			"photo": {"type": "boolean", "description": "Also look at their profile picture."}
@@ -235,7 +236,13 @@ func memberInfo(ctx context.Context, opts MemberInfoOptions, avatars *avatarDesc
 	addCardFacts(ctx, opts, userID, out)
 	// One with 970 grams was told to reach 100 first (2026-12-22).
 	if grams, place, err := opts.Store.FarosatOf(ctx, caller.ChatID, userID); err == nil {
-		out["farosat"] = map[string]any{"grams": grams, "place": place}
+		farosat := map[string]any{"grams": grams, "place": place}
+		// One of the elite with 183 grams was told they were not in it, as
+		// joining takes 300 of them (2026-12-27).
+		if elite, err := opts.Store.InFarosatElite(ctx, caller.ChatID, userID); err == nil {
+			farosat["in_elite"] = elite
+		}
+		out["farosat"] = farosat
 	}
 	if args.Photo {
 		out["photo"] = memberPhoto(ctx, opts, avatars, userID)
