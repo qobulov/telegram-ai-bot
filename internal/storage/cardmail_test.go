@@ -74,6 +74,67 @@ func TestCardMailAndBoxes(t *testing.T) {
 	}
 }
 
+// All waiting letters are claimed at once, and once even by claims made at
+// the same time: not another player's, one claimed before or one dated later.
+func TestClaimAllCardMail(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	seedArena(t, store)
+	setWallet(t, store, 1, 0, 5)
+	send := func(m CardMail) int64 {
+		t.Helper()
+		id, err := store.SendCardMail(ctx, m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	before := send(CardMail{UserID: 1, Box: "box", Boxes: 1})
+	if _, _, claimed, err := store.ClaimCardMail(ctx, 1, "Ali", before); err != nil || !claimed {
+		t.Fatalf("claim one = %v, %v", claimed, err)
+	}
+	send(CardMail{UserID: 1, Box: "box", Boxes: 2, Tokens: 3})
+	send(CardMail{UserID: 1, Box: "box", Boxes: 1, Crystals: 100})
+	send(CardMail{UserID: 1, Tokens: 4})
+	send(CardMail{UserID: 2, Tokens: 50})
+	if _, err := store.pool.Exec(ctx, `
+		INSERT INTO card_mail (user_id, note, tokens, created_at) VALUES (1, 'later', 70, now() + interval '1 hour')`); err != nil {
+		t.Fatal(err)
+	}
+
+	var wg sync.WaitGroup
+	results := make(chan int, 4)
+	for range 4 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			sum, after, letters, err := store.ClaimAllCardMail(ctx, 1, "Ali")
+			if err != nil {
+				t.Error(err)
+			}
+			if letters > 0 && (sum.Boxes != 3 || sum.Tokens != 7 || sum.Crystals != 100 || after.Tokens != 7 || after.Shards != 105) {
+				t.Errorf("claimed %+v, wallet %+v", sum, after)
+			}
+			results <- letters
+		}()
+	}
+	wg.Wait()
+	close(results)
+	total := 0
+	for n := range results {
+		total += n
+	}
+	if total != 3 {
+		t.Fatalf("%d letters claimed, want 3", total)
+	}
+	if boxes, _ := store.CardBoxes(ctx, 1); boxes["box"] != 4 {
+		t.Fatalf("boxes = %v, want 4", boxes)
+	}
+	if _, unclaimed, _ := store.CardInbox(ctx, 2); unclaimed != 1 {
+		t.Fatalf("another player's letters waiting = %d, want 1", unclaimed)
+	}
+}
+
 // An event's gift is mailed to a player once, however often it is given.
 func TestGiveEventGiftOnce(t *testing.T) {
 	store := newTestStore(t)

@@ -41,7 +41,7 @@
       wallet: (n) => `Sizda: ${n} 💎`, crystalsN: (n) => `${n} 💎`, starsN: (n) => `${n} ⭐`, buyFor: (n) => `${n} 💎`, bonus: (p) => `+${p}% foyda`,
       tokensItem: (n) => `${n} ta token`, tokensHint: (n) => `${n} ta karta ochadi, kutmasdan`, packItem: (r) => `${r} paket`, packHint: (n, r) => `${n} ta karta, kamida 1 ta ${r.toLowerCase()} kafolatlangan`,
       matTitle: (n) => `🧱 Materiallar: ${n}`, matHint: "Oddiy va Noyob kartalarning ortiqcha nusxalari materialga aylanadi, har kartaning 1 nusxasi va yulduzlari qoladi. Material bilan quti oling", matSpare: (r, n) => `${r}: ${n} ta ortiqcha nusxa`, matGain: (n, per) => `+${n} 🧱 · nusxasi ${per} 🧱`, matNone: "Ortiqcha nusxa yo'q", matDo: "Parchalash", matAsk: (r, n, g) => `${n} ta ortiqcha ${r} nusxa parchalanadi, +${g} 🧱 olasiz. Har kartaning 1 nusxasi va yulduzlari qoladi. Qaytarib bo'lmaydi. Davom etasizmi?`, matDone: (n, g) => `🧱 ${n} ta nusxa parchalandi · +${g}`, matBox: (r) => `${r} quti`, matBoxHint: (r) => `1 ta ${r} karta`, matFew: "Material yetmaydi",
-      boxTitle: "🎁 Almaz box", bagBoxes: "🎁 Qutilar", bagMail: "📬 Pochta", bagNoBoxes: "Hozircha quti yo'q", bagNoMail: "Xat yo'q", bagOpen: "Ochish", bagClaim: "Olish", bagGift: "Sovg'a", bagClaimed: (s) => `✅ Olindi: ${s}`, bagBoxN: (n) => `${n} ta Almaz box`, bagTokensN: (n) => `${n} token`, bagCrystalsN: (n) => `${n} kristall`, boxRange: (a, b) => `${a}–${b} 💎`, boxGot: "Almaz box ochildi!", boxLucky: "🔥 Omadingiz keldi!",
+      boxTitle: "🎁 Almaz box", bagBoxes: "🎁 Qutilar", bagMail: "📬 Pochta", bagNoBoxes: "Hozircha quti yo'q", bagNoMail: "Xat yo'q", bagOpen: "Ochish", bagClaim: "Olish", bagClaimAll: "Hammasini olish", bagGift: "Sovg'a", bagClaimed: (s) => `✅ Olindi: ${s}`, bagBoxN: (n) => `${n} ta Almaz box`, bagTokensN: (n) => `${n} token`, bagCrystalsN: (n) => `${n} kristall`, boxRange: (a, b) => `${a}–${b} 💎`, boxGot: "Almaz box ochildi!", boxLucky: "🔥 Omadingiz keldi!",
       paid: "✅ To'lov qabul qilindi, kristall qo'shilmoqda…", crystalsAdded: (n) => `💎 +${n} kristall qo'shildi!`, payFailed: "To'lov amalga oshmadi", bought: (n) => `🎟 +${n} token`, packOpened: (r) => `${r} paket`,
     },
     ru: {
@@ -77,7 +77,7 @@
       wallet: (n) => `У вас: ${n} 💎`, crystalsN: (n) => `${n} 💎`, starsN: (n) => `${n} ⭐`, buyFor: (n) => `${n} 💎`, bonus: (p) => `+${p}% выгоды`,
       tokensItem: (n) => `${n} токенов`, tokensHint: (n) => `Откроют ${n} карт без ожидания`, packItem: (r) => `Пак: ${r}`, packHint: (n, r) => `${n} карт, минимум одна ${r.toLowerCase()} гарантирована`,
       matTitle: (n) => `🧱 Материалы: ${n}`, matHint: "Лишние копии обычных и редких карт превращаются в материалы, у каждой карты остаются 1 копия и звёзды. За материалы — боксы", matSpare: (r, n) => `${r}: лишних копий ${n}`, matGain: (n, per) => `+${n} 🧱 · копия ${per} 🧱`, matNone: "Лишних копий нет", matDo: "Разобрать", matAsk: (r, n, g) => `Будут разобраны лишние копии (${r}): ${n}. Вы получите +${g} 🧱. У каждой карты останутся 1 копия и звёзды. Отменить нельзя. Продолжить?`, matDone: (n, g) => `🧱 Разобрано копий: ${n} · +${g}`, matBox: (r) => `Бокс: ${r}`, matBoxHint: (r) => `Одна карта: ${r}`, matFew: "Не хватает материалов",
-      boxTitle: "🎁 Алмазный бокс", bagBoxes: "🎁 Боксы", bagMail: "📬 Почта", bagNoBoxes: "Пока нет боксов", bagNoMail: "Писем нет", bagOpen: "Открыть", bagClaim: "Забрать", bagGift: "Подарок", bagClaimed: (s) => `✅ Получено: ${s}`, bagBoxN: (n) => `Алмазный бокс ×${n}`, bagTokensN: (n) => `${n} токенов`, bagCrystalsN: (n) => `${n} кристаллов`, boxRange: (a, b) => `${a}–${b} 💎`, boxGot: "Алмазный бокс открыт!", boxLucky: "🔥 Вам повезло!",
+      boxTitle: "🎁 Алмазный бокс", bagBoxes: "🎁 Боксы", bagMail: "📬 Почта", bagNoBoxes: "Пока нет боксов", bagNoMail: "Писем нет", bagOpen: "Открыть", bagClaim: "Забрать", bagClaimAll: "Забрать всё", bagGift: "Подарок", bagClaimed: (s) => `✅ Получено: ${s}`, bagBoxN: (n) => `Алмазный бокс ×${n}`, bagTokensN: (n) => `${n} токенов`, bagCrystalsN: (n) => `${n} кристаллов`, boxRange: (a, b) => `${a}–${b} 💎`, boxGot: "Алмазный бокс открыт!", boxLucky: "🔥 Вам повезло!",
       paid: "✅ Оплата принята, кристаллы зачисляются…", crystalsAdded: (n) => `💎 +${n} кристаллов!`, payFailed: "Оплата не прошла", bought: (n) => `🎟 +${n} токенов`, packOpened: (r) => `Пак: ${r}`,
     },
     en: {
@@ -113,7 +113,7 @@
       wallet: (n) => `You have: ${n} 💎`, crystalsN: (n) => `${n} 💎`, starsN: (n) => `${n} ⭐`, buyFor: (n) => `${n} 💎`, bonus: (p) => `+${p}% value`,
       tokensItem: (n) => `${n} tokens`, tokensHint: (n) => `Open ${n} cards without the wait`, packItem: (r) => `${r} pack`, packHint: (n, r) => `${n} cards, at least one ${r.toLowerCase()} guaranteed`,
       matTitle: (n) => `🧱 Materials: ${n}`, matHint: "Spare copies of Common and Rare cards break into materials; every card keeps 1 copy and its stars. Materials buy boxes", matSpare: (r, n) => `${r}: ${n} spare ${n === 1 ? "copy" : "copies"}`, matGain: (n, per) => `+${n} 🧱 · ${per} 🧱 a copy`, matNone: "No spare copies", matDo: "Break", matAsk: (r, n, g) => `${n} spare ${r} ${n === 1 ? "copy" : "copies"} will break into +${g} 🧱. Every card keeps 1 copy and its stars. This can't be undone. Go on?`, matDone: (n, g) => `🧱 ${n} ${n === 1 ? "copy" : "copies"} broken · +${g}`, matBox: (r) => `${r} box`, matBoxHint: (r) => `1 ${r} card`, matFew: "Not enough materials",
-      boxTitle: "🎁 Diamond box", bagBoxes: "🎁 Boxes", bagMail: "📬 Mail", bagNoBoxes: "No boxes yet", bagNoMail: "No letters", bagOpen: "Open", bagClaim: "Claim", bagGift: "Gift", bagClaimed: (s) => `✅ Claimed: ${s}`, bagBoxN: (n) => `${n} diamond box${n === 1 ? "" : "es"}`, bagTokensN: (n) => `${n} tokens`, bagCrystalsN: (n) => `${n} crystals`, boxRange: (a, b) => `${a}–${b} 💎`, boxGot: "Diamond box opened!", boxLucky: "🔥 Lucky you!",
+      boxTitle: "🎁 Diamond box", bagBoxes: "🎁 Boxes", bagMail: "📬 Mail", bagNoBoxes: "No boxes yet", bagNoMail: "No letters", bagOpen: "Open", bagClaim: "Claim", bagClaimAll: "Claim all", bagGift: "Gift", bagClaimed: (s) => `✅ Claimed: ${s}`, bagBoxN: (n) => `${n} diamond box${n === 1 ? "" : "es"}`, bagTokensN: (n) => `${n} tokens`, bagCrystalsN: (n) => `${n} crystals`, boxRange: (a, b) => `${a}–${b} 💎`, boxGot: "Diamond box opened!", boxLucky: "🔥 Lucky you!",
       paid: "✅ Payment received, adding your crystals…", crystalsAdded: (n) => `💎 +${n} crystals!`, payFailed: "The payment did not go through", bought: (n) => `🎟 +${n} tokens`, packOpened: (r) => `${r} pack`,
     },
   };
@@ -2290,8 +2290,15 @@
     }
     const mailTitle = document.createElement("h3");
     mailTitle.textContent = t.bagMail;
-    panel.append(mailTitle);
     const mail = data.mail || [];
+    const mailHead = document.createElement("div");
+    mailHead.className = "inbox-head";
+    mailHead.append(mailTitle);
+    if (mail.filter((m) => !m.claimed).length > 1) {
+      mailHead.append(claimButton(t.bagClaimAll, "mail_claim_all", {},
+        (res) => mailGifts({ boxes: res.boxes, tokens: res.tokens_given, crystals: res.crystals_given })));
+    }
+    panel.append(mailHead);
     if (!mail.length) panel.append(emptyLine(t.bagNoMail));
     for (const m of mail) {
       const gifts = mailGifts(m);
@@ -2303,33 +2310,41 @@
         mark.textContent = "✅";
         row.append(mark);
       } else {
-        const claim = document.createElement("button");
-        claim.type = "button";
-        claim.textContent = t.bagClaim;
-        claim.addEventListener("click", async () => {
-          claim.disabled = true;
-          try {
-            const res = await api("mail_claim", { offer: m.id });
-            if (!res.refused) {
-              tokens = res.tokens ?? tokens;
-              shards = res.shards ?? shards;
-              header();
-              shardsPanel();
-              drawButton();
-              toast(t.bagClaimed(gifts));
-              haptic("medium");
-            }
-            openBag();
-          } catch (error) {
-            claim.disabled = false;
-            notice(error);
-          }
-        });
-        row.append(claim);
+        row.append(claimButton(t.bagClaim, "mail_claim", { offer: m.id }, () => gifts));
       }
       panel.append(row);
     }
     return panel;
+  }
+
+  // claimButton claims mail, one letter's or all's, and says with gifts what
+  // came; every claim button rests meanwhile, so that no letter is asked twice.
+  function claimButton(label, action, body, gifts) {
+    const claim = document.createElement("button");
+    claim.type = "button";
+    claim.className = "claim";
+    claim.textContent = label;
+    claim.addEventListener("click", async () => {
+      const buttons = claim.closest(".inbox").querySelectorAll(".claim");
+      for (const b of buttons) b.disabled = true;
+      try {
+        const res = await api(action, body);
+        if (!res.refused) {
+          tokens = res.tokens ?? tokens;
+          shards = res.shards ?? shards;
+          header();
+          shardsPanel();
+          drawButton();
+          toast(t.bagClaimed(gifts(res)));
+          haptic("medium");
+        }
+        openBag();
+      } catch (error) {
+        for (const b of buttons) b.disabled = false;
+        notice(error);
+      }
+    });
+    return claim;
   }
 
   // materialsBlock is the bag's 🧱: the materials held, the spare Common

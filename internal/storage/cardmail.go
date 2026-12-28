@@ -129,6 +129,38 @@ func (s *Store) ClaimCardMail(ctx context.Context, userID int64, name string, id
 	return m, after, claimed, nil
 }
 
+// ClaimAllCardMail takes the gifts of every letter waiting for the player at
+// once, as ClaimCardMail does one's: letters is how many there were, and sum
+// their boxes, tokens and crystals together.
+func (s *Store) ClaimAllCardMail(ctx context.Context, userID int64, name string) (sum CardMail, after CardOpening, letters int, err error) {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		if _, err := lockCardPlayer(ctx, tx, userID, name); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `
+			WITH claimed AS (
+				UPDATE card_mail SET claimed_at = now()
+				WHERE user_id = $1 AND claimed_at IS NULL AND created_at <= now()
+				RETURNING box, boxes, tokens, crystals
+			), stored AS (
+				INSERT INTO card_boxes (user_id, box, count)
+				SELECT $1, box, sum(boxes) FROM claimed WHERE boxes > 0 GROUP BY box
+				ON CONFLICT (user_id, box) DO UPDATE SET count = card_boxes.count + EXCLUDED.count
+			)
+			SELECT count(*)::int, coalesce(sum(boxes), 0)::int, coalesce(sum(tokens), 0)::int, coalesce(sum(crystals), 0)::int
+			FROM claimed`, userID).Scan(&letters, &sum.Boxes, &sum.Tokens, &sum.Crystals); err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, `
+			UPDATE card_players SET tokens = tokens + $2, shards = shards + $3 WHERE user_id = $1
+			RETURNING tokens, shards, points`, userID, sum.Tokens, sum.Crystals).Scan(&after.Tokens, &after.Shards, &after.Points)
+	})
+	if err != nil {
+		return CardMail{}, CardOpening{}, 0, fmt.Errorf("storage: claim all card mail: %w", err)
+	}
+	return sum, after, letters, nil
+}
+
 // OpenCardBox opens one of the player's boxes, adding the crystals it
 // gave; ErrNoCardBox when they hold none of it. It returns the crystals
 // and how many of that box are left.

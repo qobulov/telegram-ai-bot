@@ -152,6 +152,20 @@ func (f *fakeStore) ClaimCardMail(_ context.Context, userID int64, _ string, id 
 	}
 	return storage.CardMail{}, storage.CardOpening{}, false, nil
 }
+func (f *fakeStore) ClaimAllCardMail(ctx context.Context, userID int64, name string) (sum storage.CardMail, after storage.CardOpening, letters int, err error) {
+	for _, m := range f.mail {
+		got, wallet, claimed, _ := f.ClaimCardMail(ctx, userID, name, m.ID)
+		if !claimed {
+			continue
+		}
+		letters++
+		sum.Boxes += got.Boxes
+		sum.Tokens += got.Tokens
+		sum.Crystals += got.Crystals
+		after = wallet
+	}
+	return sum, after, letters, nil
+}
 func (f *fakeStore) OpenCardBox(_ context.Context, _ int64, _, box string, crystals int) (int, int, error) {
 	if f.boxes[box] <= 0 {
 		return 0, 0, storage.ErrNoCardBox

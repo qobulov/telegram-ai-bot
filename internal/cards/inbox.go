@@ -78,6 +78,21 @@ func (h *handler) mailClaim(ctx context.Context, user miniapp.User, id int64) (a
 		"tokens": after.Tokens, "shards": after.Shards}, failure{}
 }
 
+// mailClaimAll takes the gifts of every letter waiting, as the owners asked
+// on 2026-12-28: ten letters took ten taps. None waiting answers "claimed".
+func (h *handler) mailClaimAll(ctx context.Context, user miniapp.User) (any, failure) {
+	sum, after, letters, err := h.Store.ClaimAllCardMail(ctx, user.ID, name(user))
+	if err != nil {
+		h.Logger.Error("could not claim all card mail", "user_id", user.ID, "error", err)
+		return nil, errUnavailable
+	}
+	if letters == 0 {
+		return map[string]any{"refused": "claimed"}, failure{}
+	}
+	return map[string]any{"letters": letters, "boxes": sum.Boxes, "tokens_given": sum.Tokens, "crystals_given": sum.Crystals,
+		"tokens": after.Tokens, "shards": after.Shards}, failure{}
+}
+
 // boxOpen opens one of the player's boxes: its prize drawn as a bought
 // one's is; "none" when they hold no such box.
 func (h *handler) boxOpen(ctx context.Context, user miniapp.User, id string) (any, failure) {

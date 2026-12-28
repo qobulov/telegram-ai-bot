@@ -57,6 +57,25 @@ func TestInboxMailAndBoxes(t *testing.T) {
 	}
 }
 
+// Every letter waiting is claimed with one request, its answer the gifts
+// together; with none waiting it is refused.
+func TestMailClaimAll(t *testing.T) {
+	now := time.Now()
+	store := &fakeStore{mail: []storage.CardMail{
+		{ID: 5, UserID: 7, Box: "box", Boxes: 2, Tokens: 3},
+		{ID: 6, UserID: 7, Tokens: 4, Crystals: 100},
+	}}
+	h := NewHandler(Options{BotToken: testToken, Store: store, Now: func() time.Time { return now }})
+	body := map[string]any{"init_data": signedInit(7, now), "action": "mail_claim_all"}
+	got := postBody(t, h, body)
+	if got["letters"] != 2.0 || got["boxes"] != 2.0 || got["tokens_given"] != 7.0 || got["crystals_given"] != 100.0 {
+		t.Fatalf("claim all = %v", got)
+	}
+	if again := postBody(t, h, body); again["refused"] != "claimed" {
+		t.Fatalf("a second claim of all = %v", again)
+	}
+}
+
 // Opening the app while an event runs mails its gift, so a player who
 // begins during the event gets it too; an event over or with no gift
 // mails none.
