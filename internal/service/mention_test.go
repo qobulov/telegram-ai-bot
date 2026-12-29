@@ -1,6 +1,12 @@
 package service
 
-import "testing"
+import (
+	"context"
+	"testing"
+
+	"telegram-ai-bot/internal/storage"
+	"telegram-ai-bot/internal/telegram"
+)
 
 // Tags are counted once each, by @username or by ID, and written as plain
 // names when taken out; an e-mail address is no tag.
@@ -14,5 +20,50 @@ func TestMemberTags(t *testing.T) {
 	}
 	if n := memberTags("@alisher bilan @bekzod"); n != 2 {
 		t.Errorf("two tags = %d", n)
+	}
+}
+
+func TestAsksToCall(t *testing.T) {
+	for text, want := range map[string]bool{
+		"Iltimos opa unbrokeb akani chaqirib bering": true,
+		"Чакир":                           true,
+		"Ginni Atmetka qvor":              true,
+		"позови":                          true,
+		"@bek ni teg qil":                 true,
+		"Vegetani uyg'ot":                 true,
+		"meni Ustoz deb chaqir":           false,
+		"Shade Bobo yobir bobo db chaqir": false,
+		"kecha kim yutdi":                 false,
+	} {
+		if got := asksToCall(text); got != want {
+			t.Errorf("asksToCall(%q) = %v, want %v", text, got, want)
+		}
+	}
+}
+
+// As the owners asked on 2026-12-29, the bot calls no member for another:
+// they can write the @username themselves.
+func TestMembersAreNotCalledForOthers(t *testing.T) {
+	const summons = "@Unbrokeb, oka, guruhda chaqirishvotti sizni."
+	member, owner := &telegram.User{ID: 8001, FirstName: "Kuzee"}, &telegram.User{ID: 9001, FirstName: "Aziz", Username: "pronium"}
+	for name, c := range map[string]struct {
+		from               *telegram.User
+		asked, model, want string
+	}{
+		"a summons":          {member, "unbrokeb akani chaqirib bering", summons, textCallThemYourself.uz},
+		"told to do it":      {member, "unbrokeb akani chaqirib bering", "@Unbrokeb deb o'zingiz yozing", "Unbrokeb deb o'zingiz yozing"},
+		"an owner's order":   {owner, "unbrokeb akani chaqir", summons, summons},
+		"one of the owners":  {member, "egangni chaqir", "@pronium, sizni so'rashyapti", "@pronium, sizni so'rashyapti"},
+		"no call asked for":  {member, "eng faol kim", "@Unbrokeb eng faol", "@Unbrokeb eng faol"},
+		"everyone, a member": {member, "hammani chaqir", "@alisher @bekzod kelinglar", "alisher bekzod kelinglar"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture()
+			f.opts.OwnerUsernames, f.opts.OwnerIDs = []string{"pronium"}, map[int64]bool{9001: true}
+			in := incoming{msg: &telegram.Message{From: c.from}, group: true, userID: c.from.ID, text: c.asked, scope: storage.Scope{ChatID: groupID}}
+			if got := New(f.opts).withoutCalls(context.Background(), in, c.model); got != c.want {
+				t.Errorf("got %q, want %q", got, c.want)
+			}
+		})
 	}
 }

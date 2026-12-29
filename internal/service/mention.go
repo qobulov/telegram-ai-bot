@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -64,4 +65,59 @@ func (s *Service) withoutMassTags(ctx context.Context, in incoming, text string)
 	}
 	s.opts.Logger.Info("an answer's tags were removed: tagging many is for admins", "user_id", in.userID, "chat_id", in.scope.ChatID)
 	return untagged(text)
+}
+
+// Asked to call someone, the bot does not, as the owners asked on
+// 2026-12-29: the asker can write the @username themselves. The model is
+// told so; what follows holds when it tags all the same.
+var (
+	callWords = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:chaqir|chakir|чақир|чакир|uyg['ʻ‘’]?ot|уйғот|позов|[oa]tmet|[оа]тмет|(?:teg|tag|тег)\s*(?:qil|qb|qiv|қил|кил|қив|кив|ни))`)
+	// nameWords are "call me Boss", which is about a name: "Boss deb chaqir".
+	nameWords = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:deb|db|деб|дб)\s+(?:chaqir|chakir|чақир|чакир)`)
+	everyone  = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:hamma|barcha|ҳамма|хамма|барча|всех|everyone)`)
+	// summons is an answer that speaks to the one called.
+	summons = regexp.MustCompile(`(?i)(?:^|[^\p{L}])(?:sizni|sizga|seni|senga|сизни|сизга|сени|сенга|вас|вам|тебя|you)(?:[^\p{L}]|$)`)
+)
+
+var textCallThemYourself = localText{
+	uz: "O'zingiz @username'ini yozib chaqirib qo'ya qoling 🙂",
+	ru: "Позовите сами, просто напишите @username 🙂",
+	en: "You can call them yourself, just write their @username 🙂",
+}
+
+// asksToCall reports a request to call or tag someone.
+func asksToCall(text string) bool {
+	return callWords.MatchString(text) && !nameWords.MatchString(text)
+}
+
+// withoutCalls is the answer to a member who asked to call someone, without
+// the tag that would: a summons becomes textCallThemYourself, and any other
+// answer keeps its words. The bot's owners are obeyed, a group's admin may
+// have everyone called, and an owner of the bot may be tagged, as asking for
+// them has rules of its own.
+func (s *Service) withoutCalls(ctx context.Context, in incoming, text string) string {
+	if !in.group || !asksToCall(in.text) || !s.tagsNonOwner(text) || s.isOwner(in.msg.From) {
+		return text
+	}
+	if everyone.MatchString(in.text) && (s.opts.IsAdmin(in.userID) || s.isAdminAsking(ctx, in)) {
+		return text
+	}
+	s.opts.Logger.Info("an answer's tag was removed: members call each other themselves", "user_id", in.userID, "chat_id", in.scope.ChatID)
+	if summons.MatchString(text) {
+		return textCallThemYourself.to(in)
+	}
+	return untagged(text)
+}
+
+// tagsNonOwner reports a tag in text of anyone but the bot's owners.
+func (s *Service) tagsNonOwner(text string) bool {
+	if idTag.MatchString(text) {
+		return true
+	}
+	for _, m := range usernameTag.FindAllStringSubmatch(text, -1) {
+		if !slices.Contains(s.opts.OwnerUsernames, strings.ToLower(m[2])) {
+			return true
+		}
+	}
+	return false
 }
