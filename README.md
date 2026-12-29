@@ -1921,6 +1921,11 @@ while she was muted or older than `RETENTION_DAYS`. Members are named by
 first name only, so that the list tags nobody. Only the group the question
 is asked in is counted.
 
+For a past week ("o'tgan hafta", "14-21 dekabr") she gives that whole
+week's nominations, Monday to Sunday, up to 12 weeks back: who wrote the
+most, wrote the most at night, laughed the most, was muted the most and got
+the luckiest card.
+
 ### Dashboard (Mini App)
 
 With `WEBAPP_URL` set, the same numbers are a page: a Telegram Mini App

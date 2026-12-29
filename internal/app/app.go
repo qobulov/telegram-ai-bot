@@ -510,7 +510,7 @@ func builtinTools(cfg config.Config, store *storage.Store, bot Bot, moderate too
 		tools.MembersTool(tools.MembersOptions{Store: store, Telegram: bot.Client, Owners: cfg.OwnerIDs, Location: cfg.Location}),
 		tools.ProfileTool(tools.ProfileOptions{Store: store}),
 		tools.CatchUpTool(tools.CatchUpOptions{Store: store, Location: cfg.Location}),
-		tools.GroupStatsTool(tools.GroupStatsOptions{Store: store, BotID: bot.User.ID, Location: cfg.Location}),
+		tools.GroupStatsTool(tools.GroupStatsOptions{Store: store, BotID: bot.User.ID, Location: cfg.Location, NotLucky: cfg.OwnerIDs}),
 		tools.InviteStatsTool(tools.InviteStatsOptions{Store: store, Location: cfg.Location}),
 		tools.GroupInfoTool(bot.Client, bot.User.ID, store),
 		tools.MemberInfoTool(members),
