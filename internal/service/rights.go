@@ -53,7 +53,7 @@ func (s *Service) myRights(ctx context.Context, in incoming) outcome {
 	case admin:
 		return say("🛡 Siz Telegram adminisiz: o'z huquqlaringiz doirasidagi moderatsiya buyruqlari ochiq.")
 	}
-	return say("Sizda daraja yo'q: oddiy a'zo buyruqlari ochiq — /report, /voteban, /admins, /invites. Darajalar: /ranks")
+	return say("Sizda daraja yo'q: oddiy a'zo buyruqlari ochiq — /report, /voteban, /invites. Darajalar: /ranks")
 }
 
 func rankLines(byRank []ranks.Command) []string {
@@ -79,7 +79,7 @@ var rightCommands = []struct{ right, line string }{
 
 // everyAdmin are the commands any Telegram admin of the group may use,
 // whatever their rights: the bot checks only that they are an admin.
-const everyAdmin = "• /banlist, /reports, /warns, /cleanservice, /antispam, /ignore, /unignore, /invites_auto, /mute bot — har bir admin uchun"
+const everyAdmin = "• /banlist, /reports, /warns, /cleanservice, /antispam, /ignore, /unignore, /invites_auto, /admins, /mute bot — har bir admin uchun"
 
 // rankRights are the admin rights that open, with no rank, all a rank
 // command does; a command missing here (undo, rank, access) only a rank

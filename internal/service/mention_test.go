@@ -67,3 +67,22 @@ func TestMembersAreNotCalledForOthers(t *testing.T) {
 		})
 	}
 }
+
+// A regular member's answer tags no admin or moderator; one of the staff
+// gets it as it is.
+func TestStaffAreNotTaggedForMembers(t *testing.T) {
+	const answer = "Adminlar: @bigboss, [Mod](tg://user?id=77), a'zolar: @Bekzod, [Said](tg://user?id=7)"
+	f := newFixture()
+	f.opts.AdminList = fakeAdminList{admins: []telegram.ChatMember{{Status: "creator", User: &telegram.User{ID: 1, Username: "BigBoss"}}}}
+	f.opts.Ranks = &fakeRankBook{ranks: map[int64]int{77: 2}, overrides: map[string]int{}}
+	service := New(f.opts)
+	for asker, want := range map[int64]string{
+		8001: "Adminlar: bigboss, Mod, a'zolar: @Bekzod, [Said](tg://user?id=7)",
+		77:   answer,
+	} {
+		in := incoming{msg: &telegram.Message{From: &telegram.User{ID: asker}}, group: true, userID: asker, scope: storage.Scope{ChatID: groupID}}
+		if got := service.withoutStaffTags(context.Background(), in, answer); got != want {
+			t.Errorf("for %d: %q, want %q", asker, got, want)
+		}
+	}
+}

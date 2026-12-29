@@ -207,7 +207,7 @@ func TestStaffShowsAdmins(t *testing.T) {
 	}}
 	sent := f.run(from(20, "/staff", 0))
 	last := sent[len(sent)-1].text
-	for _, want := range []string{"Egasi: Aziz (@boss)", "Abu — Moderator", "hech kimda moderator darajasi yo'q"} {
+	for _, want := range []string{"Egasi: Aziz (boss)", "Abu — Moderator", "hech kimda moderator darajasi yo'q"} {
 		if !strings.Contains(last, want) {
 			t.Errorf("staff = %q, want %q", last, want)
 		}

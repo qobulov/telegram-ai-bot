@@ -29,7 +29,6 @@ var membersMenu = []telegram.BotCommand{
 	{Command: "words", Description: "Top-10 so'zamollar: 7 va 30 kun"},
 	{Command: "rights", Description: "Guruhdagi huquqlaringiz"},
 	{Command: "toprep", Description: "Reputatsiya reytingi"},
-	{Command: "admins", Description: "Adminlar va moderatorlarni chaqirish"},
 	{Command: "report", Description: "Shikoyat: xabarga reply qiling"},
 	{Command: "voteban", Description: "Ban uchun ovoz berish: xabarga reply qiling"},
 	{Command: "staff", Description: "Moderatorlar ro'yxati"},
@@ -80,6 +79,7 @@ var adminCommands = []struct {
 	{telegram.BotCommand{Command: "banlist", Description: "Banlar ro'yxati, bandan chiqarish tugmalari"}, restrict},
 	{telegram.BotCommand{Command: "reports", Description: "Ko'rib chiqilmagan shikoyatlar"}, []string{telegram.RightRestrictMembers, telegram.RightDeleteMessages}},
 	{telegram.BotCommand{Command: "warns", Description: "Kimda nechta ogohlantirish (reply: bittasi)"}, restrict},
+	{telegram.BotCommand{Command: "admins", Description: "Adminlar va moderatorlarni chaqirish"}, nil},
 	{telegram.BotCommand{Command: "rank", Description: "Daraja: /rank 3 berish, /rank 0 olish, /rank ko'rish (reply)"}, nil},
 	{telegram.BotCommand{Command: "access", Description: "Buyruqlar darajasi: /access ban 2"}, nil},
 	{telegram.BotCommand{Command: "amnesty", Description: "Hammani bandan chiqarish"}, restrict},
@@ -254,6 +254,9 @@ func RankMenu(rank int, overrides map[string]int) []telegram.BotCommand {
 		if rank > 0 && ranks.Need(c.code, overrides) <= rank {
 			add(telegram.BotCommand{Command: c.name, Description: described[c.name]})
 		}
+	}
+	if rank > 0 {
+		add(telegram.BotCommand{Command: "admins", Description: described["admins"]})
 	}
 	for _, c := range membersMenu {
 		add(c)

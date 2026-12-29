@@ -109,6 +109,39 @@ func (s *Service) withoutCalls(ctx context.Context, in incoming, text string) st
 	return untagged(text)
 }
 
+// withoutStaffTags is the answer to a member who is no staff, with the tags
+// of the group's admins and moderators written as plain names, as the owners
+// asked on 2026-12-29. When they cannot be listed, no tag is left.
+func (s *Service) withoutStaffTags(ctx context.Context, in incoming, text string) string {
+	if !in.group || memberTags(text) == 0 || s.opts.AdminList == nil || s.isStaff(ctx, in) {
+		return text
+	}
+	staff, err := s.staff(ctx, in.scope.ChatID)
+	if err != nil {
+		s.opts.Logger.Warn("could not list the staff; an answer's tags were removed", "chat_id", in.scope.ChatID, "error", err)
+		return untagged(text)
+	}
+	usernames, links := map[string]bool{}, map[string]bool{}
+	for _, m := range staff {
+		if m.username != "" {
+			usernames[strings.ToLower(m.username)] = true
+		}
+		links["(tg://user?id="+strconv.FormatInt(m.id, 10)+")"] = true
+	}
+	text = idTag.ReplaceAllStringFunc(text, func(tag string) string {
+		if links[tag[strings.LastIndex(tag, "("):]] {
+			return untagged(tag)
+		}
+		return tag
+	})
+	return usernameTag.ReplaceAllStringFunc(text, func(tag string) string {
+		if usernames[strings.ToLower(tag[strings.Index(tag, "@")+1:])] {
+			return untagged(tag)
+		}
+		return tag
+	})
+}
+
 // tagsNonOwner reports a tag in text of anyone but the bot's owners.
 func (s *Service) tagsNonOwner(text string) bool {
 	if idTag.MatchString(text) {

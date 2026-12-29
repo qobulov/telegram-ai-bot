@@ -153,7 +153,8 @@ func (m *memoryVotes) ChangeBanVote(ctx context.Context, chatID int64, change fu
 	return m.ChangeTeamLobby(ctx, chatID, change)
 }
 
-// /admins tags the admins and moderators once in a while; /report quotes
+// /admins tags the admins and moderators once in a while, for one of them
+// alone; /report quotes
 // the message to them; /voteban bans at five votes for, each member voting
 // once, the target never.
 func TestCallsReportsAndBanVotes(t *testing.T) {
@@ -171,10 +172,18 @@ func TestCallsReportsAndBanVotes(t *testing.T) {
 	f.opts.GroupModerator, f.opts.BanVotes, f.opts.Buttons, f.opts.Strikes = moderator, votes, buttons, strikes
 
 	sent := f.run(from(20, "/admins", 0))
+	if last := sent[len(sent)-1].text; last != textAdminsOnlyCall {
+		t.Errorf("a member called the admins: %q", last)
+	}
+	if sent = f.run(from(20, "/staff", 0)); !strings.Contains(sent[len(sent)-1].text, "boss") || memberTags(sent[len(sent)-1].text) != 0 {
+		t.Errorf("staff = %q, want them named without a tag", sent[len(sent)-1].text)
+	}
+	f.opts.Ranks = &fakeRankBook{ranks: map[int64]int{50: 1, 51: 1}, overrides: map[string]int{}}
+	sent = f.run(from(50, "/admins", 0))
 	if last := sent[len(sent)-1].text; !strings.Contains(last, "@boss") || strings.Contains(last, "somebot") {
 		t.Errorf("admins = %q", last)
 	}
-	sent = f.run(from(21, "/admins", 0))
+	sent = f.run(from(51, "/admins", 0))
 	if last := sent[len(sent)-1].text; !strings.Contains(last, "⏳") {
 		t.Errorf("a second call at once = %q", last)
 	}

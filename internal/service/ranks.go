@@ -283,7 +283,8 @@ func (s *Service) theirRank(ctx context.Context, in incoming) outcome {
 // stars is a rank drawn: ⭐⭐⭐ for 3.
 func stars(rank int) string { return strings.Repeat("⭐", rank) }
 
-// staffList is the group's moderators by rank.
+// staffList is the group's admins and moderators by rank, named without @,
+// as the list would tag them all.
 func (s *Service) staffList(ctx context.Context, chatID int64) outcome {
 	ranked, err := s.opts.Ranks.Ranks(ctx, chatID)
 	if err != nil {
@@ -292,7 +293,7 @@ func (s *Service) staffList(ctx context.Context, chatID int64) outcome {
 	lines := s.adminLines(ctx, chatID)
 	if len(ranked) == 0 {
 		lines = append(lines, "", "🎖 Hozir hech kimda moderator darajasi yo'q. Berish: a'zoning xabariga reply qilib \"/rank 1\" (1–5), olish: \"/rank 0\".")
-		return say(strings.TrimSpace(strings.Join(lines, "\n")))
+		return say(untagged(strings.TrimSpace(strings.Join(lines, "\n"))))
 	}
 	lines = append(lines, "", "🎖 Moderatorlar")
 	current := 0
@@ -303,7 +304,7 @@ func (s *Service) staffList(ctx context.Context, chatID int64) outcome {
 		}
 		lines = append(lines, "• "+memberLabel(m.Name, m.Username, m.UserID))
 	}
-	return say(strings.TrimSpace(strings.Join(lines, "\n")))
+	return say(untagged(strings.TrimSpace(strings.Join(lines, "\n"))))
 }
 
 // adminLines are the group's owner and Telegram admins, bots and hidden

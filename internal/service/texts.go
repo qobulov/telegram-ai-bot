@@ -224,10 +224,11 @@ A'zoning xabariga reply qilib, uni o'chirishni yoki qadashni, muallifini mute yo
 /rank 3 (reply) — moderatorga 1–5 daraja berish, /rank 0 — olib tashlash, /rank — darajasini ko'rish; /staff, /ranklog, /access — moderatorlar, kim tayinlagan, buyruqlar darajasi
 /banlist, /amnesty — banlar ro'yxati, hammani bandan chiqarish
 /reports, /warns — ko'rilmagan shikoyatlar, kimda nechta ogohlantirish
+/admins — adminlar va moderatorlarni chaqirish
 
 Hamma uchun:
 /card — kartalar o'yini (har 2 soatda token), /ship — moslik (tugma bilan tasodifiy juft yoki reply/teg bilan), /farosat — kunlik farosat, /topfarosat — farosat reytingi, /elita — 300 gram evaziga elita (kuniga +20–30 gram), /mylink — shaxsiy taklif havolangiz, /words — top-10 so'zamollar (7 va 30 kun), /invites — kim nechta odam qo'shdi (tugmalar: bugun, hafta, oy, hammasi, o'zingizniki)
-/admins — adminlarni chaqirish, /report va /voteban — xabarga reply qilib shikoyat yoki ban uchun ovoz, /rights — huquqlaringiz
+/report va /voteban — xabarga reply qilib shikoyat yoki ban uchun ovoz, /rights — huquqlaringiz
 /id, /ping
 
 Bo'limlar: /help mod, /help kartalar, /help azo`,
@@ -251,10 +252,11 @@ Bo'limlar: /help mod, /help kartalar, /help azo`,
 /rank 3 (reply) — дать модератору ранг 1–5, /rank 0 — снять, /rank — посмотреть ранг; /staff, /ranklog, /access — модераторы, кто назначил, ранги команд
 /banlist, /amnesty — банлист, разбан всех
 /reports, /warns — нерассмотренные жалобы, у кого сколько предупреждений
+/admins — позвать админов и модераторов
 
 Для всех:
 /card — игра в карты (токен каждые 2 часа), /ship — совместимость (случайная пара кнопкой или ответом/отметкой), /farosat — фаросат на день, /topfarosat — рейтинг фаросат, /elita — элита за 300 грамм (+20–30 грамм в день), /mylink — ваша личная ссылка-приглашение, /words — топ-10 болтунов (7 и 30 дней), /invites — кто сколько добавил (кнопки: сегодня, неделя, месяц, всё, мои)
-/admins — позвать админов, /report и /voteban — ответом на сообщение: жалоба или голосование за бан, /rights — ваши права
+/report и /voteban — ответом на сообщение: жалоба или голосование за бан, /rights — ваши права
 /id, /ping
 
 Разделы: /help mod, /help cards, /help member`,
@@ -278,10 +280,11 @@ Reply to a member's message and ask me to delete or pin it, to mute or ban its a
 /rank 3 (reply) — give a moderator rank 1–5, /rank 0 — take it away, /rank — see their rank; /staff, /ranklog, /access — moderators, who gave ranks, commands' ranks
 /banlist, /amnesty — the ban list, unban everyone
 /reports, /warns — open reports, who has how many warnings
+/admins — call the admins and moderators
 
 For everyone:
 /card — the card game (a token every 2 hours), /ship — match (a random one by button, or by reply or tag), /farosat — the day's farosat, /topfarosat — the farosat ranking, /mylink — your own invite link, /words — the top 10 talkers (7 and 30 days), /invites — who brought how many (buttons: today, week, month, all, mine)
-/admins — call the admins, /report and /voteban — as a reply: report, or vote to ban, /rights — what you may do
+/report and /voteban — as a reply: report, or vote to ban, /rights — what you may do
 /id, /ping
 
 Sections: /help mod, /help cards, /help member`,
@@ -397,6 +400,7 @@ var helpSections = map[string]localText{
 /promote unvon, /demote — Telegram admin qilish (unvonsiz: «Moderator») va olish; /tag matn — teg (adminga unvon)
 /rank 3 yoki /rank 0 (reply) — moderator darajasi 1–5 berish yoki olish; /staff, /ranklog, /access
 /banlist — banlar va "bandan chiqarish" tugmalari; /amnesty — hammani chiqarish
+/admins — adminlar va moderatorlarni chaqirish
 /reports — ko'rilmagan shikoyatlar; /warns — kimda nechta ogohlantirish
 /cleanservice — "kirdi", "chiqdi", "qadadi" xabarlarini o'chirishni yoqish yoki o'chirish
 /weekawards — har dushanba haftalik nominatsiyalar (gapdon, tungi boyqush, kulgichi, mute chempioni, omadli): yoqish yoki o'chirish
@@ -411,6 +415,7 @@ Meni jim qilish: /mute bot, qaytarish: /unmute`,
 /promote звание, /demote — дать (без звания: «Moderator») и снять админку Telegram; /tag текст — тег (админу — звание)
 /rank 3 или /rank 0 (reply) — дать или снять ранг модератора 1–5; /staff, /ranklog, /access
 /banlist — баны и кнопки разбана; /amnesty — разбан всех
+/admins — позвать админов и модераторов
 /reports — нерассмотренные жалобы; /warns — предупреждения
 /antispam — защита от флуда, спамеров и ссылок новичков: кнопки вкл/выкл (по умолчанию включена)
 /mode — режим Марии (toshkenlu, savage, kibrli): кнопки, меняет владелец группы или владельцы бота
@@ -423,6 +428,7 @@ Meni jim qilish: /mute bot, qaytarish: /unmute`,
 /promote title, /demote — make (titled "Moderator" by default) or unmake a Telegram admin; /tag text — a tag (an admin's title)
 /rank 3 or /rank 0 (reply) — give or take a moderator's rank 1–5; /staff, /ranklog, /access
 /banlist — bans with unban buttons; /amnesty — unban everyone
+/admins — call the admins and moderators
 /reports — open reports; /warns — who has warnings
 /antispam — the flood, spammer and newcomer-link guards: buttons to switch them (on by default)
 /mode — Maria's mode (toshkenlu, savage, kibrli): buttons, switched by the group's owner or the bot's owners
@@ -453,20 +459,20 @@ In the app: the collection, the market (trades), the ranking
 		uz: `👥 Hamma uchun
 /report — xabarga reply qilib adminlarga shikoyat
 /voteban — xabarga reply qilib ban uchun ovoz (5 ta "ha"); boshlagan a'zo bekor qila oladi
-/admins — adminlarni chaqirish, /rights — huquqlaringiz
+/rights — huquqlaringiz
 Xabarga reply qilib "+" yoki "rahmat" — reputatsiya; /toprep — reyting
 /mylink — shaxsiy taklif havolangiz, /invites — takliflar reytingi va o'zingizniki, /words — so'zlar reytingi (7 va 30 kun)
 /id, /ping`,
 		ru: `👥 Для всех
 /report — ответом на сообщение: жалоба админам
 /voteban — ответом на сообщение: голосование за бан (5 «да»); начавший может отменить
-/admins — позвать админов, /rights — ваши права
+/rights — ваши права
 /mylink — личная ссылка, /invites — рейтинг приглашений и ваш счёт, /words — рейтинг по словам (7 и 30 дней)
 /id, /ping`,
 		en: `👥 For everyone
 /report — as a reply: report to the admins
 /voteban — as a reply: vote to ban (5 "yes"); the one who started may cancel
-/admins — call the admins, /rights — what you may do
+/rights — what you may do
 /mylink — your invite link, /invites — the invite table and your own count, /words — the word table (7 and 30 days)
 /id, /ping`,
 	},

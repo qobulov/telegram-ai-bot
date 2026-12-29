@@ -121,43 +121,85 @@ func (s *Service) callCommand(ctx context.Context, in incoming) outcome {
 	return s.callAdmins(ctx, in)
 }
 
-// staffTags are the @usernames of the group's admins and ranked moderators,
-// and the names of those without one; bots are left out.
-func (s *Service) staffTags(ctx context.Context, chatID int64) ([]string, error) {
+const textAdminsOnlyCall = "⛔ Adminlarni faqat adminlar va moderatorlar chaqira oladi. Shikoyat bo'lsa, o'sha xabarga reply qilib /report yozing."
+
+// isStaff reports someone who may tag the group's admins and moderators: an
+// owner of the bot, one of its admins, or one of them. Whom it cannot check
+// is no staff.
+func (s *Service) isStaff(ctx context.Context, in incoming) bool {
+	if s.isOwner(in.msg.From) || s.opts.IsAdmin(in.userID) || s.isAdminAsking(ctx, in) {
+		return true
+	}
+	if s.opts.Ranks == nil {
+		return false
+	}
+	rank, err := s.opts.Ranks.RankOf(ctx, in.scope.ChatID, in.userID)
+	if err != nil {
+		s.opts.Logger.Warn("could not read a member's rank", "chat_id", in.scope.ChatID, "user_id", in.userID, "error", err)
+	}
+	return err == nil && rank > 0
+}
+
+// staffMember is one of a group's admins or ranked moderators.
+type staffMember struct {
+	id             int64
+	username, name string
+}
+
+// staff are the group's admins and ranked moderators; bots and hidden
+// admins are left out.
+func (s *Service) staff(ctx context.Context, chatID int64) ([]staffMember, error) {
 	admins, err := s.opts.AdminList.GetChatAdministrators(ctx, chatID)
 	if err != nil {
 		return nil, err
 	}
-	var tags []string
+	var members []staffMember
 	seen := map[int64]bool{}
-	add := func(id int64, username, name string) {
-		if seen[id] {
-			return
-		}
-		seen[id] = true
-		if username != "" {
-			tags = append(tags, "@"+username)
-		} else if name != "" {
-			tags = append(tags, cardMarks.Replace(name))
+	add := func(m staffMember) {
+		if !seen[m.id] {
+			seen[m.id] = true
+			members = append(members, m)
 		}
 	}
 	for _, a := range admins {
 		if a.User != nil && !a.User.IsBot && !a.IsAnonymous {
-			add(a.User.ID, a.User.Username, a.User.FirstName)
+			add(staffMember{a.User.ID, a.User.Username, a.User.FirstName})
 		}
 	}
 	if s.opts.Ranks != nil {
 		if ranked, err := s.opts.Ranks.Ranks(ctx, chatID); err == nil {
 			for _, m := range ranked {
-				add(m.UserID, m.Username, m.Name)
+				add(staffMember{m.UserID, m.Username, m.Name})
 			}
+		}
+	}
+	return members, nil
+}
+
+// staffTags are the @usernames of the group's staff, and the names of those
+// without one.
+func (s *Service) staffTags(ctx context.Context, chatID int64) ([]string, error) {
+	members, err := s.staff(ctx, chatID)
+	if err != nil {
+		return nil, err
+	}
+	var tags []string
+	for _, m := range members {
+		if m.username != "" {
+			tags = append(tags, "@"+m.username)
+		} else if m.name != "" {
+			tags = append(tags, cardMarks.Replace(m.name))
 		}
 	}
 	return tags, nil
 }
 
-// callAdmins tags the group's admins and moderators, once in callPause.
+// callAdmins tags the group's admins and moderators, once in callPause, for
+// one of them alone, as the owners asked on 2026-12-29.
 func (s *Service) callAdmins(ctx context.Context, in incoming) outcome {
+	if !s.isStaff(ctx, in) {
+		return say(textAdminsOnlyCall)
+	}
 	if !groupCalls.ready([2]int64{in.scope.ChatID, 0}, callPause, time.Now()) {
 		return say("⏳ Adminlar yaqinda chaqirildi, birozdan keyin qayta urinib ko'ring.")
 	}
