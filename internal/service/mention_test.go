@@ -61,10 +61,22 @@ func TestMembersAreNotCalledForOthers(t *testing.T) {
 			f := newFixture()
 			f.opts.OwnerUsernames, f.opts.OwnerIDs = []string{"pronium"}, map[int64]bool{9001: true}
 			in := incoming{msg: &telegram.Message{From: c.from}, group: true, userID: c.from.ID, text: c.asked, scope: storage.Scope{ChatID: groupID}}
-			if got := New(f.opts).withoutCalls(context.Background(), in, c.model); got != c.want {
+			if got := New(f.opts).withoutCalls(context.Background(), in, outcome{text: c.model}).text; got != c.want {
 				t.Errorf("got %q, want %q", got, c.want)
 			}
 		})
+	}
+
+	f := newFixture()
+	in := incoming{msg: &telegram.Message{From: member}, group: true, userID: member.ID, text: "Alini chaqir", scope: storage.Scope{ChatID: groupID}}
+	called := outcome{text: "Sizni chaqirishyapti", toReplied: true, toName: "Ali"}
+	if got := New(f.opts).withoutCalls(context.Background(), in, called); got.toReplied || got.toName != "" || got.text != textCallThemYourself.uz {
+		t.Errorf("a call as a reply to the member = %+v", got)
+	}
+	in.text = "Aliga ayt, tabriklayman"
+	told := outcome{text: "Ali, sizni tabriklashyapti!", toReplied: true, toName: "Ali"}
+	if got := New(f.opts).withoutCalls(context.Background(), in, told); got.text != told.text || !got.toReplied {
+		t.Errorf("words for a member = %+v, want them passed on", got)
 	}
 }
 

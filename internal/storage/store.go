@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"sync"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -30,6 +31,8 @@ func Open(ctx context.Context, databaseURL string) (*Store, error) {
 	}
 	if onCloudRun() {
 		cfg.MaxConns = min(cfg.MaxConns, cloudRunMaxConns)
+		cfg.MaxConnLifetime, cfg.MaxConnIdleTime = cloudRunConnLifetime, cloudRunConnIdle
+		cfg.ConnConfig.StatementCacheCapacity = cloudRunStatements
 	}
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
@@ -48,6 +51,17 @@ func Open(ctx context.Context, databaseURL string) (*Store, error) {
 
 // cloudRunMaxConns is the most connections a Cloud Run instance opens.
 const cloudRunMaxConns = 8
+
+// Each connection is a process in the database, which grows with every
+// statement prepared and table read. Aiven's free server has 1 GB: when its
+// free memory ran down to 4-6 %, queries timed out for minutes (28 December
+// 2026), so connections are given back sooner and keep fewer statements
+// than pgx's hour, half an hour and 512.
+const (
+	cloudRunConnLifetime = 15 * time.Minute
+	cloudRunConnIdle     = 3 * time.Minute
+	cloudRunStatements   = 128
+)
 
 // onCloudRun reports whether this process is a Cloud Run service, which
 // sets K_SERVICE.

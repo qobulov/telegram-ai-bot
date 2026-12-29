@@ -105,7 +105,8 @@ func (s *Service) guardsOn(ctx context.Context, chatID int64) guardSet {
 	rules, err := s.opts.Rules.GroupRules(ctx, chatID)
 	if err != nil {
 		s.opts.Logger.Warn("guards: could not read the rules", "chat_id", chatID, "error", err)
-		return set
+		last, _ := s.guardSets.last(chatID)
+		return last
 	}
 	for _, r := range rules {
 		if r.ChatID != chatID {

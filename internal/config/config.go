@@ -277,6 +277,9 @@ func Load(getenv func(string) string) (Config, error) {
 	cfg.ChatModel = r.text("CHAT_MODEL", cfg.Model)
 	if len(cfg.OwnerUsernames) > 0 {
 		cfg.PersonaPrompt += "\n\n" + strings.ReplaceAll(ownerNote, ownerPlaceholder, nameList(cfg.OwnerUsernames))
+		if len(cfg.OwnerUsernames) > 1 {
+			cfg.PersonaPrompt += ownersNote
+		}
 		cfg.OwnerNote = ownerOrdersNote
 	}
 	cfg.FootballDataToken = r.apiKey("FOOTBALL_DATA_TOKEN")

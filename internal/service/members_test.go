@@ -711,7 +711,7 @@ func TestOwnersHereLineNamesOnlyOwnersInTheGroup(t *testing.T) {
 		here fakePresence
 		want string
 	}{
-		"one here": {fakePresence{"tursunoffm": 9002}, "[Your owners in this group, whom you may tag: @tursunoffm. Name any other owner without @.]"},
+		"one here": {fakePresence{"tursunoffm": 9002}, "[Your owners in this group, whom you may tag for one another or an admin alone: @tursunoffm. Name any other owner without @.]"},
 		"none":     {fakePresence{}, "[None of your owners is in this group: name them without @.]"},
 	} {
 		t.Run(name, func(t *testing.T) {

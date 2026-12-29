@@ -1016,7 +1016,8 @@ func (s *Service) ask(ctx context.Context, in incoming, rules []storage.GroupRul
 		s.giveBackAnswer(in)
 	}
 	out := s.answerOf(in, answer, err, started)
-	out.text = s.withoutMassTags(ctx, in, s.withoutStaffTags(ctx, in, s.withoutCalls(ctx, in, out.text)))
+	out = s.withoutCalls(ctx, in, out)
+	out.text = s.withoutMassTags(ctx, in, s.withoutStaffTags(ctx, in, out.text))
 	out.drawings = drawings
 	out.documents = documents
 	out.audios = audios
@@ -1625,7 +1626,7 @@ func (s *Service) ownersHereLine(ctx context.Context, in incoming) string {
 	if len(here) == 0 {
 		return "[None of your owners is in this group: name them without @.]"
 	}
-	return "[Your owners in this group, whom you may tag: " + strings.Join(here, ", ") + ". Name any other owner without @.]"
+	return "[Your owners in this group, whom you may tag for one another or an admin alone: " + strings.Join(here, ", ") + ". Name any other owner without @.]"
 }
 
 // paragraphs joins the parts that are not empty, a blank line apart.

@@ -1288,14 +1288,19 @@ func (s *Service) isMutedLately(chatID int64) bool {
 	return muted
 }
 
-// lookUpMuted asks the store. If the answer cannot be had, the bot stays
-// quiet: speaking in a group that asked for silence is worse than missing
-// one message. The mute commands themselves are not affected by this.
+// lookUpMuted asks the store. If the answer cannot be had, the last one
+// holds: the database stalls for minutes now and then, and 30 lookups failed
+// in the week to 29 December 2026. With none, the bot stays quiet: speaking
+// in a group that asked for silence is worse than missing one message. The mute commands themselves are not affected by this.
 func (s *Service) lookUpMuted(chatID int64) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), muteLookupTimeout)
 	defer cancel()
 	muted, err := s.opts.MuteStore.IsMuted(ctx, chatID)
 	if err != nil {
+		if last, ok := s.mutes.last(chatID); ok {
+			s.opts.Logger.Warn("mute lookup failed; going by the last answer", "chat_id", chatID, "muted", last, "error", err)
+			return last
+		}
 		s.opts.Logger.Error("mute lookup failed; staying quiet", "chat_id", chatID, "error", err)
 		return true
 	}

@@ -91,22 +91,25 @@ func asksToCall(text string) bool {
 }
 
 // withoutCalls is the answer to a member who asked to call someone, without
-// the tag that would: a summons becomes textCallThemYourself, and any other
-// answer keeps its words. The bot's owners are obeyed, a group's admin may
-// have everyone called, and an owner of the bot may be tagged, as asking for
-// them has rules of its own.
-func (s *Service) withoutCalls(ctx context.Context, in incoming, text string) string {
-	if !in.group || !asksToCall(in.text) || !s.tagsNonOwner(text) || s.isOwner(in.msg.From) {
-		return text
+// what would: a tag, or a reply to that member's message. A summons becomes
+// textCallThemYourself, and any other answer keeps its words. The bot's
+// owners are obeyed, a group's admin may have everyone called, and an owner
+// of the bot may be tagged, as asking for them has rules of its own.
+func (s *Service) withoutCalls(ctx context.Context, in incoming, out outcome) outcome {
+	if !in.group || !asksToCall(in.text) || !(out.toReplied || s.tagsNonOwner(out.text)) || s.isOwner(in.msg.From) {
+		return out
 	}
 	if everyone.MatchString(in.text) && (s.opts.IsAdmin(in.userID) || s.isAdminAsking(ctx, in)) {
-		return text
+		return out
 	}
-	s.opts.Logger.Info("an answer's tag was removed: members call each other themselves", "user_id", in.userID, "chat_id", in.scope.ChatID)
-	if summons.MatchString(text) {
-		return textCallThemYourself.to(in)
+	s.opts.Logger.Info("an answer's call was removed: members call each other themselves", "user_id", in.userID, "chat_id", in.scope.ChatID)
+	out.toReplied, out.toName = false, ""
+	if summons.MatchString(out.text) {
+		out.text = textCallThemYourself.to(in)
+	} else {
+		out.text = untagged(out.text)
 	}
-	return untagged(text)
+	return out
 }
 
 // withoutStaffTags is the answer to a member who is no staff, with the tags

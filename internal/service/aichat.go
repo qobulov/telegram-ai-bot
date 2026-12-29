@@ -49,7 +49,8 @@ func (s *Service) groupAIOn(ctx context.Context, chatID int64) bool {
 	value, err := s.opts.Extras.GroupSetting(ctx, chatID, storage.SettingAI)
 	if err != nil {
 		s.opts.Logger.Warn("could not read a group's AI setting", "chat_id", chatID, "error", err)
-		return false
+		last, _ := s.aiChats.last(chatID)
+		return last
 	}
 	on := value == "on" || s.groupAIPaidUntil(ctx, chatID).After(s.opts.Now())
 	s.aiChats.set(chatID, on)

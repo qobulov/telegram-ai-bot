@@ -1962,6 +1962,26 @@ func TestMuteLookupFailureKeepsTheBotQuiet(t *testing.T) {
 	}
 }
 
+// A database that stops answering does not silence a group it last said was
+// not muted, nor does the bot speak in one that was.
+func TestMuteLookupFailureGoesByTheLastAnswer(t *testing.T) {
+	for _, muted := range []bool{false, true} {
+		f := newFixture()
+		store := &fakeMuteStore{muted: map[int64]bool{groupID: muted}}
+		s := serverless(f, store)
+		s.HandleNow(inGroup(groupMessage("Mira, hello?")))
+		before := len(f.sender.messages())
+
+		store.err = errors.New("database down")
+		s.HandleNow(inGroup(groupMessage("Mira, again?")))
+
+		if answered := len(f.sender.messages()) > before; answered == muted {
+			t.Errorf("muted %v: answered %v while the database was down", muted, answered)
+		}
+		s.Close()
+	}
+}
+
 func TestMuteCommandWorksInServerlessMode(t *testing.T) {
 	f := newFixture()
 	s := serverless(f, &fakeMuteStore{})

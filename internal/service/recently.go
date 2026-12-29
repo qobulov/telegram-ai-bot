@@ -54,6 +54,15 @@ func (r *recently[K, V]) get(key K) (V, bool) {
 	return item.value, true
 }
 
+// last is the value last remembered for key, however old: what to go by when
+// the database does not answer.
+func (r *recently[K, V]) last(key K) (V, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	item, ok := r.items[key]
+	return item.value, ok
+}
+
 func (r *recently[K, V]) set(key K, value V) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
