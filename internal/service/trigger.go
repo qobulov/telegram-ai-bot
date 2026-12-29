@@ -146,7 +146,7 @@ var ownCommands = map[string]bool{
 	"/toprep": true, "/cleanservice": true, "/antispam": true, "/mode": true, "/weekawards": true,
 	"/ignore": true, "/unignore": true, "/limit": true,
 	"/ship": true, "/shipme": true,
-	"/farosat": true, "/topfarosat": true, "/elita": true,
+	"/farosat": true, "/topfarosat": true, "/farosatsizlar": true, "/elita": true,
 }
 
 // commandTarget reports whether text is a command and which bot it names:

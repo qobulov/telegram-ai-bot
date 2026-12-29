@@ -13,6 +13,7 @@ import (
 )
 
 type memoryFarosat struct {
+	lowest   []storage.FarosatRow
 	mu       sync.Mutex
 	grams    map[int64]int
 	day      map[int64]string
@@ -101,6 +102,42 @@ func (m *memoryFarosat) RefundFarosatGalaxy(context.Context, string) (bool, erro
 
 func (m *memoryFarosat) FarosatTop(context.Context, int64, int) ([]storage.FarosatRow, error) {
 	return []storage.FarosatRow{{UserID: 1, Name: "Ali", Grams: 215}, {UserID: 2, Name: "Vali", Grams: 203}}, nil
+}
+
+func (m *memoryFarosat) FarosatLowest(context.Context, int64, int) ([]storage.FarosatRow, error) {
+	return m.lowest, nil
+}
+
+// /farosatsizlar ranks the group from the least, its buttons keeping to it.
+func TestFarosatLeast(t *testing.T) {
+	f := newFixture()
+	buttons := &fakeButtons{}
+	store := &memoryFarosat{grams: map[int64]int{}, day: map[int64]string{}}
+	f.opts.Buttons, f.opts.Farosat = buttons, store
+
+	sent := f.run(inGroup(groupMessage("/farosatsizlar")))
+	if last := sent[len(sent)-1].text; last != textNoneLeast {
+		t.Errorf("nobody = %q", last)
+	}
+	store.lowest = []storage.FarosatRow{{UserID: 3, Name: "Gani", Grams: -4}, {UserID: 2, Name: "Vali", Grams: 3}}
+	sent = f.run(inGroup(groupMessage("/farosatsizlar 30")))
+	last := sent[len(sent)-1]
+	if !strings.Contains(last.text, "**🙈 Farosatsizlar — TOP 30**\n━━━━━━━━━━━━━━━\n1. Gani — **-4** gram\n2. Vali — **3** gram") {
+		t.Errorf("least = %q", last.text)
+	}
+	if last.buttons[0][1].Text != "✅ TOP 30" || last.buttons[0][2].Data != "frs:least:50" {
+		t.Errorf("buttons = %+v", last.buttons)
+	}
+	f.run(telegram.Update{UpdateID: 993, CallbackQuery: &telegram.CallbackQuery{
+		ID: "1", From: &telegram.User{ID: 2, FirstName: "Vali"}, Data: "frs:least:50",
+		Message: &telegram.Message{MessageID: 77, Chat: telegram.Chat{ID: groupID, Type: telegram.ChatTypeSupergroup}},
+	}})
+	if len(buttons.edits) != 1 || !strings.Contains(buttons.edits[0], "Farosatsizlar — TOP 50") || buttons.menus[0][0][2].Text != "✅ TOP 50" {
+		t.Errorf("50 press: edits %q, menus %+v", buttons.edits, buttons.menus)
+	}
+	if n := len(f.replier.recorded()); n != 0 {
+		t.Errorf("the model was asked %d times", n)
+	}
 }
 
 // /farosat is taken once a day, in code; /topfarosat ranks the group.

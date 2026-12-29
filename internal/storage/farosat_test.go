@@ -99,6 +99,14 @@ func TestFarosatElite(t *testing.T) {
 	if top, err := store.FarosatTop(ctx, -100, 10); err != nil || len(top) != 1 || !top[0].Elite {
 		t.Errorf("top = %+v %v", top, err)
 	}
+	for id, grams := range map[int64]int{2: 9, 3: -4} {
+		if _, err := store.TakeFarosat(ctx, -100, id, "Vali", day, FarosatGains{Plain: grams, Elite: 25}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if least, err := store.FarosatLowest(ctx, -100, 10); err != nil || len(least) != 2 || least[0].UserID != 3 || least[1].UserID != 2 {
+		t.Errorf("least = %+v %v, want members 3 and 2 without the elite", least, err)
+	}
 }
 
 // An award is claimed once; a lower one after a higher is not, and a

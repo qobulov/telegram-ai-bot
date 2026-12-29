@@ -19,7 +19,8 @@ import (
 // place of another bot's: once a day /farosat grows a member's farosat
 // ("sense") by some grams, or now and then shrinks it a little, the day
 // turning at midnight in the bot's time zone; /topfarosat ranks the group,
-// its top 10, or its top 30 with "30"; /elita gives up 300 grams to join
+// its top 10, or its top 30 with "30", and /farosatsizlar the same from the
+// least, as the owners asked on 2026-12-29; /elita gives up 300 grams to join
 // the elite, whose farosat grows faster. It is answered in code, the model
 // never asked.
 
@@ -28,6 +29,7 @@ type FarosatStore interface {
 	TakeFarosat(ctx context.Context, chatID, userID int64, name string, day time.Time, gains storage.FarosatGains) (storage.FarosatTake, error)
 	JoinFarosatElite(ctx context.Context, chatID, userID int64, price int) (grams int, elite, became bool, err error)
 	FarosatTop(ctx context.Context, chatID int64, limit int) ([]storage.FarosatRow, error)
+	FarosatLowest(ctx context.Context, chatID int64, limit int) ([]storage.FarosatRow, error)
 	RecordFarosatPurchase(ctx context.Context, p storage.FarosatPurchase) (grams int, recorded bool, err error)
 	RefundFarosatPurchase(ctx context.Context, chargeID string) (found bool, err error)
 	RecordFarosatGalaxy(ctx context.Context, p storage.FarosatGalaxyPurchase) (recorded bool, err error)
@@ -67,6 +69,8 @@ const (
 	textFarosatDown  = "🧠 **%s**, farosatingiz **−%d gram** kamaydi 📉\n⚖️ Hozir: **%d gram**"
 	textFarosatTaken = "**%s**, bugungi ulushingizni allaqachon oldingiz.\n⚖️ Farosatingiz: **%d gram**\n🕛 Keyingisi yarim tundan keyin"
 	textFarosatTop   = "🏆 Chat reytingi — TOP %d"
+	textFarosatLeast = "🙈 Farosatsizlar — TOP %d"
+	textNoneLeast    = "🧠 Bu guruhda farosatsizlar yo'q!"
 	textFarosatNone  = "🧠 Hali hech kim farosat olmagan. /farosat yozing!"
 	textEliteJoined  = "💎 **%s**, siz endi **ELITA** a'zosisiz!\n🧠 300 gram sarflandi. Hozir: **%d gram**\n📈 Endi har kuni +20–30 gram, kamaysa ham atigi 1–2 gram."
 	textEliteAlready = "💎 **%s**, siz allaqachon elitadasiz: har kuni +20–30 gram.\n⚖️ Farosatingiz: **%d gram**"
@@ -206,33 +210,47 @@ func farosatName(name string) string {
 	return strings.TrimSpace(string(runes[:farosatNameShown])) + "..."
 }
 
-// farosatData starts a ranking button's data, followed by its size.
-const farosatData = "frs:"
+// farosatData starts a ranking button's data, followed by farosatLeast in
+// the ranking from the least, and by its size.
+const (
+	farosatData  = "frs:"
+	farosatLeast = "least:"
+)
+
+// farosatRanking is a ranking to show: its size, and whether it goes from
+// the least farosat, not the most.
+type farosatRanking struct {
+	size  int
+	least bool
+}
 
 // farosatSizes are the rankings' sizes, a button each under the ranking.
 var farosatSizes = []int{10, 30, 50}
 
-// farosatTop answers /topfarosat with the group's ranking and the buttons
-// to show it at another size.
-func (s *Service) farosatTop(ctx context.Context, in incoming, limit int) outcome {
-	text, err := s.farosatTopText(ctx, in.scope.ChatID, limit)
+// rankFarosat answers /topfarosat and /farosatsizlar with the group's
+// ranking and the buttons to show it at another size.
+func (s *Service) rankFarosat(ctx context.Context, in incoming, ranking farosatRanking) outcome {
+	text, err := s.farosatRankingText(ctx, in.scope.ChatID, ranking)
 	if err != nil {
 		s.opts.Logger.Warn("could not read the farosat ranking", "chat_id", in.scope.ChatID, "error", err)
 		return say(textError.to(in))
 	}
-	return s.withFarosatApp(in, outcome{text: text, buttons: farosatButtons(limit)})
+	return s.withFarosatApp(in, outcome{text: text, buttons: farosatButtons(ranking)})
 }
 
-// farosatTopText is the group's ranking at its size.
-func (s *Service) farosatTopText(ctx context.Context, chatID int64, limit int) (string, error) {
-	top, err := s.opts.Farosat.FarosatTop(ctx, chatID, limit)
+// farosatRankingText is the group's ranking as a message.
+func (s *Service) farosatRankingText(ctx context.Context, chatID int64, ranking farosatRanking) (string, error) {
+	if ranking.least {
+		return s.farosatLeastText(ctx, chatID, ranking.size)
+	}
+	top, err := s.opts.Farosat.FarosatTop(ctx, chatID, ranking.size)
 	if err != nil {
 		return "", err
 	}
 	if len(top) == 0 {
 		return textFarosatNone, nil
 	}
-	lines := []string{"**" + fmt.Sprintf(textFarosatTop, limit) + "**", farosatRule}
+	lines := []string{"**" + fmt.Sprintf(textFarosatTop, ranking.size) + "**", farosatRule}
 	for i, r := range top {
 		if i == len(farosatMedals) {
 			lines = append(lines, farosatRule)
@@ -246,21 +264,41 @@ func (s *Service) farosatTopText(ctx context.Context, chatID int64, limit int) (
 	return strings.Join(lines, "\n"), nil
 }
 
+// farosatLeastText is the ranking from the least, without medals.
+func (s *Service) farosatLeastText(ctx context.Context, chatID int64, size int) (string, error) {
+	least, err := s.opts.Farosat.FarosatLowest(ctx, chatID, size)
+	if err != nil {
+		return "", err
+	}
+	if len(least) == 0 {
+		return textNoneLeast, nil
+	}
+	lines := []string{"**" + fmt.Sprintf(textFarosatLeast, size) + "**", farosatRule}
+	for i, r := range least {
+		lines = append(lines, fmt.Sprintf("%d. %s — **%d** gram", i+1, farosatName(r.Name), r.Grams))
+	}
+	return strings.Join(lines, "\n"), nil
+}
+
 // farosatButtons are the ranking's sizes, the one shown ticked.
-func farosatButtons(shown int) [][]telegram.Button {
+func farosatButtons(shown farosatRanking) [][]telegram.Button {
+	data := farosatData
+	if shown.least {
+		data += farosatLeast
+	}
 	row := make([]telegram.Button, 0, len(farosatSizes))
 	for _, size := range farosatSizes {
 		name := fmt.Sprintf("TOP %d", size)
-		if size == shown {
+		if size == shown.size {
 			name = "✅ " + name
 		}
-		row = append(row, telegram.Button{Text: name, Data: fmt.Sprintf("%s%d", farosatData, size)})
+		row = append(row, telegram.Button{Text: name, Data: fmt.Sprintf("%s%d", data, size)})
 	}
 	return [][]telegram.Button{row}
 }
 
 // farosatSize is a ranking size asked for, by a button or after
-// /topfarosat; 10 for any other.
+// either command; 10 for any other.
 func farosatSize(asked string) int {
 	if n, err := strconv.Atoi(strings.TrimSpace(asked)); err == nil && slices.Contains(farosatSizes, n) {
 		return n
@@ -272,15 +310,16 @@ func farosatSize(asked string) int {
 func (s *Service) pressedFarosat(q *telegram.CallbackQuery) {
 	ctx, cancel := context.WithTimeout(context.Background(), sendTimeout)
 	defer cancel()
-	limit := farosatSize(strings.TrimPrefix(q.Data, farosatData))
-	text, err := s.farosatTopText(ctx, q.Message.Chat.ID, limit)
+	size, least := strings.CutPrefix(strings.TrimPrefix(q.Data, farosatData), farosatLeast)
+	ranking := farosatRanking{size: farosatSize(size), least: least}
+	text, err := s.farosatRankingText(ctx, q.Message.Chat.ID, ranking)
 	if err != nil {
 		s.opts.Logger.Warn("could not read the farosat ranking", "chat_id", q.Message.Chat.ID, "error", err)
 		_ = s.opts.Buttons.AnswerCallbackQuery(ctx, q.ID, textError.inLanguage("uz"), true)
 		return
 	}
 	_ = s.opts.Buttons.AnswerCallbackQuery(ctx, q.ID, "", false)
-	buttons := farosatButtons(limit)
+	buttons := farosatButtons(ranking)
 	if row := s.farosatAppButton(q.Message.Chat.ID); row != nil {
 		buttons = append(buttons, row)
 	}

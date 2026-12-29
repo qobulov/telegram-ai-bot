@@ -227,7 +227,7 @@ A'zoning xabariga reply qilib, uni o'chirishni yoki qadashni, muallifini mute yo
 /admins — adminlar va moderatorlarni chaqirish
 
 Hamma uchun:
-/card — kartalar o'yini (har 2 soatda token), /ship — moslik (tugma bilan tasodifiy juft yoki reply/teg bilan), /farosat — kunlik farosat, /topfarosat — farosat reytingi, /elita — 300 gram evaziga elita (kuniga +20–30 gram), /mylink — shaxsiy taklif havolangiz, /words — top-10 so'zamollar (7 va 30 kun), /invites — kim nechta odam qo'shdi (tugmalar: bugun, hafta, oy, hammasi, o'zingizniki)
+/card — kartalar o'yini (har 2 soatda token), /ship — moslik (tugma bilan tasodifiy juft yoki reply/teg bilan), /farosat — kunlik farosat, /topfarosat — farosat reytingi, /farosatsizlar — farosati eng kamlar, /elita — 300 gram evaziga elita (kuniga +20–30 gram), /mylink — shaxsiy taklif havolangiz, /words — top-10 so'zamollar (7 va 30 kun), /invites — kim nechta odam qo'shdi (tugmalar: bugun, hafta, oy, hammasi, o'zingizniki)
 /report va /voteban — xabarga reply qilib shikoyat yoki ban uchun ovoz, /rights — huquqlaringiz
 /id, /ping
 
@@ -255,7 +255,7 @@ Bo'limlar: /help mod, /help kartalar, /help azo`,
 /admins — позвать админов и модераторов
 
 Для всех:
-/card — игра в карты (токен каждые 2 часа), /ship — совместимость (случайная пара кнопкой или ответом/отметкой), /farosat — фаросат на день, /topfarosat — рейтинг фаросат, /elita — элита за 300 грамм (+20–30 грамм в день), /mylink — ваша личная ссылка-приглашение, /words — топ-10 болтунов (7 и 30 дней), /invites — кто сколько добавил (кнопки: сегодня, неделя, месяц, всё, мои)
+/card — игра в карты (токен каждые 2 часа), /ship — совместимость (случайная пара кнопкой или ответом/отметкой), /farosat — фаросат на день, /topfarosat — рейтинг фаросат, /farosatsizlar — у кого меньше всего, /elita — элита за 300 грамм (+20–30 грамм в день), /mylink — ваша личная ссылка-приглашение, /words — топ-10 болтунов (7 и 30 дней), /invites — кто сколько добавил (кнопки: сегодня, неделя, месяц, всё, мои)
 /report и /voteban — ответом на сообщение: жалоба или голосование за бан, /rights — ваши права
 /id, /ping
 
@@ -283,7 +283,7 @@ Reply to a member's message and ask me to delete or pin it, to mute or ban its a
 /admins — call the admins and moderators
 
 For everyone:
-/card — the card game (a token every 2 hours), /ship — match (a random one by button, or by reply or tag), /farosat — the day's farosat, /topfarosat — the farosat ranking, /mylink — your own invite link, /words — the top 10 talkers (7 and 30 days), /invites — who brought how many (buttons: today, week, month, all, mine)
+/card — the card game (a token every 2 hours), /ship — match (a random one by button, or by reply or tag), /farosat — the day's farosat, /topfarosat — the farosat ranking, /farosatsizlar — those with the least, /mylink — your own invite link, /words — the top 10 talkers (7 and 30 days), /invites — who brought how many (buttons: today, week, month, all, mine)
 /report and /voteban — as a reply: report, or vote to ban, /rights — what you may do
 /id, /ping
 

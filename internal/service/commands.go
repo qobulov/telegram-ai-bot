@@ -903,7 +903,9 @@ func (s *Service) respond(ctx context.Context, in incoming, rules []storage.Grou
 	case in.group && s.opts.Farosat != nil && commandName(in.text) == "/elita":
 		return s.joinFarosatElite(ctx, in)
 	case in.group && s.opts.Farosat != nil && commandName(in.text) == "/topfarosat":
-		return s.farosatTop(ctx, in, farosatSize(commandArgument(in.text)))
+		return s.rankFarosat(ctx, in, farosatRanking{size: farosatSize(commandArgument(in.text))})
+	case in.group && s.opts.Farosat != nil && commandName(in.text) == "/farosatsizlar":
+		return s.rankFarosat(ctx, in, farosatRanking{size: farosatSize(commandArgument(in.text)), least: true})
 	case in.group && commandName(in.text) == "/ship":
 		return s.shipGame(ctx, in, rules)
 	case partyCommands[commandName(in.text)] != "":

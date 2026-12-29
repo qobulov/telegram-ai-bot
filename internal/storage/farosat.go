@@ -87,21 +87,34 @@ func (s *Store) JoinFarosatElite(ctx context.Context, chatID, userID int64, pric
 
 // FarosatTop is a group's members by farosat, the most first.
 func (s *Store) FarosatTop(ctx context.Context, chatID int64, limit int) ([]FarosatRow, error) {
-	rows, err := s.pool.Query(ctx, `
+	return s.farosatRows(ctx, `
 		SELECT user_id, name, grams, elite FROM farosat WHERE chat_id = $1
 		ORDER BY grams DESC, updated_at LIMIT $2`, chatID, limit)
+}
+
+// FarosatLowest is a group's members by farosat, the least first, without
+// the elite: they have few grams for having paid with them.
+func (s *Store) FarosatLowest(ctx context.Context, chatID int64, limit int) ([]FarosatRow, error) {
+	return s.farosatRows(ctx, `
+		SELECT user_id, name, grams, elite FROM farosat WHERE chat_id = $1 AND NOT elite
+		ORDER BY grams, updated_at LIMIT $2`, chatID, limit)
+}
+
+// farosatRows are the members a ranking's query finds.
+func (s *Store) farosatRows(ctx context.Context, query string, chatID int64, limit int) ([]FarosatRow, error) {
+	rows, err := s.pool.Query(ctx, query, chatID, limit)
 	if err != nil {
-		return nil, fmt.Errorf("storage: farosat top: %w", err)
+		return nil, fmt.Errorf("storage: farosat ranking: %w", err)
 	}
-	top, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (FarosatRow, error) {
+	ranked, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (FarosatRow, error) {
 		var r FarosatRow
 		err := row.Scan(&r.UserID, &r.Name, &r.Grams, &r.Elite)
 		return r, err
 	})
 	if err != nil {
-		return nil, fmt.Errorf("storage: farosat top: %w", err)
+		return nil, fmt.Errorf("storage: farosat ranking: %w", err)
 	}
-	return top, nil
+	return ranked, nil
 }
 
 // FarosatOf is a member's farosat in a group and their place in its
