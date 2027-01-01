@@ -134,9 +134,9 @@ type EventGift struct {
 // Kaido, which nothing else gives (storage.OnePieceCards), 0.4% a pull
 // between them, and a sure one on the 400th pull in a row without one, set
 // out as High School DxD's. One Piece's other cards only its pulls give
-// (storage.EventAnimes), Imu and Joy Boy among its other Mythics; the old
-// cards of the five who had one were put away for their event cards
-// (storage.ArchivedCards), their holders paid in tokens (migration 211).
+// (storage.EventAnimes) from then on, the old Luffy, Imu and Joy Boy among
+// its other Mythics; none was taken from those who held them, as the owners
+// asked the same day.
 //
 // The Demon Slayer event, as the owners asked on 2026-11-21: for a week its
 // six Mythics, which nothing else gives (storage.DemonSlayerCards), 0.6% a

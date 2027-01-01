@@ -79,11 +79,8 @@ var DragonBallCards = []int64{246, 4945, 146259, 9000913, 9002093, 9000914}
 // Rias, Akeno, Rossweisse and Xenovia, as the owners
 // asked on 2026-12-22 with the High School DxD event: their event cards
 // (HighSchoolDxDCards) take their place, and their holders were paid in
-// tokens (migration 206). Luffy, Zoro, Shanks, Boa Hancock and Yamato, as
-// the owners asked on 2027-01-01 with the One Piece event: their event cards
-// (OnePieceCards) take their place, and their holders were paid in tokens
-// (migration 211).
-var ArchivedCards = []int64{913, 13, 14, 53901, 3149, 17, 162524, 162432, 192783, 50389, 51347, 51341, 51337, 40, 62, 727, 16342, 176840}
+// tokens (migration 206).
+var ArchivedCards = []int64{913, 13, 14, 53901, 3149, 17, 162524, 162432, 192783, 50389, 51347, 51341, 51337}
 
 // CardArchived reports whether the card is put away (ArchivedCards): the
 // app shows it nowhere, so that its anime does not list it beside the form
@@ -124,7 +121,8 @@ var HighSchoolDxDCards = []int64{9050389, 9051347, 9051341, 9051337, 199919, 880
 // 2027-01-01: Luffy in Gear 5, Roronoa Zoro, Shanks, Boa Hancock and Yamato,
 // event cards of their own (9 000 000 and the character's ID), and Kaido,
 // who had no card before, by his own (AniList's 46109). Only the event gives
-// them.
+// them; the old cards of the other five stay with their holders, as the
+// owners asked the same day.
 var OnePieceCards = []int64{9000040, 9000062, 9000727, 9016342, 9176840, 46109}
 
 // BleachClosed are Bleach's other cards, which the owners closed to draws

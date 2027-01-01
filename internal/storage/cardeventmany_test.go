@@ -245,3 +245,13 @@ func TestAnEventsAnimeIsClosedToOrdinaryDraws(t *testing.T) {
 		t.Error("CardClosed")
 	}
 }
+
+// One Piece's old cards stay with their holders, as the owners asked on
+// 2027-01-01: the app shows them still, and only the event's pulls give them.
+func TestOnePiecesOldCardsStay(t *testing.T) {
+	for _, id := range []int64{40, 62, 727, 16342, 176840, 128130, 341936} {
+		if CardArchived(id) || CardEventOnly(id) || !CardClosed(Card{ID: id, Anime: "ONE PIECE"}) {
+			t.Errorf("card %d is put away or open to ordinary draws", id)
+		}
+	}
+}
