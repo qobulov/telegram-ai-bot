@@ -447,13 +447,13 @@
     9051337: { fx: "reishi", glow: ["#d8f0ff", "#1f6bff"] }, // Xenovia: Durandal's blue light
     199919: { fx: "mitori", glow: ["#e6e0ff", "#6f8bff"] }, // Ingvild: her song's sea light
     88080: { fx: "cosmos", glow: ["#ffd6ff", "#c93cff"] }, // Kuroka: her seals' violet
-    // One Piece's six, their scenes painted into the pictures too.
-    9000040: { fx: "sage", glow: ["#fffaf0", "#b98cff"] }, // Luffy: Gear 5's white steam and violet sash
-    9000062: { fx: "reishi", glow: ["#d8ffe2", "#12b35a"] }, // Zoro: the King of Hell's green
-    9000727: { fx: "thunder", glow: ["#ffd2c4", "#e3122a"] }, // Shanks: the Conqueror's Haki, red lightning
+    // One Piece's six, in the colours of the pictures the owners chose.
+    9000040: { fx: "thunder", glow: ["#ffe6ee", "#ff2f5e"] }, // Luffy: Gear 5 in red and black lightning
+    9000062: { fx: "reishi", glow: ["#d8ffe2", "#12d860"] }, // Zoro: the King of Hell's green fire
+    9000727: { fx: "sage", glow: ["#ffe6b8", "#ff7a2a"] }, // Shanks: a red evening sky
     9016342: { fx: "mitori", glow: ["#ffe2f4", "#ff4fb0"] }, // Boa Hancock: Mero Mero's pink
-    9176840: { fx: "cosmos", glow: ["#e8fdff", "#35cfe6"] }, // Yamato: the guardian deity's ice
-    46109: { fx: "zanka", glow: ["#e2d2ff", "#7a3cff"] }, // Kaido: the Azure Dragon's violet fire
+    9176840: { fx: "zanka", glow: ["#fff0e6", "#ff4a34"] }, // Yamato: the oni horns' red
+    46109: { fx: "cosmos", glow: ["#d8f0ff", "#4a7cff"] }, // Kaido: the Azure Dragon's blue
   };
 
   // KI are the effects that are a Dragon Ball fighter's ki.
