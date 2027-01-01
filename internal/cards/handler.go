@@ -7,10 +7,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"io"
 	"log/slog"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -354,6 +356,8 @@ func NewHandler(opts Options) http.Handler {
 type request struct {
 	InitData string `json:"init_data"`
 	Action   string `json:"action"`
+	// Known is the mark of the catalog the page keeps (blanksMark), or "".
+	Known string `json:"known"`
 	// Query is the name searched for, for "catalog"; Card is the card
 	// offered, for "offer", or raised, for "fuse".
 	Query string `json:"query"`
@@ -408,13 +412,13 @@ var (
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json")
-	result, fail := h.serve(r)
+	result, known, fail := h.serve(r)
 	if fail != (failure{}) {
 		w.WriteHeader(fail.status)
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": fail.code})
 		return
 	}
-	writeJSON(w, r, result)
+	writeJSON(w, r, withoutBlanks(result, known))
 }
 
 // gzipFrom is the size from which an answer is sent compressed: the state,
@@ -439,14 +443,56 @@ func writeJSON(w http.ResponseWriter, r *http.Request, v any) {
 	_ = z.Close()
 }
 
-func (h *handler) serve(r *http.Request) (any, failure) {
+// serve answers the request, and gives the catalog's mark the page sent.
+func (h *handler) serve(r *http.Request) (any, string, failure) {
 	if r.Method != http.MethodPost {
-		return nil, errMethod
+		return nil, "", errMethod
 	}
 	var req request
 	if err := json.NewDecoder(io.LimitReader(r.Body, maxBodyBytes)).Decode(&req); err != nil {
-		return nil, errBadRequest
+		return nil, "", errBadRequest
 	}
+	result, fail := h.act(r, req)
+	return result, req.Known, fail
+}
+
+// blanksMark marks the catalog as the state's blank cards show it, so that
+// a page that keeps them asks for them once, not on every opening.
+func blanksMark(catalog []storage.Card) string {
+	sum := fnv.New64a()
+	for _, c := range catalog {
+		fmt.Fprintln(sum, c.ID, c.Rarity, c.Collection, storage.CardLimited(c.ID))
+	}
+	return strconv.FormatUint(sum.Sum64(), 36)
+}
+
+// withoutBlanks is a state, or an answer that brings one, with only the
+// cards held when the page knows the rest by their mark: the catalog's
+// 110 KB was a seventh of all that the bot sent, too much for a free host
+// that gives 5 GB a month.
+func withoutBlanks(result any, known string) any {
+	answer, ok := result.(map[string]any)
+	if !ok || known == "" {
+		return result
+	}
+	if state, ok := answer["state"]; ok {
+		answer["state"] = withoutBlanks(state, known)
+	}
+	views, ok := answer["cards"].([]cardView)
+	if !ok || answer["blanks"] != known {
+		return result
+	}
+	held := make([]cardView, 0, len(views))
+	for _, v := range views {
+		if v.Count > 0 {
+			held = append(held, v)
+		}
+	}
+	answer["cards"], answer["held_only"] = held, true
+	return answer
+}
+
+func (h *handler) act(r *http.Request, req request) (any, failure) {
 	opened, err := miniapp.Validate(req.InitData, h.BotToken, h.Now(), initDataAge)
 	switch {
 	case errors.Is(err, miniapp.ErrStale):
@@ -730,7 +776,7 @@ func (h *handler) state(ctx context.Context, user miniapp.User) (any, failure) {
 	}
 	return map[string]any{
 		"poll":  poll,
-		"cards": views, "points": player.Points, "held": len(owned),
+		"cards": views, "blanks": blanksMark(catalog), "points": player.Points, "held": len(owned),
 		"tokens": Tokens(player, now), "given": given, "per_day": PerDay, "card_cost": CardCost, "batch": Batch, "big_batch": BigBatch,
 		"next_token_in": Today(now).Next().Sub(now).Milliseconds(),
 		"pity":          pityView(player.SinceLegendary, player.SinceMythic),

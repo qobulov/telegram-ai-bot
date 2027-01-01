@@ -140,13 +140,41 @@
     const response = await fetch("/api/cards", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...deviceHeaders() },
-      body: JSON.stringify({ init_data: tg.initData, action, ...extra }),
+      body: JSON.stringify({ init_data: tg.initData, action, known: blanks().mark, ...extra }),
     });
     const data = await response.json().catch(() => ({ error: "unavailable" }));
     if (!response.ok || data.error) throw new Error(data.error || "unavailable");
+    withBlanks(data);
+    withBlanks(data.state);
     // anything that changes the player's things makes the saved pages old
     if (!READS.has(action)) cacheClear();
     return data;
+  }
+
+  // ---------- the catalog's blanks ----------
+  // The cards not held are the same for everyone, some 110 KB, so they are
+  // kept on the phone under the server's mark for them: an answer to a page
+  // that knows the mark brings only the cards held, and withBlanks puts the
+  // rest back, in the catalog's order.
+  const BLANKS = "kcb1";
+  let blanksKept = null;
+  function blanks() {
+    if (!blanksKept) {
+      try { blanksKept = JSON.parse(localStorage.getItem(BLANKS) || "null"); } catch (_) { /* off */ }
+      if (!blanksKept || !blanksKept.mark || !Array.isArray(blanksKept.cards)) blanksKept = { mark: "", cards: [] };
+    }
+    return blanksKept;
+  }
+  function withBlanks(state) {
+    if (!state || !state.blanks || !Array.isArray(state.cards)) return;
+    if (state.held_only) {
+      const held = new Map(state.cards.map((c) => [c.id, c]));
+      state.cards = blanks().cards.map(([id, rarity, set, limited]) => held.get(id) || (limited ? { id, rarity, set, count: 0, limited: true } : { id, rarity, set, count: 0 }));
+      delete state.held_only;
+    } else if (state.blanks !== blanks().mark) {
+      blanksKept = { mark: state.blanks, cards: state.cards.map((c) => [c.id, c.rarity, c.set, c.limited ? 1 : 0]) };
+      try { localStorage.setItem(BLANKS, JSON.stringify(blanksKept)); } catch (_) { /* full or off */ }
+    }
   }
 
   // ---------- saved pages ----------
