@@ -115,7 +115,7 @@ func notifying(words string) context.Context {
 // asked, never words the model chose.
 func TestNotifyOwnerSendsTheAskersWordsToTheNamedOwner(t *testing.T) {
 	env := newNotifyEnv(t)
-	got := env.notify(notifying("Мариа @pronium га ёз лимит бўйича сўров тушяпти"), `{"owner":"@Pronium"}`)
+	got := env.notify(notifying("Мариа @pronium га ёз лимит бўйича сўров тушяпти"), `{"owner":"@Pronium","goal":"yozmoqchi","reason":"limit tushyapti"}`)
 	if !got.OK || !strings.Contains(string(got.Result), `"sent":["@pronium"]`) {
 		t.Fatalf("notify = %+v %s", got, got.Result)
 	}
@@ -133,7 +133,7 @@ func TestNotifyOwnerSendsTheAskersWordsToTheNamedOwner(t *testing.T) {
 func TestNotifyOwnerCopiesTheAskersPhoto(t *testing.T) {
 	env := newNotifyEnv(t)
 	ctx := WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Name: "Dima", Human: true, MessageID: 50, Words: "<photo>", Media: true}, &Sink{})
-	if got := env.notify(ctx, `{"owner":"pronium"}`); !got.OK {
+	if got := env.notify(ctx, `{"owner":"pronium","goal":"yozmoqchi","reason":"nosozlik bor"}`); !got.OK {
 		t.Fatalf("notify = %+v", got)
 	}
 	want := []copiedMessage{{to: ownerA, from: groupA, id: 50}}
@@ -141,7 +141,7 @@ func TestNotifyOwnerCopiesTheAskersPhoto(t *testing.T) {
 		t.Errorf("copies = %+v, want %+v", env.chats.copies, want)
 	}
 	env2 := newNotifyEnv(t)
-	env2.notify(notifying("faqat matn"), `{"owner":"pronium"}`)
+	env2.notify(notifying("faqat matn"), `{"owner":"pronium","goal":"yozmoqchi","reason":"nosozlik bor"}`)
 	if len(env2.chats.copies) != 0 {
 		t.Errorf("text message copied: %+v", env2.chats.copies)
 	}
@@ -149,7 +149,7 @@ func TestNotifyOwnerCopiesTheAskersPhoto(t *testing.T) {
 
 func TestNotifyOwnerWithoutANameGoesToEveryOwner(t *testing.T) {
 	env := newNotifyEnv(t)
-	if got := env.notify(notifying("egalarga ayt: guruhda reklama ko'p"), `{}`); !got.OK || len(env.chats.sent) != 2 {
+	if got := env.notify(notifying("egalarga ayt: guruhda reklama ko'p"), `{"goal":"yozmoqchi","reason":"guruhda reklama ko'p"}`); !got.OK || len(env.chats.sent) != 2 {
 		t.Errorf("notify = %+v %s, sent %d; want both owners", got, got.Result, len(env.chats.sent))
 	}
 }
@@ -157,8 +157,8 @@ func TestNotifyOwnerWithoutANameGoesToEveryOwner(t *testing.T) {
 // One message a group a day, as the owner asked.
 func TestNotifyOwnerIsOnceADayPerGroup(t *testing.T) {
 	env := newNotifyEnv(t)
-	env.notify(notifying("birinchi"), `{"owner":"pronium"}`)
-	got := env.notify(notifying("ikkinchi"), `{"owner":"pronium"}`)
+	env.notify(notifying("birinchi"), `{"owner":"pronium","goal":"yozmoqchi","reason":"nosozlik bor"}`)
+	got := env.notify(notifying("ikkinchi"), `{"owner":"pronium","goal":"yozmoqchi","reason":"nosozlik bor"}`)
 	if got.OK || !strings.Contains(got.Error.Message, "once a day") || len(env.chats.sent) != 1 {
 		t.Errorf("second = %+v, sent %d; want refused and only the first sent", got, len(env.chats.sent))
 	}
@@ -175,7 +175,7 @@ func TestNotifyOwnerRefusals(t *testing.T) {
 	t.Run("the owner never started the bot", func(t *testing.T) {
 		env := newNotifyEnv(t)
 		env.chats.blocked[ownerA] = true
-		got := env.notify(notifying("yoz"), `{"owner":"pronium"}`)
+		got := env.notify(notifying("yoz"), `{"owner":"pronium","goal":"yozmoqchi","reason":"nosozlik bor"}`)
 		if got.OK || !strings.Contains(got.Error.Message, "/start") || len(env.notices.released) != 1 {
 			t.Errorf("notify = %+v, released %v; want the reason and the day's message given back", got, env.notices.released)
 		}
@@ -201,7 +201,7 @@ func TestNotifyOwnerCarriesTheRepliedMessage(t *testing.T) {
 	env := newNotifyEnv(t)
 	caller := Caller{UserID: userID, ChatID: groupA, Name: "Umarxon @u", Human: true, UpdateID: 100, MessageID: 50, Words: "Nohaqlik",
 		Target: &Target{MessageID: 49, UserID: 777, Name: "Maria", IsBot: true, Text: "🧠 Bek, farosatingiz +10 gram oshdi."}}
-	if got := env.notify(WithTurn(context.Background(), caller, &Sink{}), `{}`); !got.OK {
+	if got := env.notify(WithTurn(context.Background(), caller, &Sink{}), `{"goal":"yozmoqchi","reason":"nohaqlik bo'lgan"}`); !got.OK {
 		t.Fatalf("notify = %+v", got)
 	}
 	text := env.chats.sent[0].Text
@@ -242,7 +242,7 @@ func TestNotifyOwnerCarriesTheThreadBeforeTheReply(t *testing.T) {
 	env.reg = mustRegistry(t, NotifyOwnerTool(NotifyOptions{Quota: env.notices, Telegram: env.chats, Thread: thread, Owners: []int64{ownerA}, Location: tashkent, Now: func() time.Time { return rulesNow }}))
 	caller := Caller{UserID: userID, ChatID: groupA, Name: umar, Human: true, UpdateID: 100, MessageID: 935, Words: "Hal qilmayaptida",
 		Target: &Target{MessageID: 934, UserID: 777, Name: "Maria", IsBot: true, Text: "@pronium shu yerda-ku, boxlaringizni hal qilib beradilar."}}
-	if got := env.notify(WithTurn(context.Background(), caller, &Sink{}), `{}`); !got.OK {
+	if got := env.notify(WithTurn(context.Background(), caller, &Sink{}), `{"goal":"yozmoqchi","reason":"nohaqlik bo'lgan"}`); !got.OK {
 		t.Fatalf("notify = %+v", got)
 	}
 	text := env.chats.sent[0].Text
@@ -280,17 +280,16 @@ func TestNoticeNamesAMemberWithoutAName(t *testing.T) {
 }
 
 // The notice opens with what the asker wants and why, in the model's few
-// words on one line each, "aytilmadi" when no reason was given, then the
-// talk under "Dialog".
+// words on one line each, then the talk under "Dialog".
 func TestNoticeOpensWithGoalAndReason(t *testing.T) {
 	env := newNotifyEnv(t)
 	caller := Caller{UserID: userID, ChatID: groupA, Name: "Zafar @z", Human: true, UpdateID: 100, MessageID: 50, Words: "Topib bergin",
 		Target: &Target{MessageID: 49, UserID: 777, Name: "Maria", IsBot: true, Text: "xz, aka"}}
-	if got := env.notify(WithTurn(context.Background(), caller, &Sink{}), `{"goal": "sizni\ntopib berishni so'rayapti"}`); !got.OK {
+	if got := env.notify(WithTurn(context.Background(), caller, &Sink{}), `{"goal": "sizni\ntopib berishni so'rayapti", "reason": "yutug'i\nberilmagan"}`); !got.OK {
 		t.Fatalf("notify = %+v", got)
 	}
 	text := env.chats.sent[0].Text
-	want := "🎯 **Maqsad:** sizni topib berishni so'rayapti\n❓ **Sabab:** aytilmadi\n\n💬 **Dialog:**\n\n🤖 **Maria:** xz, aka\n\n👉 **Zafar @z:** Topib bergin"
+	want := "🎯 **Maqsad:** sizni topib berishni so'rayapti\n❓ **Sabab:** yutug'i berilmagan\n\n💬 **Dialog:**\n\n🤖 **Maria:** xz, aka\n\n👉 **Zafar @z:** Topib bergin"
 	if !strings.Contains(text, want) {
 		t.Errorf("message = %q\nwant it to hold %q", text, want)
 	}
@@ -301,5 +300,37 @@ func TestNoticeOpensWithGoalAndReason(t *testing.T) {
 func TestNoticeLinesKeepTheirOwnMarksOff(t *testing.T) {
 	if got := chatLine(botMark, "Maria", "🧠 **Bek**, `+10`"); got != "🤖 **Maria:** 🧠 Bek, +10" {
 		t.Errorf("line = %q", got)
+	}
+}
+
+// An owner is not called without a reason, as they asked on 2027-01-01,
+// nor for one the model made up for a bare @username, and the day's message
+// is not spent.
+func TestNotifyOwnerNeedsAReason(t *testing.T) {
+	bot := &Target{MessageID: 49, UserID: 777, Name: "Maria", IsBot: true, Text: "Chat reytingi"}
+	member := &Target{MessageID: 49, UserID: 5, Name: "Ali", Text: "Kartam yo'qoldi"}
+	for _, tt := range []struct {
+		words, args string
+		target      *Target
+		sent        int
+	}{
+		{"@pronium", `{"goal":"sizni chaqiryapti"}`, bot, 0},
+		{"@pronium", `{"goal":"sizni chaqiryapti","reason":"reyting haqida gaplashmoqchi"}`, bot, 0},
+		{"@pronium!", `{"goal":"sizni chaqiryapti","reason":"gaplashmoqchi"}`, nil, 0},
+		{"egani chaqir", `{"goal":"sizni chaqiryapti","reason":"sizni chaqiryapti"}`, bot, 0},
+		{"egani chaqir", `{"goal":"gaplashmoqchi","reason":"sizni chaqirmoqda"}`, bot, 0},
+		{"egani chaqir", `{"goal":"sizni chaqiryapti","reason":"Sabab aytilmadi"}`, bot, 0},
+		{"позови хозяина", `{"goal":"зовёт вас","reason":"причина не указана"}`, bot, 0},
+		{"egangga ayt kartam yo'qoldi", `{"goal":"yordam so'rayapti","reason":"kartasi yo'qolgan"}`, bot, 1},
+		{"egani chaqir, firibgar bor", `{"goal":"sizni chaqiryapti","reason":"guruhda firibgar odamlarni chaqiryapti"}`, bot, 1},
+		{"egangga ayt hujum tugmasi ishlamayapti", `{"goal":"hujum tugmasi ishlamayapti","reason":"hujum tugmasi ishlamayapti"}`, bot, 1},
+		{"@pronium", `{"goal":"sizni chaqiryapti","reason":"Alining kartasi yo'qolgan"}`, member, 1},
+	} {
+		env := newNotifyEnv(t)
+		ctx := WithTurn(context.Background(), Caller{UserID: userID, ChatID: groupA, Name: "Zafar", Human: true, MessageID: 50, Words: tt.words, Target: tt.target}, &Sink{})
+		got := env.notify(ctx, strings.Replace(tt.args, "{", `{"owner":"pronium",`, 1))
+		if len(env.chats.sent) != tt.sent || got.OK != (tt.sent > 0) || tt.sent == 0 && len(env.notices.taken) != 0 {
+			t.Errorf("%q %s: sent %d, ok %v, day taken %v; want %d sent", tt.words, tt.args, len(env.chats.sent), got.OK, env.notices.taken, tt.sent)
+		}
 	}
 }

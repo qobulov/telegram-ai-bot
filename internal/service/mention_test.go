@@ -98,3 +98,19 @@ func TestStaffAreNotTaggedForMembers(t *testing.T) {
 		}
 	}
 }
+
+// A member's answer tags no owner either, as the owner asked on 2027-01-01:
+// "write @pronium yourself" called him all the same.
+func TestOwnersAreNotTaggedForMembers(t *testing.T) {
+	f := newFixture()
+	f.opts.AdminList = fakeAdminList{admins: []telegram.ChatMember{{Status: "creator", User: &telegram.User{ID: 1, Username: "BigBoss"}}}}
+	f.opts.OwnerUsernames = []string{"pronium"}
+	service := New(f.opts)
+	const answer = "O'zingiz @Pronium deb yozing"
+	for asker, want := range map[int64]string{8001: "O'zingiz Pronium deb yozing", 1: answer} {
+		in := incoming{msg: &telegram.Message{From: &telegram.User{ID: asker}}, group: true, userID: asker, scope: storage.Scope{ChatID: groupID}}
+		if got := service.withoutStaffTags(context.Background(), in, answer); got != want {
+			t.Errorf("for %d: %q, want %q", asker, got, want)
+		}
+	}
+}

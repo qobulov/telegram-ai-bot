@@ -114,7 +114,8 @@ func (s *Service) withoutCalls(ctx context.Context, in incoming, out outcome) ou
 
 // withoutStaffTags is the answer to a member who is no staff, with the tags
 // of the group's admins and moderators written as plain names, as the owners
-// asked on 2026-12-29. When they cannot be listed, no tag is left.
+// asked on 2026-12-29, and the owners' with them, as they asked on
+// 2027-01-01. When they cannot be listed, no tag is left.
 func (s *Service) withoutStaffTags(ctx context.Context, in incoming, text string) string {
 	if !in.group || memberTags(text) == 0 || s.opts.AdminList == nil || s.isStaff(ctx, in) {
 		return text
@@ -125,6 +126,9 @@ func (s *Service) withoutStaffTags(ctx context.Context, in incoming, text string
 		return untagged(text)
 	}
 	usernames, links := map[string]bool{}, map[string]bool{}
+	for _, owner := range s.opts.OwnerUsernames {
+		usernames[strings.ToLower(owner)] = true
+	}
 	for _, m := range staff {
 		if m.username != "" {
 			usernames[strings.ToLower(m.username)] = true
