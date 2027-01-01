@@ -29,6 +29,7 @@ import (
 // sends to the full path is not asked of the main model unless
 // ROUTING_EVAL_FULL=1: that path is today's, whose answer the case holds.
 // ROUTING_EVAL_ROUTER=off measures today's path itself.
+// ROUTING_EVAL_MODEL and ROUTING_EVAL_EFFORT try another main model on it.
 func TestRoutingEval(t *testing.T) {
 	casesPath, key, out := os.Getenv("ROUTING_EVAL_CASES"), os.Getenv("ROUTING_EVAL_KEY"), os.Getenv("ROUTING_EVAL_OUT")
 	if casesPath == "" || key == "" || out == "" {
@@ -169,6 +170,7 @@ func evalConfig(t *testing.T, key string) config.Config {
 		"FOOTBALL_DATA_TOKEN": "x", "TAVILY_API_KEY": "x", "TMDB_TOKEN": "x", "YOUTUBE_API_KEY": "x",
 		"SIGHTENGINE_API_USER": "x", "SIGHTENGINE_API_SECRET": "x", "GOOGLE_SAFE_BROWSING_KEY": "x",
 		"ROUTER_MODEL": cmp.Or(os.Getenv("ROUTING_EVAL_ROUTER"), "gemini-3.5-flash-lite"), "CHAT_MODEL": os.Getenv("ROUTING_EVAL_CHAT_MODEL"),
+		"GEMINI_MODEL": os.Getenv("ROUTING_EVAL_MODEL"), "AI_REASONING_EFFORT": os.Getenv("ROUTING_EVAL_EFFORT"),
 	}
 	if env["ROUTER_MODEL"] == "off" {
 		// Today's path, every message to the main model with the tools.
