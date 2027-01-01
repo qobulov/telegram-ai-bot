@@ -48,6 +48,7 @@ type fakeStore struct {
 	shards   int
 	tokens   int
 	offers   []storage.CardOffer
+	daily    []int // the market's daily limits asked for, offers and takes
 	takeErr  error
 	offerErr error
 	pages    []storage.CatalogPage // the catalog pages asked for
@@ -309,6 +310,7 @@ func (f *fakeStore) OpenCards(ctx context.Context, userID int64, name string, n 
 
 func (f *fakeStore) CardWallet(context.Context, int64) (int, error) { return f.shards, nil }
 func (f *fakeStore) OfferCard(_ context.Context, from, give, want int64, rules storage.CardMarketRules) (int64, error) {
+	f.daily = append(f.daily, rules.Daily)
 	if f.offerErr != nil {
 		return 0, f.offerErr
 	}
@@ -328,7 +330,8 @@ func (f *fakeStore) CardMarket(_ context.Context, viewer int64, _ storage.CardMa
 	}
 	return out, nil
 }
-func (f *fakeStore) TakeCardOffer(_ context.Context, id, by int64, _ storage.CardTradeRules, _ time.Duration, quest storage.CardQuest) (storage.CardTrade, error) {
+func (f *fakeStore) TakeCardOffer(_ context.Context, id, by int64, rules storage.CardTradeRules, _ time.Duration, quest storage.CardQuest) (storage.CardTrade, error) {
+	f.daily = append(f.daily, rules.Daily)
 	if f.takeErr != nil {
 		return storage.CardTrade{}, f.takeErr
 	}
@@ -548,6 +551,24 @@ func TestTheCardMarket(t *testing.T) {
 	call(7, map[string]any{"action": "offer", "card": 1, "want": 2})
 	if out := call(7, map[string]any{"action": "unoffer", "offer": 1}); len(out["offers"].([]any)) != 0 {
 		t.Errorf("market after calling off = %v", out)
+	}
+}
+
+// The market's daily limit binds every player but those freed of it, in
+// placing offers and in taking them.
+func TestTheMarketsDailyLimit(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	for user, want := range map[int64]int{7: MarketDaily, 8378520213: 0} {
+		store := &fakeStore{offers: []storage.CardOffer{{ID: 1, From: 9}}}
+		h := NewHandler(Options{BotToken: testToken, Store: store, Now: func() time.Time { return now }})
+		for _, fields := range []map[string]any{{"action": "offer", "card": 1, "want": 2}, {"action": "take", "offer": 1}} {
+			fields["init_data"] = signedInit(user, now)
+			body, _ := json.Marshal(fields)
+			h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/api/cards", strings.NewReader(string(body))))
+		}
+		if !slices.Equal(store.daily, []int{want, want}) {
+			t.Errorf("player %d's daily limits = %v, want %d for an offer and a take", user, store.daily, want)
+		}
 	}
 }
 

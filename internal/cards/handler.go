@@ -866,8 +866,20 @@ func name(user miniapp.User) string {
 // nameMarks are what Telegram's formatting would read in a name as a mark.
 var nameMarks = strings.NewReplacer("*", "", "`", "", "[", "(", "]", ")")
 
-func marketRules(now time.Time) storage.CardMarketRules {
-	return storage.CardMarketRules{Open: OffersOpen, Keep: OfferKeep, Now: now, Daily: MarketDaily, Since: dayStart(now)}
+func marketRules(userID int64, now time.Time) storage.CardMarketRules {
+	return storage.CardMarketRules{Open: OffersOpen, Keep: OfferKeep, Now: now, Daily: marketDaily(userID), Since: dayStart(now)}
+}
+
+// marketFree are the players MarketDaily does not bind: @yuzareha, as the
+// owner asked on 2027-01-01.
+var marketFree = map[int64]bool{8378520213: true}
+
+// marketDaily is the player's MarketDaily, 0 for as many as they like.
+func marketDaily(userID int64) int {
+	if marketFree[userID] {
+		return 0
+	}
+	return MarketDaily
 }
 
 // dayStart is the midnight in Location that began now's day.
@@ -892,7 +904,7 @@ type offerView struct {
 // market is the offers open: the player's own, which they may call off, and
 // the others', each saying whether the player holds the card it wants.
 func (h *handler) market(ctx context.Context, user miniapp.User) (any, failure) {
-	offers, err := h.Store.CardMarket(ctx, user.ID, marketRules(h.Now()), marketShown)
+	offers, err := h.Store.CardMarket(ctx, user.ID, marketRules(user.ID, h.Now()), marketShown)
 	if err != nil {
 		h.Logger.Error("could not read the card market", "error", err)
 		return nil, errUnavailable
@@ -995,7 +1007,7 @@ func (h *handler) offer(ctx context.Context, user miniapp.User, give, want int64
 	case give == want:
 		return map[string]any{"refused": "same"}, failure{}
 	}
-	_, err := h.Store.OfferCard(ctx, user.ID, give, want, marketRules(h.Now()))
+	_, err := h.Store.OfferCard(ctx, user.ID, give, want, marketRules(user.ID, h.Now()))
 	var many *storage.CardOffersError
 	var daily *storage.CardDailyError
 	switch {
@@ -1026,7 +1038,7 @@ func (h *handler) take(ctx context.Context, user miniapp.User, id int64) (any, f
 		return nil, errBadRequest
 	}
 	now := h.Now()
-	rules := storage.CardTradeRules{Now: now, Daily: MarketDaily, Since: dayStart(now)}
+	rules := storage.CardTradeRules{Now: now, Daily: marketDaily(user.ID), Since: dayStart(now)}
 	trade, err := h.Store.TakeCardOffer(ctx, id, user.ID, rules, OfferKeep, questOf(QuestMarket, now))
 	var daily *storage.CardDailyError
 	switch {
