@@ -338,8 +338,9 @@
   // cut-out with it.
   // LARGE_ART is a picture the owners chose for a card's large view alone,
   // the small tile keeping its own; its cut-out is art/cut/<id>L.webp.
-  // High School DxD's are the same pictures at 900x1350, for sharp screens.
-  const LARGE_ART = Object.fromEntries([9050389, 9051347, 9051341, 9051337, 199919, 88080].map((id) => [id, `/kartalar/art/${id}L.jpg`]));
+  // High School DxD's and One Piece's are the same pictures at 900x1350, for sharp screens.
+  const LARGE_ART = Object.fromEntries([9050389, 9051347, 9051341, 9051337, 199919, 88080,
+    9000040, 9000062, 9000727, 9016342, 9176840, 46109].map((id) => [id, `/kartalar/art/${id}L.jpg`]));
 
   // largeImage is the picture of a card's large view.
   function largeImage(card) {
@@ -354,7 +355,8 @@
     146259, 9000913, 9002093, 9000914, 68537, 9000005, 9001086, 9005726,
     9000017, 9000013, 9053901, 9000014, 9003149, 126069,
     9162524, 170335, 170330, 9162432, 266759, 9192783,
-    9050389, 9051347, 9051341, 9051337, 199919, 88080]);
+    9050389, 9051347, 9051341, 9051337, 199919, 88080,
+    9000040, 9000062, 9000727, 9016342, 9176840, 46109]);
 
   // underImage is the picture a Mythic's cut-out lies on: its plate when it
   // has one for that picture, else the picture itself.
@@ -445,6 +447,13 @@
     9051337: { fx: "reishi", glow: ["#d8f0ff", "#1f6bff"] }, // Xenovia: Durandal's blue light
     199919: { fx: "mitori", glow: ["#e6e0ff", "#6f8bff"] }, // Ingvild: her song's sea light
     88080: { fx: "cosmos", glow: ["#ffd6ff", "#c93cff"] }, // Kuroka: her seals' violet
+    // One Piece's six, their scenes painted into the pictures too.
+    9000040: { fx: "sage", glow: ["#fffaf0", "#b98cff"] }, // Luffy: Gear 5's white steam and violet sash
+    9000062: { fx: "reishi", glow: ["#d8ffe2", "#12b35a"] }, // Zoro: the King of Hell's green
+    9000727: { fx: "thunder", glow: ["#ffd2c4", "#e3122a"] }, // Shanks: the Conqueror's Haki, red lightning
+    9016342: { fx: "mitori", glow: ["#ffe2f4", "#ff4fb0"] }, // Boa Hancock: Mero Mero's pink
+    9176840: { fx: "cosmos", glow: ["#e8fdff", "#35cfe6"] }, // Yamato: the guardian deity's ice
+    46109: { fx: "zanka", glow: ["#e2d2ff", "#7a3cff"] }, // Kaido: the Azure Dragon's violet fire
   };
 
   // KI are the effects that are a Dragon Ball fighter's ki.
@@ -2606,6 +2615,7 @@
       naruto: { icon: "🍥", title: "🍥 Naruto", tag: "EVENT · 6 MIF", name: "Naruto" },
       "chained-soldier": { icon: "⛓️", title: "⛓️ Chained Soldier", tag: "EVENT · 6 MIF", name: "Chained Soldier" },
       "high-school-dxd": { icon: "😈", title: "😈 High School DxD", tag: "EVENT · 6 MIF", name: "High School DxD" },
+      "one-piece": { icon: "🏴‍☠️", title: "🏴‍☠️ One Piece", tag: "EVENT · 6 MIF", name: "One Piece" },
     },
     ru: {
       left: (d, h, m) => (d ? `⏳ Осталось ${d} дн. ${h} ч.` : h ? `⏳ Осталось ${h} ч. ${m} мин.` : `⏳ Осталось ${m} мин.`),
@@ -2620,6 +2630,7 @@
       naruto: { icon: "🍥", title: "🍥 Naruto", tag: "ИВЕНТ · 6 МИФ", name: "Naruto" },
       "chained-soldier": { icon: "⛓️", title: "⛓️ Chained Soldier", tag: "ИВЕНТ · 6 МИФ", name: "Chained Soldier" },
       "high-school-dxd": { icon: "😈", title: "😈 High School DxD", tag: "ИВЕНТ · 6 МИФ", name: "High School DxD" },
+      "one-piece": { icon: "🏴‍☠️", title: "🏴‍☠️ One Piece", tag: "ИВЕНТ · 6 МИФ", name: "One Piece" },
     },
     en: {
       left: (d, h, m) => (d ? `⏳ ${d} days ${h} hours left` : h ? `⏳ ${h} hours ${m} minutes left` : `⏳ ${m} minutes left`),
@@ -2634,6 +2645,7 @@
       naruto: { icon: "🍥", title: "🍥 Naruto", tag: "EVENT · 6 MYTHIC", name: "Naruto" },
       "chained-soldier": { icon: "⛓️", title: "⛓️ Chained Soldier", tag: "EVENT · 6 MYTHIC", name: "Chained Soldier" },
       "high-school-dxd": { icon: "😈", title: "😈 High School DxD", tag: "EVENT · 6 MYTHIC", name: "High School DxD" },
+      "one-piece": { icon: "🏴‍☠️", title: "🏴‍☠️ One Piece", tag: "EVENT · 6 MYTHIC", name: "One Piece" },
     },
   };
   const et = eventTexts[language] || eventTexts.uz;
@@ -2642,7 +2654,7 @@
   // OWN_ODDS_ONLY are the events whose block shows their cards' odds alone,
   // not a Mythic's beside them: Demon Slayer's, as the owners asked, and
   // Black Clover's, set out as it is.
-  const OWN_ODDS_ONLY = new Set(["demon-slayer", "black-clover", "dragon-ball", "bleach", "naruto", "chained-soldier", "high-school-dxd"]);
+  const OWN_ODDS_ONLY = new Set(["demon-slayer", "black-clover", "dragon-ball", "bleach", "naruto", "chained-soldier", "high-school-dxd", "one-piece"]);
 
   // eventFace is an event's own texts.
   const eventFace = (ev) => et[ev.key] || et.firefly;

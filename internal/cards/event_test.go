@@ -336,6 +336,9 @@ func TestEventAnimesAreClosed(t *testing.T) {
 	if dx, _ := eventNamed("high-school-dxd", time.Time{}); math.Round(float64(dx.odds()[Mythic])*dx.Share) != 4 {
 		t.Errorf("High School DxD's own Mythics are %v in a thousand, want 4 (0.4%%)", float64(dx.odds()[Mythic])*dx.Share)
 	}
+	if op, _ := eventNamed("one-piece", time.Time{}); math.Round(float64(op.odds()[Mythic])*op.Share) != 4 {
+		t.Errorf("One Piece's own Mythics are %v in a thousand, want 4 (0.4%%)", float64(op.odds()[Mythic])*op.Share)
+	}
 }
 
 // The Chained Soldier event's cards are shown nowhere before the shop shows

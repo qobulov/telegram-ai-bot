@@ -107,12 +107,29 @@ var kits = map[int64]arena.Kit{
 	// sea mends the whole side (heal) and herself (Regen); Kuroka's
 	// mist poisons the whole side (poison), and her illusions leave blows
 	// striking air (Dodge).
-	9050389: kit(ult("Power of Destruction", 2.2, arena.TargetStrongest).pierce(), arena.Executioner, 0.3),              // Rias Gremory
-	9051347: kit(ult("Holy Lightning", 0.4, arena.TargetAll).stun(1), arena.Crit, 0.15),                                 // Akeno Himejima
-	9051341: kit(ult("Valkyrie's Barrier", 1.0, arena.TargetNormal).shield(arena.WhoAll, 0.15), arena.Armor, 0.1),       // Rossweisse
-	9051337: kit(ult("Durandal", 2.8, arena.TargetNormal), arena.Berserk, 0.25),                                         // Xenovia Quarta
-	199919:  kit(ult("Nereid Kyrie", 0, arena.TargetNormal).heal(arena.WhoAll, 0.25), arena.Regen, 0.04),                // Ingvild Leviathan
-	88080:   kit(ult("Poison Mist", 0.5, arena.TargetAll).poison(), arena.Dodge, 0.2),                                   // Kuroka
+	9050389: kit(ult("Power of Destruction", 2.2, arena.TargetStrongest).pierce(), arena.Executioner, 0.3),        // Rias Gremory
+	9051347: kit(ult("Holy Lightning", 0.4, arena.TargetAll).stun(1), arena.Crit, 0.15),                           // Akeno Himejima
+	9051341: kit(ult("Valkyrie's Barrier", 1.0, arena.TargetNormal).shield(arena.WhoAll, 0.15), arena.Armor, 0.1), // Rossweisse
+	9051337: kit(ult("Durandal", 2.8, arena.TargetNormal), arena.Berserk, 0.25),                                   // Xenovia Quarta
+	199919:  kit(ult("Nereid Kyrie", 0, arena.TargetNormal).heal(arena.WhoAll, 0.25), arena.Regen, 0.04),          // Ingvild Leviathan
+	88080:   kit(ult("Poison Mist", 0.5, arena.TargetAll).poison(), arena.Dodge, 0.2),                             // Kuroka
+	// One Piece's six of 2027-01-01, each after what the series gives it:
+	// Luffy's Bajrang Gun, a fist as large as an island, falls on the whole
+	// side, and his rubber body softens every blow (Armor); Zoro's Purgatory
+	// Onigiri cuts past any guard (pierce), the stronger the worse he is hurt
+	// (Berserk); Shanks's Divine Departure fells the strongest and leaves them
+	// stunned (stun), his Haki lifting his side (Aura); Hancock's Mero Mero
+	// Mellow turns two to stone (stun), and who strikes her is hurt by it
+	// (Thorns); Yamato, Wano's guardian deity, sets a wall of ice round the
+	// whole side (shield), and a Mythical Zoan mends (Regen); Kaido's Flame
+	// Bagua falls on the whole side as he draws every blow (provoke) on
+	// a dragon's scales (Armor).
+	9000040: kit(ult("Bajrang Gun", 0.75, arena.TargetAll), arena.Armor, 0.15),                                          // Luffy (Gear 5)
+	9000062: kit(ult("Purgatory Onigiri", 2.5, arena.TargetNormal).pierce(), arena.Berserk, 0.3),                        // Roronoa Zoro
+	9000727: kit(ult("Divine Departure", 1.6, arena.TargetStrongest).stun(1), arena.Aura, 0.05),                         // Shanks
+	9016342: kit(ult("Mero Mero Mellow", 0.7, arena.TargetTwo).stun(1), arena.Thorns, 0.15),                             // Boa Hancock
+	9176840: kit(ult("Namuji Glacier Fang", 1.0, arena.TargetNormal).shield(arena.WhoAll, 0.15), arena.Regen, 0.04),     // Yamato
+	46109:   kit(ult("Flame Bagua", 0.5, arena.TargetAll).provoke(), arena.Armor, 0.08),                                 // Kaido
 	298761:  kit(ult("Firefly Light", 0, arena.TargetNormal).heal(arena.WhoAll, 0.25), arena.Regen, 0.04),               // Satoko Kirigaya
 	176754:  kit(ult("Zoltraak", 0.8, arena.TargetAll), arena.Executioner, 0.3),                                         // Frieren
 	11:      kit(ult("Alchemy Wall", 1.0, arena.TargetNormal).shield(arena.WhoAll, 0.15), arena.Armor, 0.1),             // Edward Elric

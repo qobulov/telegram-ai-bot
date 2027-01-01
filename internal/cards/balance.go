@@ -58,6 +58,7 @@ var mythicTiers = map[int64]tier{
 	9000017: tierS, 9000013: tierS, 9053901: tierS, 9000014: tierS, 9003149: tierS, 126069: tierS, // Naruto's event six
 	9162524: tierS, 170335: tierS, 170330: tierS, 9162432: tierS, 266759: tierS, 9192783: tierS, // Chained Soldier's event six
 	9050389: tierS, 9051347: tierS, 9051341: tierS, 9051337: tierS, 199919: tierS, 88080: tierS, // High School DxD's event six
+	9000040: tierS, 9000062: tierS, 9000727: tierS, 9016342: tierS, 9176840: tierS, 46109: tierS, // One Piece's event six
 	417: tierB, 80: tierB, 1: tierB, 90169: tierB, 126824: tierB, 34470: tierB, 88572: tierB, // Lelouch, Light, Spike, Violet, Maomao, Kurisu, Emilia
 	127222: tierB, 298761: tierB, 127518: tierB, 124381: tierB, 123283: tierB, // Mai, Satoko, Nezuko, Zero Two, Noelle
 }
@@ -140,6 +141,14 @@ var mythicBoost = map[int64]float64{
 	9051337: 1.436, // Xenovia Quarta
 	199919:  1.2,   // Ingvild Leviathan
 	88080:   1.215, // Kuroka
+	// One Piece's event Mythics of 2027-01-01, as strong as High School
+	// DxD's: simulated with them (TestSimCatalogBalance).
+	9000040: 1.396, // Luffy (Gear 5)
+	9000062: 1.390, // Roronoa Zoro
+	9000727: 1.186, // Shanks
+	9016342: 1.182, // Boa Hancock
+	9176840: 1.321, // Yamato
+	46109:   1.002, // Kaido
 	34470:   1.416, // Kurisu Makise
 	80:      1.245, // Light Yagami
 	11:      1.216, // Edward Elric
@@ -219,7 +228,8 @@ var unspread = map[int64]bool{146259: true, 9000913: true, 9002093: true, 900091
 	68537: true, 9000005: true, 9001086: true, 9005726: true,
 	9000017: true, 9000013: true, 9053901: true, 9000014: true, 9003149: true, 126069: true,
 	9162524: true, 170335: true, 170330: true, 9162432: true, 266759: true, 9192783: true,
-	9050389: true, 9051347: true, 9051341: true, 9051337: true, 199919: true, 88080: true}
+	9050389: true, 9051347: true, 9051341: true, 9051337: true, 199919: true, 88080: true,
+	9000040: true, 9000062: true, 9000727: true, 9016342: true, 9176840: true, 46109: true}
 
 // mythicStats are a tiered Mythic's attack and health at ★1, its power
 // shaped by its hand-picked class; ok is false for any other card.

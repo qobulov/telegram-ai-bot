@@ -128,6 +128,16 @@ type EventGift struct {
 // these (Ingvild and Kuroka had none) were put away for their event cards (storage.ArchivedCards), their holders
 // paid in tokens (migration 206).
 //
+// The One Piece event, as the owners asked on 2027-01-01, of men and women
+// both: opened that evening as High School DxD's ends, for a week; its six
+// Mythics, Luffy in Gear 5, Roronoa Zoro, Shanks, Boa Hancock, Yamato and
+// Kaido, which nothing else gives (storage.OnePieceCards), 0.4% a pull
+// between them, and a sure one on the 400th pull in a row without one, set
+// out as High School DxD's. One Piece's other cards only its pulls give
+// (storage.EventAnimes), Imu and Joy Boy among its other Mythics; the old
+// cards of the five who had one were put away for their event cards
+// (storage.ArchivedCards), their holders paid in tokens (migration 211).
+//
 // The Demon Slayer event, as the owners asked on 2026-11-21: for a week its
 // six Mythics, which nothing else gives (storage.DemonSlayerCards), 0.6% a
 // pull beside the usual 0.5% of other Mythics (as the owners asked the same
@@ -156,6 +166,9 @@ var Events = []Event{
 	{Key: "high-school-dxd", Anime: "High School DxD", Cards: storage.HighSchoolDxDCards, Mythic: 11, Share: 4.0 / 11, Pity: 400, Price: 1, Batch: 10,
 		Starts: time.Date(2026, 12, 25, 18, 0, 0, 0, Location), Ends: time.Date(2027, 1, 1, 18, 0, 0, 0, Location),
 		Shown: time.Date(2026, 12, 23, 0, 0, 0, 0, Location), Gift: EventGift{Note: "😈 High School DxD eventi sovg'asi", Boxes: 1}},
+	{Key: "one-piece", Anime: "One Piece", Cards: storage.OnePieceCards, Mythic: 11, Share: 4.0 / 11, Pity: 400, Price: 1, Batch: 10,
+		Starts: time.Date(2027, 1, 1, 18, 0, 0, 0, Location), Ends: time.Date(2027, 1, 8, 18, 0, 0, 0, Location),
+		Shown: time.Date(2027, 1, 1, 0, 0, 0, 0, Location), Gift: EventGift{Note: "🏴‍☠️ One Piece eventi sovg'asi", Boxes: 1}},
 }
 
 // sure are the cards the event's pity counts and gives.

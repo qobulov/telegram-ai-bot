@@ -61,6 +61,12 @@ var roles = map[int64]role{
 	9051337: {arena.ClassDealer, arena.Strike},  // Xenovia Quarta: Durandal, the sword that cuts anything
 	199919:  {arena.ClassHealer, arena.Heal},    // Ingvild Leviathan: Nereid Kyrie, the song of the sea
 	88080:   {arena.ClassDealer, arena.Poison},  // Kuroka: the Poison Mist
+	9000040: {arena.ClassDealer, arena.Strike},  // Luffy (Gear 5): the Sun God Nika's Bajrang Gun
+	9000062: {arena.ClassDealer, arena.Strike},  // Roronoa Zoro: the King of Hell's three swords
+	9000727: {arena.ClassDealer, arena.Stun},    // Shanks: Divine Departure and the Conqueror's Haki
+	9016342: {arena.ClassSupport, arena.Stun},   // Boa Hancock: Mero Mero Mellow, hearts turned to stone
+	9176840: {arena.ClassSupport, arena.Shield}, // Yamato: the guardian deity of Wano
+	46109:   {arena.ClassTank, arena.Provoke},   // Kaido: the strongest creature, drawing every blow
 	298761:  {arena.ClassHealer, arena.Heal},    // Satoko Kirigaya
 	176754:  {arena.ClassDealer, arena.Strike},  // Frieren
 	11:      {arena.ClassSupport, arena.Shield}, // Edward Elric

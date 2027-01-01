@@ -186,6 +186,7 @@ var mythicIDs = map[int64]bool{
 	9000017: true, 9000013: true, 9053901: true, 9000014: true, 9003149: true, 126069: true,
 	9162524: true, 170335: true, 170330: true, 9162432: true, 266759: true, 9192783: true,
 	9050389: true, 9051347: true, 9051341: true, 9051337: true, 199919: true, 88080: true,
+	9000040: true, 9000062: true, 9000727: true, 9016342: true, 9176840: true, 46109: true,
 }
 
 // legendaryIDs are the Legendary cards': the leads' legendary rivals and
