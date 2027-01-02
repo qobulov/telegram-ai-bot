@@ -746,6 +746,9 @@
     gl.uniform1f(gl.getUniformLocation(prog, "aspect"), 2 / 3);
     const tex = gl.createTexture();
     const img = new Image();
+    // the art may come from another host (ART_URL), whose pictures WebGL takes
+    // only when asked for so
+    img.crossOrigin = "anonymous";
     let ready = false, readyAt = 0;
     img.onload = () => {
       gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -764,6 +767,7 @@
     gl.uniform1f(gl.getUniformLocation(prog, "hasPh"), 0);
     if (phases) {
       const ph = new Image();
+      ph.crossOrigin = "anonymous";
       ph.onload = () => {
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
