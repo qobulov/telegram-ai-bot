@@ -27,9 +27,14 @@ func runWeb(ctx context.Context) error {
 	if port == "" {
 		port = "8000"
 	}
+	var statics *staticCopy
+	if base := strings.TrimSuffix(strings.TrimSpace(os.Getenv("ART_URL")), "/"); base != "" {
+		statics = &staticCopy{base: base, dir: "public"}
+		go statics.keepComparing(ctx)
+	}
 	server := &http.Server{
 		Addr:              ":" + port,
-		Handler:           webMux("public"),
+		Handler:           webMux("public", statics),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	// ListenAndServe returns as soon as Shutdown is called, so the requests
@@ -52,8 +57,9 @@ func runWeb(ctx context.Context) error {
 }
 
 // webMux routes the functions' paths to their handlers and every other path
-// to the files under dir, with the cache headers vercel.json gave them.
-func webMux(dir string) http.Handler {
+// to the files under dir, with the cache headers vercel.json gave them, or to
+// their copy when statics is given.
+func webMux(dir string, statics *staticCopy) http.Handler {
 	mux := http.NewServeMux()
 	for path, handler := range serverless.Routes {
 		mux.Handle(path, handler)
@@ -61,14 +67,8 @@ func webMux(dir string) http.Handler {
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	files := http.FileServer(http.Dir(dir))
 	packed := &packedFiles{dir: dir}
-	// The card art is three quarters of all that is sent, more than a free
-	// host gives, so with ART_URL set it is fetched from there: a copy of
-	// public/kartalar/art on a host that does not count it.
-	artURL := strings.TrimSuffix(strings.TrimSpace(os.Getenv("ART_URL")), "/")
 	mux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if artURL != "" && strings.HasPrefix(r.URL.Path, "/kartalar/art/") {
-			w.Header().Set("Cache-Control", "public, max-age=86400")
-			http.Redirect(w, r, artURL+r.URL.EscapedPath(), http.StatusFound)
+		if statics != nil && statics.redirect(w, r) {
 			return
 		}
 		if cache := cacheControl(r.URL.Path); cache != "" {

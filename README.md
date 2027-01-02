@@ -300,6 +300,7 @@ in the environment win over the file.
 | `TELEGRAM_WEBHOOK_SECRET` | empty | Only for webhook deployments; see [Vercel deployment](#vercel-deployment-webhook) |
 | `CRON_SECRET` | empty | Only on Vercel: protects the daily cleanup endpoint |
 | `WEBAPP_URL` | empty | The Vercel deployment's `https://` address, such as `https://maria.vercel.app`, where `public/` is served: turns on the [dashboard](#dashboard-mini-app) (`/stats`) and the [games](#the-games) [O'tinchi](#otinchi), [Dev jangi](#dev-jangi) and Mafia (`/woodcutter`, `/boss`, `/mafia`, the `send_game` tool). Empty turns them off |
+| `ART_URL` | empty | The address of a copy of the card art, scripts and styles of `public/`, uploaded by [deploy/cloudflare/static.sh](deploy/cloudflare/static.sh): a file the copy holds as the bot has it is fetched from there, sparing the bot's host the traffic |
 | `MAX_OUTPUT_TOKENS`           | `8192`                         | Longest model reply, in tokens, thinking included |
 | `AI_REASONING_EFFORT`         | `low` (Gemini)                 | How hard Gemini thinks before answering: `none`, `minimal`, `low`, `medium`, `high`, or `default` for the model's own. Thinking is paid as output and takes from `MAX_OUTPUT_TOKENS`; the lite models refuse `none`. Each request logs its tokens as `model usage` |
 | `CHAT_REASONING_EFFORT` | `minimal` | How hard the chat model thinks before a reply in words alone (Gemini): `none`, `minimal`, `low`, `medium`, `high` or `default`. At `low` it spent 500 to 800 thinking tokens, seconds, on a one-line joke |
