@@ -137,15 +137,18 @@
   // ---------- server ----------
 
   async function api(action, extra) {
+    const kept = mine();
     const response = await fetch("/api/cards", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...deviceHeaders() },
-      body: JSON.stringify({ init_data: tg.initData, action, known: blanks().mark, ...extra }),
+      body: JSON.stringify({ init_data: tg.initData, action, known: blanks().mark, mine: kept.mark, ...extra }),
     });
     const data = await response.json().catch(() => ({ error: "unavailable" }));
     if (!response.ok || data.error) throw new Error(data.error || "unavailable");
-    withBlanks(data);
-    withBlanks(data.state);
+    for (const state of [data, data.state]) {
+      withMine(state, kept);
+      withBlanks(state);
+    }
     // anything that changes the player's things makes the saved pages old
     if (!READS.has(action)) cacheClear();
     return data;
@@ -175,6 +178,38 @@
       blanksKept = { mark: state.blanks, cards: state.cards.map((c) => [c.id, c.rarity, c.set, c.limited ? 1 : 0]) };
       try { localStorage.setItem(BLANKS, JSON.stringify(blanksKept)); } catch (_) { /* full or off */ }
     }
+  }
+
+  // ---------- the cards held ----------
+  // The cards held are kept on the phone too, under the server's mark for
+  // them: a state brings only those that changed since the mark the page
+  // sent, and the ids gone, and withMine puts the rest back. kept is what
+  // the page had when it asked, as another answer may have come since. The
+  // kept cards are never changed in place.
+  const MINE = "kcm1:" + ((tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) || "guest");
+  let mineKept = null;
+  function mine() {
+    if (!mineKept) {
+      try { mineKept = JSON.parse(localStorage.getItem(MINE) || "null"); } catch (_) { /* off */ }
+      if (!mineKept || !mineKept.mark || !Array.isArray(mineKept.cards)) mineKept = { mark: "", cards: [] };
+    }
+    return mineKept;
+  }
+  function withMine(state, kept) {
+    if (!state || !state.mine || !Array.isArray(state.cards)) return;
+    if (state.since) {
+      const held = new Map(kept.cards.map((c) => [c.id, c]));
+      for (const id of state.gone) held.delete(id);
+      for (const c of state.cards) held.set(c.id, c);
+      state.cards = [...held.values()];
+    }
+    if (state.mine !== mine().mark) {
+      mineKept = { mark: state.mine, cards: state.cards.filter((c) => c.count > 0) };
+      try { localStorage.setItem(MINE, JSON.stringify(mineKept)); } catch (_) { /* full or off */ }
+    }
+    delete state.mine;
+    delete state.since;
+    delete state.gone;
   }
 
   // ---------- saved pages ----------

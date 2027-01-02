@@ -179,6 +179,8 @@ type handler struct {
 	cached      []storage.Card
 	cachedStamp string
 	cachedAt    time.Time
+	// sent is the cards held as the players' pages were last sent them.
+	sent sentStates
 }
 
 // catalogKeep is how long a catalog read is used before its stamp is
@@ -358,6 +360,8 @@ type request struct {
 	Action   string `json:"action"`
 	// Known is the mark of the catalog the page keeps (blanksMark), or "".
 	Known string `json:"known"`
+	// Mine is the mark of the cards held the page keeps (sentCards), or "".
+	Mine string `json:"mine"`
 	// Query is the name searched for, for "catalog"; Card is the card
 	// offered, for "offer", or raised, for "fuse".
 	Query string `json:"query"`
@@ -412,18 +416,18 @@ var (
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json")
-	result, known, fail := h.serve(r)
+	result, fail := h.serve(r)
 	if fail != (failure{}) {
 		w.WriteHeader(fail.status)
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": fail.code})
 		return
 	}
-	writeJSON(w, r, withoutBlanks(result, known))
+	writeJSON(w, r, result)
 }
 
-// gzipFrom is the size from which an answer is sent compressed: the state,
-// with the whole catalog, is some 110 KB, on every opening.
-const gzipFrom = 2 << 10
+// gzipFrom is the size from which an answer is sent compressed: most are
+// small, and from here on they shrink by half or more.
+const gzipFrom = 512
 
 // writeJSON sends v, compressed when it is large and the phone takes gzip.
 func writeJSON(w http.ResponseWriter, r *http.Request, v any) {
@@ -443,17 +447,27 @@ func writeJSON(w http.ResponseWriter, r *http.Request, v any) {
 	_ = z.Close()
 }
 
-// serve answers the request, and gives the catalog's mark the page sent.
-func (h *handler) serve(r *http.Request) (any, string, failure) {
+// serve answers the request, without what the page that asks keeps.
+func (h *handler) serve(r *http.Request) (any, failure) {
 	if r.Method != http.MethodPost {
-		return nil, "", errMethod
+		return nil, errMethod
 	}
 	var req request
 	if err := json.NewDecoder(io.LimitReader(r.Body, maxBodyBytes)).Decode(&req); err != nil {
-		return nil, "", errBadRequest
+		return nil, errBadRequest
 	}
-	result, fail := h.act(r, req)
-	return result, req.Known, fail
+	opened, err := miniapp.Validate(req.InitData, h.BotToken, h.Now(), initDataAge)
+	switch {
+	case errors.Is(err, miniapp.ErrStale):
+		return nil, errStale
+	case err != nil:
+		return nil, errForged
+	}
+	result, fail := h.act(r, req, opened)
+	if fail == (failure{}) {
+		h.lighten(result, opened.User.ID, req.Known, req.Mine)
+	}
+	return result, fail
 }
 
 // blanksMark marks the catalog as the state's blank cards show it, so that
@@ -466,40 +480,7 @@ func blanksMark(catalog []storage.Card) string {
 	return strconv.FormatUint(sum.Sum64(), 36)
 }
 
-// withoutBlanks is a state, or an answer that brings one, with only the
-// cards held when the page knows the rest by their mark: the catalog's
-// 110 KB was a seventh of all that the bot sent, too much for a free host
-// that gives 5 GB a month.
-func withoutBlanks(result any, known string) any {
-	answer, ok := result.(map[string]any)
-	if !ok || known == "" {
-		return result
-	}
-	if state, ok := answer["state"]; ok {
-		answer["state"] = withoutBlanks(state, known)
-	}
-	views, ok := answer["cards"].([]cardView)
-	if !ok || answer["blanks"] != known {
-		return result
-	}
-	held := make([]cardView, 0, len(views))
-	for _, v := range views {
-		if v.Count > 0 {
-			held = append(held, v)
-		}
-	}
-	answer["cards"], answer["held_only"] = held, true
-	return answer
-}
-
-func (h *handler) act(r *http.Request, req request) (any, failure) {
-	opened, err := miniapp.Validate(req.InitData, h.BotToken, h.Now(), initDataAge)
-	switch {
-	case errors.Is(err, miniapp.ErrStale):
-		return nil, errStale
-	case err != nil:
-		return nil, errForged
-	}
+func (h *handler) act(r *http.Request, req request, opened miniapp.InitData) (any, failure) {
 	ctx := r.Context()
 	// How long each action takes: the request log has only the one address.
 	defer func(start time.Time) {
